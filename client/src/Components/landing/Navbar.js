@@ -1,0 +1,30 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+const Navbar = () => {
+  return (
+    <nav className="flex items-center justify-between px-6 md:px-12 py-4 md:py-6 bg-[#FEF0D1]">
+      {/* Logo */}
+      <div className="flex items-center space-x-2">
+        <span className="text-2xl font-bold text-[#1F2328] tracking-tight">Event<span className="text-[#F7A23B]">CRM</span></span>
+      </div>
+
+      {/* Links */}
+      <div className="hidden md:flex items-center space-x-8 font-medium text-[#59636E] text-[15px]">
+        <Link to="#" className="hover:text-[#1F2328] transition-colors">Platform</Link>
+        <Link to="#" className="hover:text-[#1F2328] transition-colors">Features</Link>
+        <Link to="#" className="hover:text-[#1F2328] transition-colors">Events</Link>
+        <Link to="#" className="hover:text-[#1F2328] transition-colors">Pricing</Link>
+        <Link to="#" className="hover:text-[#1F2328] transition-colors">Resources</Link>
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center space-x-6 font-medium text-[15px]">
+        <Link to="#" className="text-[#59636E] hover:text-[#1F2328] transition-colors">Log in</Link>
+        <Link to="#" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">Sign Up</Link>
+      </div>
+    </nav>
+  );
+};
+
+export default Navbar;
