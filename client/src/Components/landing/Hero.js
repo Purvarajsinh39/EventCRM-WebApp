@@ -1,12 +1,12 @@
 import React from 'react';
-import HeroImg from '../../assets/Hero.png';
+import HeroImg from '../../assets/Hero.webp';
 
 const Hero = () => {
   return (
     <section className="flex flex-col-reverse lg:flex-row items-center justify-between px-8 lg:px-12 py-8 lg:py-2 min-h-[85vh] bg-[#FEF0D1] overflow-hidden">
 
       {/* Left Content */}
-      <div className="w-full lg:w-[45%] flex flex-col items-start lg:pr-6 z-10">
+      <div className="w-full lg:w-[45%] flex flex-col items-start lg:pr-6 z-10 opacity-0 animate-fade-in-up [animation-delay:200ms]">
         <h1 className="text-[32px] md:text-[48px] lg:text-[56px] font-bold text-[#1F2328] leading-tight tracking-tight mb-6">
           Everything You Need<br />
           to Run <span className="text-[#F7A23B]">Better Events.</span>
@@ -62,7 +62,7 @@ const Hero = () => {
       </div>
 
       {/* Right Image */}
-      <div className="w-full lg:w-[55%] mb-12 lg:mb-0 flex justify-center lg:justify-end relative">
+      <div className="w-full lg:w-[55%] mb-12 lg:mb-0 flex justify-center lg:justify-end relative opacity-0 animate-fade-in-up [animation-delay:400ms]">
         <img
           src={HeroImg}
           alt="Event Illustration"
