@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Navbar = () => {
   return (
-    <nav className="flex items-center justify-between px-6 md:px-12 py-4 md:py-6 bg-[#FEF0D1]">
+    <nav className="sticky top-0 z-50 flex items-center justify-between px-6 md:px-12 py-3 md:py-4 bg-[#FEF0D1]/80 backdrop-blur-md transition-all duration-300 opacity-0 animate-fade-in">
       {/* Logo */}
       <div className="flex items-center space-x-2">
         <span className="text-2xl font-bold text-[#1F2328] tracking-tight">Event<span className="text-[#F7A23B]">CRM</span></span>
@@ -12,8 +12,20 @@ const Navbar = () => {
       {/* Links */}
       <div className="hidden md:flex items-center space-x-8 font-medium text-[#59636E] text-[15px]">
         <Link to="#" className="hover:text-[#1F2328] transition-colors">Platform</Link>
+        <button
+          onClick={() => {
+            const el = document.getElementById('event-types');
+            if (el) {
+              const offset = 80; // approximate navbar height
+              const top = el.getBoundingClientRect().top + window.scrollY - offset;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+          }}
+          className="hover:text-[#1F2328] transition-colors"
+        >
+          Event Types
+        </button>
         <Link to="#" className="hover:text-[#1F2328] transition-colors">Features</Link>
-        <Link to="#" className="hover:text-[#1F2328] transition-colors">Events</Link>
         <Link to="#" className="hover:text-[#1F2328] transition-colors">Pricing</Link>
         <Link to="#" className="hover:text-[#1F2328] transition-colors">Resources</Link>
       </div>
