@@ -209,7 +209,7 @@ const EventTypesSection = () => {
                 isAnimating ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0'
               }`}
             >
-              <h3 className="text-[24px] md:text-[32px] font-bold text-[#1F2328] mb-3">
+              <h3 className="text-[24px] md:text-[32px] font-bold text-[#1F2328]">
                 {activeEvent.title}
               </h3>
               <p className="text-[#59636E] text-[16px] md:text-[18px] leading-relaxed">
