@@ -11,7 +11,12 @@ const Navbar = () => {
 
       {/* Links */}
       <div className="hidden md:flex items-center space-x-8 font-medium text-[#59636E] text-[15px]">
-        <Link to="#" className="hover:text-[#1F2328] transition-colors">Platform</Link>
+        <button 
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="hover:text-[#1F2328] transition-colors"
+        >
+          Platform
+        </button>
         <button
           onClick={() => {
             const el = document.getElementById('event-types');
@@ -25,8 +30,32 @@ const Navbar = () => {
         >
           Event Types
         </button>
-        <Link to="#" className="hover:text-[#1F2328] transition-colors">Features</Link>
-        <Link to="#" className="hover:text-[#1F2328] transition-colors">Pricing</Link>
+        <button
+          onClick={() => {
+            const el = document.getElementById('features');
+            if (el) {
+              const offset = 80;
+              const top = el.getBoundingClientRect().top + window.scrollY - offset;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+          }}
+          className="hover:text-[#1F2328] transition-colors"
+        >
+          Features
+        </button>
+        <button
+          onClick={() => {
+            const el = document.getElementById('pricing');
+            if (el) {
+              const offset = 80;
+              const top = el.getBoundingClientRect().top + window.scrollY - offset;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+          }}
+          className="hover:text-[#1F2328] transition-colors"
+        >
+          Pricing
+        </button>
         <Link to="#" className="hover:text-[#1F2328] transition-colors">Resources</Link>
       </div>
 

@@ -5,6 +5,9 @@ import Hero from './Components/landing/Hero';
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
+const EventFeaturesSection = lazy(() => import('./Components/landing/EventFeaturesSection'));
+const PricingSection = lazy(() => import('./Components/landing/PricingSection'));
+const Footer = lazy(() => import('./Components/landing/Footer'));
 
 function App() {
   return (
@@ -14,8 +17,14 @@ function App() {
         <Route path="/" element={
           <>
             <Hero />
+            <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
             <Suspense fallback={<div className="w-full h-32 flex items-center justify-center bg-[#FEF0D1]"></div>}>
               <EventTypesSection />
+              <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
+              <EventFeaturesSection />
+              <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
+              <PricingSection />
+              <Footer />
             </Suspense>
           </>
         } />
