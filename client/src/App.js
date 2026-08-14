@@ -1,11 +1,24 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './Components/landing/Navbar';
 import Hero from './Components/landing/Hero';
 
 import LoginForm from './Components/auth/LoginForm';
 import RegisterForm from './Components/auth/RegisterForm';
 import ForgotPasswordForm from './Components/auth/ForgotPasswordForm';
+
+import { DashboardLayout } from './Components/dashboard/DashboardLayout';
+import { Dashboard } from './Components/dashboard/Dashboard';
+// No more placeholders needed here
+
+import { EventsPage } from './Components/dashboard/events/EventsPage';
+
+import { ScannersPage } from './Components/dashboard/scanners/ScannersPage';
+import { ScannerDetailsPage } from './Components/dashboard/scanners/ScannerDetailsPage';
+
+import { AttendeesPage } from './Components/dashboard/attendees/AttendeesPage';
+import { SettingsPage } from './Components/dashboard/settings/SettingsPage';
+import { SubscriptionPage } from './Components/dashboard/subscription/SubscriptionPage';
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
@@ -38,6 +51,19 @@ function App() {
         <Route path="/login" element={<LoginForm />} />
         <Route path="/register" element={<RegisterForm />} />
         <Route path="/forgot-password" element={<ForgotPasswordForm />} />
+
+        {/* Dashboard Routes */}
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/attendees" element={<AttendeesPage />} />
+          <Route path="/subscription" element={<SubscriptionPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/scanners" element={<ScannersPage />} />
+          <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );

@@ -1,0 +1,127 @@
+import React from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { initialActiveScanners, initialPendingRequests, mockScanTimeline } from './mockData';
+
+export const ScannerDetailsPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  
+  const allScanners = [...initialActiveScanners, ...initialPendingRequests];
+  const scanner = allScanners.find(s => s.id === parseInt(id)) || allScanners[0];
+
+  return (
+    <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6 pb-20">
+      
+      {/* Back Button & Header */}
+      <div>
+        <button 
+          onClick={() => navigate('/scanners')}
+          className="text-sm font-medium text-[#1F2328]/60 hover:text-[#F7A23B] mb-4 transition-colors"
+        >
+          ← Back to Scanners
+        </button>
+        <h2 className="text-2xl lg:text-3xl font-bold text-[#1F2328]">Scanner Details</h2>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left Column: Profile & Stats */}
+        <div className="lg:col-span-1 space-y-6">
+          
+          {/* Profile Card */}
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-16 h-16 rounded-full bg-[#FEF0D1] flex items-center justify-center font-bold text-2xl text-[#F7A23B]">
+                {scanner.name.charAt(0)}
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-[#1F2328]">{scanner.name}</h3>
+                <p className="text-sm text-[#1F2328]/60">{scanner.email}</p>
+              </div>
+            </div>
+            
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                <span className="text-[#1F2328]/60">Event</span>
+                <span className="font-medium text-[#1F2328]">{scanner.event}</span>
+              </div>
+              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                <span className="text-[#1F2328]/60">Device</span>
+                <span className="font-medium text-[#1F2328]">{scanner.device}</span>
+              </div>
+              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                <span className="text-[#1F2328]/60">Phone</span>
+                <span className="font-medium text-[#1F2328]">{scanner.phone}</span>
+              </div>
+              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                <span className="text-[#1F2328]/60">Status</span>
+                <span className={`font-semibold ${scanner.status === 'Active' ? 'text-green-600' : 'text-gray-500'}`}>
+                  {scanner.status}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Detailed Stats */}
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6">
+            <h3 className="font-semibold text-[#1F2328] mb-4">Scanning Statistics</h3>
+            
+            <div className="grid grid-cols-1 gap-4">
+              <div className="bg-[#FEF0D1]/30 p-6 rounded-xl border border-[#F7A23B]/10 flex flex-col items-center justify-center">
+                <p className="text-xs uppercase tracking-wider text-[#1F2328]/60 mb-2">Total Scans</p>
+                <p className="text-4xl font-bold text-[#1F2328]">{scanner.totalScans}</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Right Column: Activity Timeline */}
+        <div className="lg:col-span-2">
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6 h-full">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="font-semibold text-lg text-[#1F2328]">Recent Scanning Activity</h3>
+              <button className="text-sm text-[#F7A23B] font-medium hover:text-[#e08f2a]">View Full Log</button>
+            </div>
+            
+            <div className="space-y-6">
+              {mockScanTimeline.map((scan, i) => {
+                const isValid = scan.result === 'Valid';
+                const isInvalid = scan.result === 'Invalid';
+                return (
+                  <div key={i} className="flex gap-4 relative">
+                    {/* Timeline line */}
+                    {i !== mockScanTimeline.length - 1 && (
+                      <div className="absolute left-2.5 top-8 bottom-[-24px] w-px bg-[#1F2328]/10" />
+                    )}
+                    
+                    {/* Status dot */}
+                    <div className="mt-1.5 relative z-10 w-5 h-5 rounded-full flex items-center justify-center shrink-0 bg-white border-2">
+                      <div className={`w-2 h-2 rounded-full ${isValid ? 'bg-green-500' : isInvalid ? 'bg-red-500' : 'bg-yellow-500'}`} />
+                    </div>
+                    
+                    <div className="bg-gray-50 rounded-xl p-3 border border-[#1F2328]/5 flex-1 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                      <div>
+                        <p className="text-sm font-medium text-[#1F2328]">Ticket #{scan.id} scanned</p>
+                        <p className="text-xs text-[#1F2328]/60 mt-0.5">{scan.event} • {scan.time}</p>
+                      </div>
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded ${
+                        isValid ? 'bg-green-100 text-green-700' : 
+                        isInvalid ? 'bg-red-100 text-red-700' : 
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {isValid ? '✓ Valid' : isInvalid ? '✕ Invalid' : '⚠ Already Scanned'}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};
