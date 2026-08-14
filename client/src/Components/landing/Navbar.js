@@ -32,6 +32,19 @@ const Navbar = () => {
         </button>
         <button
           onClick={() => {
+            const el = document.getElementById('how-it-works');
+            if (el) {
+              const offset = 80;
+              const top = el.getBoundingClientRect().top + window.scrollY - offset;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+          }}
+          className="hover:text-[#1F2328] transition-colors"
+        >
+          How it Works
+        </button>
+        <button
+          onClick={() => {
             const el = document.getElementById('features');
             if (el) {
               const offset = 80;
@@ -56,7 +69,6 @@ const Navbar = () => {
         >
           Pricing
         </button>
-        <Link to="#" className="hover:text-[#1F2328] transition-colors">Resources</Link>
       </div>
 
       {/* Actions */}
