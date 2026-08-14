@@ -61,8 +61,8 @@ const Navbar = () => {
 
       {/* Actions */}
       <div className="flex items-center space-x-6 font-medium text-[15px]">
-        <Link to="#" className="text-[#59636E] hover:text-[#1F2328] transition-colors">Log in</Link>
-        <Link to="#" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">Sign Up</Link>
+        <Link to="/login" className="text-[#59636E] hover:text-[#1F2328] transition-colors">Log in</Link>
+        <Link to="/register" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">Sign Up</Link>
       </div>
     </nav>
   );
