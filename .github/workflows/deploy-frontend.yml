@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "client/**"
+      - "Client/**"
       - ".github/workflows/deploy.yml"
 
 jobs:
@@ -21,14 +21,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: Client/package-lock.json
 
       - name: Install dependencies
-        working-directory: client
+        working-directory: Client
         run: npm ci
 
       - name: Build React app
-        working-directory: client
+        working-directory: Client
         run: npm run build
 
       - name: Install Vercel CLI
