@@ -37,9 +37,9 @@ const Hero = () => {
               <svg className="w-6 h-6 sm:w-10 sm:h-10 text-[#F7A23B] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span className="text-[#1F2328] font-bold leading-tight text-[11px] sm:text-[14px] whitespace-nowrap">Event<br/>Management</span>
+              <span className="text-[#1F2328] font-bold leading-tight text-[11px] sm:text-[14px] whitespace-nowrap">Event<br />Management</span>
             </div>
-            
+
             <div className="w-[1px] h-8 sm:h-10 bg-[#D3A77C] flex-shrink-0"></div>
 
             <div className="flex items-center space-x-1 sm:space-x-3">
@@ -55,7 +55,7 @@ const Hero = () => {
               <svg className="w-6 h-6 sm:w-10 sm:h-10 text-[#F7A23B] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
-              <span className="text-[#1F2328] font-bold leading-tight text-[11px] sm:text-[14px] whitespace-nowrap">Attendee<br/>Management</span>
+              <span className="text-[#1F2328] font-bold leading-tight text-[11px] sm:text-[14px] whitespace-nowrap">Attendees<br />Management</span>
             </div>
           </div>
         </div>
