@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - "Client/**"
-      - ".github/workflows/deploy.yml"
+      - ".github/workflows/deploy-frontend.yml"
 
 jobs:
   deploy:
