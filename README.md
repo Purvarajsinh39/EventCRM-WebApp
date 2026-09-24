@@ -2,6 +2,10 @@
 
 This is a MERN stack application with a React frontend and a Node/Express backend. 
 
+## Live URLs
+- **Frontend URL:** https://event-crm-web-app.vercel.app/
+- **Backend URL:** https://eventcrm-webapp.onrender.com
+
 ## Project Structure
 - `Client/`: Contains the React frontend application.
 - `Server/`: Contains the Node.js/Express backend API.
