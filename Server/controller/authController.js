@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import crypto from "crypto";
-import User from "../model/user.js";
+import User from "../model/User.js";
 import Otp from "../model/Otp.js";
 import { logger } from "../utils/logger.js";
 
@@ -23,7 +23,7 @@ export const registerOrganization = async (req, res) => {
     const reqId = generateReqId();
     const logCtx = { module: 'AUTH', operation: 'REGISTER_ORG', reqId };
     logger.info("Request received", { ...logCtx, body: req.body });
-    
+
     try {
         logger.info("Validation started", logCtx);
         const { fullName, orgName, email, password } = req.body;
@@ -37,7 +37,7 @@ export const registerOrganization = async (req, res) => {
         logger.info("Database lookup started: existing user", logCtx);
         const existingUser = await User.findOne({ email });
         logger.info("Database lookup completed: existing user", logCtx);
-        
+
         if (existingUser) {
             if (existingUser.isEmailVerified) {
                 logger.warn("Registration rejected: Account already exists and verified", logCtx);
@@ -71,7 +71,7 @@ export const registerOrganization = async (req, res) => {
         const otp = generateOTP();
         const otpHash = await bcrypt.hash(otp, 10);
         logger.info("OTP generation completed", logCtx);
-        
+
         const expiresMinutes = parseInt(process.env.OTP_EXPIRES_MINUTES) || 10;
         const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
 
@@ -107,7 +107,7 @@ export const registerScanner = async (req, res) => {
     const reqId = generateReqId();
     const logCtx = { module: 'AUTH', operation: 'REGISTER_SCANNER', reqId };
     logger.info("Request received", { ...logCtx, body: req.body });
-    
+
     try {
         logger.info("Validation started", logCtx);
         const { fullName, email, password, orgCode } = req.body;
@@ -121,7 +121,7 @@ export const registerScanner = async (req, res) => {
         logger.info("Database lookup started: existing user", logCtx);
         const existingUser = await User.findOne({ email });
         logger.info("Database lookup completed: existing user", logCtx);
-        
+
         if (existingUser) {
             if (existingUser.isEmailVerified) {
                 logger.warn("Registration rejected: Account already exists and verified", logCtx);
@@ -135,7 +135,7 @@ export const registerScanner = async (req, res) => {
         logger.info("Database lookup started: find organizer by orgCode", logCtx);
         const organizer = await User.findOne({ orgCode, role: "organizer" });
         logger.info("Database lookup completed: find organizer by orgCode", logCtx);
-        
+
         if (!organizer) {
             logger.warn("Registration rejected: Invalid organization code", logCtx);
             return res.status(400).json({ success: false, message: "Invalid organization code." });
@@ -226,7 +226,7 @@ export const verifyOtp = async (req, res) => {
         logger.info("OTP hash comparison started", logCtx);
         const isMatch = await bcrypt.compare(otp, latestOtpRecord.otpHash);
         logger.info("OTP hash comparison completed", logCtx);
-        
+
         if (!isMatch) {
             latestOtpRecord.attempts += 1;
             logger.info("Database update started: increment OTP attempts", logCtx);
@@ -239,7 +239,7 @@ export const verifyOtp = async (req, res) => {
         logger.info("Database lookup started: find user by ID", logCtx);
         const user = await User.findById(latestOtpRecord.userId);
         logger.info("Database lookup completed: find user by ID", logCtx);
-        
+
         if (!user) {
             logger.warn("OTP verification failed: User not found", logCtx);
             return res.status(400).json({ success: false, message: "User not found." });
@@ -256,7 +256,7 @@ export const verifyOtp = async (req, res) => {
         logger.info("Database update completed: mark OTP used", logCtx);
 
         logger.info("Operation completed successfully", logCtx);
-        
+
         if (user.role === 'scanner') {
             return res.status(200).json({
                 success: true,
@@ -304,7 +304,7 @@ export const loginOrganization = async (req, res) => {
         logger.info("Database lookup started: find user", logCtx);
         const user = await User.findOne({ email });
         logger.info("Database lookup completed: find user", logCtx);
-        
+
         if (!user) {
             logger.warn("Login rejected: User not found", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
@@ -325,7 +325,7 @@ export const loginOrganization = async (req, res) => {
         logger.info("Password hash comparison started", logCtx);
         const isMatch = await bcrypt.compare(password, user.password);
         logger.info("Password hash comparison completed", logCtx);
-        
+
         if (!isMatch) {
             logger.warn("Login rejected: Invalid credentials", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
@@ -369,7 +369,7 @@ export const loginScanner = async (req, res) => {
         logger.info("Database lookup started: find user", logCtx);
         const user = await User.findOne({ email });
         logger.info("Database lookup completed: find user", logCtx);
-        
+
         if (!user) {
             logger.warn("Login rejected: User not found", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
@@ -393,7 +393,7 @@ export const loginScanner = async (req, res) => {
         logger.info("Password hash comparison started", logCtx);
         const isMatch = await bcrypt.compare(password, user.password);
         logger.info("Password hash comparison completed", logCtx);
-        
+
         if (!isMatch) {
             logger.warn("Login rejected: Invalid credentials", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
