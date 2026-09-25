@@ -1,0 +1,421 @@
+import bcrypt from "bcrypt";
+import crypto from "crypto";
+import User from "../model/user.js";
+import Otp from "../model/Otp.js";
+import { logger } from "../utils/logger.js";
+
+// Helper to generate OTP based on config
+const generateOTP = () => {
+    if (process.env.OTP_RANDOM === 'true') {
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        if (process.env.NODE_ENV !== 'production') {
+            logger.debug(`Generated OTP: ${otp}`, { module: 'AUTH', operation: 'GENERATE_OTP' });
+        }
+        return otp;
+    }
+    return process.env.STATIC_OTP || "135790";
+};
+
+// Helper for simple request ID
+const generateReqId = () => crypto.randomBytes(4).toString("hex");
+
+export const registerOrganization = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'REGISTER_ORG', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+    
+    try {
+        logger.info("Validation started", logCtx);
+        const { fullName, orgName, email, password } = req.body;
+
+        if (!fullName || !orgName || !email || !password) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "All fields are required." });
+        }
+        logger.info("Validation successful", logCtx);
+
+        logger.info("Database lookup started: existing user", logCtx);
+        const existingUser = await User.findOne({ email });
+        logger.info("Database lookup completed: existing user", logCtx);
+        
+        if (existingUser) {
+            if (existingUser.isEmailVerified) {
+                logger.warn("Registration rejected: Account already exists and verified", logCtx);
+                return res.status(400).json({ success: false, message: "Account with this email already exists." });
+            }
+            logger.info("Deleting unverified existing user", logCtx);
+            await User.deleteOne({ email });
+            logger.info("Deleted unverified existing user successfully", logCtx);
+        }
+
+        logger.info("Password hashing started", logCtx);
+        const hashedPassword = await bcrypt.hash(password, 10);
+        logger.info("Password hashing completed", logCtx);
+
+        const orgCodePrefix = orgName.substring(0, 3).toUpperCase();
+        const orgCode = `${orgCodePrefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+        logger.info("Database insert started: create organizer", logCtx);
+        const newOrganizer = await User.create({
+            fullName,
+            orgName,
+            email,
+            password: hashedPassword,
+            role: "organizer",
+            orgCode,
+            isEmailVerified: false
+        });
+        logger.info("Database insert completed: create organizer", logCtx);
+
+        logger.info("OTP generation started", logCtx);
+        const otp = generateOTP();
+        const otpHash = await bcrypt.hash(otp, 10);
+        logger.info("OTP generation completed", logCtx);
+        
+        const expiresMinutes = parseInt(process.env.OTP_EXPIRES_MINUTES) || 10;
+        const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
+
+        logger.info("Database insert started: create OTP record", logCtx);
+        await Otp.create({
+            email,
+            otpHash,
+            purpose: "registration",
+            userId: newOrganizer._id,
+            expiresAt,
+            isUsed: false,
+            attempts: 0
+        });
+        logger.info("Database insert completed: create OTP record", logCtx);
+
+        logger.info("Operation completed successfully", logCtx);
+        return res.status(201).json({
+            success: true,
+            message: "Organization registered successfully. OTP generated.",
+            data: {
+                userId: newOrganizer._id,
+                email: newOrganizer.email
+            }
+        });
+
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const registerScanner = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'REGISTER_SCANNER', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+    
+    try {
+        logger.info("Validation started", logCtx);
+        const { fullName, email, password, orgCode } = req.body;
+
+        if (!fullName || !email || !password || !orgCode) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "All fields are required." });
+        }
+        logger.info("Validation successful", logCtx);
+
+        logger.info("Database lookup started: existing user", logCtx);
+        const existingUser = await User.findOne({ email });
+        logger.info("Database lookup completed: existing user", logCtx);
+        
+        if (existingUser) {
+            if (existingUser.isEmailVerified) {
+                logger.warn("Registration rejected: Account already exists and verified", logCtx);
+                return res.status(400).json({ success: false, message: "Account with this email already exists." });
+            }
+            logger.info("Deleting unverified existing user", logCtx);
+            await User.deleteOne({ email });
+            logger.info("Deleted unverified existing user successfully", logCtx);
+        }
+
+        logger.info("Database lookup started: find organizer by orgCode", logCtx);
+        const organizer = await User.findOne({ orgCode, role: "organizer" });
+        logger.info("Database lookup completed: find organizer by orgCode", logCtx);
+        
+        if (!organizer) {
+            logger.warn("Registration rejected: Invalid organization code", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid organization code." });
+        }
+
+        logger.info("Password hashing started", logCtx);
+        const hashedPassword = await bcrypt.hash(password, 10);
+        logger.info("Password hashing completed", logCtx);
+
+        logger.info("Database insert started: create scanner", logCtx);
+        const newScanner = await User.create({
+            fullName,
+            email,
+            password: hashedPassword,
+            role: "scanner",
+            orgCode: organizer.orgCode,
+            organizerId: organizer._id,
+            isEmailVerified: false,
+            isApproved: false
+        });
+        logger.info("Database insert completed: create scanner", logCtx);
+
+        logger.info("OTP generation started", logCtx);
+        const otp = generateOTP();
+        const otpHash = await bcrypt.hash(otp, 10);
+        logger.info("OTP generation completed", logCtx);
+
+        const expiresMinutes = parseInt(process.env.OTP_EXPIRES_MINUTES) || 10;
+        const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
+
+        logger.info("Database insert started: create OTP record", logCtx);
+        await Otp.create({
+            email,
+            otpHash,
+            purpose: "registration",
+            userId: newScanner._id,
+            expiresAt,
+            isUsed: false,
+            attempts: 0
+        });
+        logger.info("Database insert completed: create OTP record", logCtx);
+
+        logger.info("Operation completed successfully", logCtx);
+        return res.status(201).json({
+            success: true,
+            message: "Scanner registered successfully. OTP generated.",
+            data: {
+                userId: newScanner._id,
+                email: newScanner.email
+            }
+        });
+
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const verifyOtp = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'VERIFY_OTP', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+
+    try {
+        logger.info("Validation started", logCtx);
+        const { email, otp, purpose } = req.body;
+
+        if (!email || !otp || !purpose) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "Email, OTP and purpose are required." });
+        }
+        logger.info("Validation successful", logCtx);
+
+        logger.info("Database lookup started: latest unused OTP", logCtx);
+        const latestOtpRecord = await Otp.findOne({ email, purpose, isUsed: false }).sort({ createdAt: -1 });
+        logger.info("Database lookup completed: latest unused OTP", logCtx);
+
+        if (!latestOtpRecord) {
+            logger.warn("OTP verification failed: Invalid or expired OTP record not found", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid or expired OTP." });
+        }
+
+        if (new Date() > latestOtpRecord.expiresAt) {
+            logger.warn("OTP verification failed: OTP expired", logCtx);
+            return res.status(400).json({ success: false, message: "OTP has expired." });
+        }
+
+        logger.info("OTP hash comparison started", logCtx);
+        const isMatch = await bcrypt.compare(otp, latestOtpRecord.otpHash);
+        logger.info("OTP hash comparison completed", logCtx);
+        
+        if (!isMatch) {
+            latestOtpRecord.attempts += 1;
+            logger.info("Database update started: increment OTP attempts", logCtx);
+            await latestOtpRecord.save();
+            logger.info("Database update completed: increment OTP attempts", logCtx);
+            logger.warn("OTP verification failed: OTP mismatch", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid OTP." });
+        }
+
+        logger.info("Database lookup started: find user by ID", logCtx);
+        const user = await User.findById(latestOtpRecord.userId);
+        logger.info("Database lookup completed: find user by ID", logCtx);
+        
+        if (!user) {
+            logger.warn("OTP verification failed: User not found", logCtx);
+            return res.status(400).json({ success: false, message: "User not found." });
+        }
+
+        user.isEmailVerified = true;
+        logger.info("Database update started: mark user email verified", logCtx);
+        await user.save();
+        logger.info("Database update completed: mark user email verified", logCtx);
+
+        latestOtpRecord.isUsed = true;
+        logger.info("Database update started: mark OTP used", logCtx);
+        await latestOtpRecord.save();
+        logger.info("Database update completed: mark OTP used", logCtx);
+
+        logger.info("Operation completed successfully", logCtx);
+        
+        if (user.role === 'scanner') {
+            return res.status(200).json({
+                success: true,
+                message: "OTP verified successfully. Your account is waiting for organizer approval.",
+                data: {
+                    userId: user._id,
+                    role: user.role,
+                    isEmailVerified: user.isEmailVerified,
+                    isApproved: user.isApproved
+                }
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP verified successfully.",
+            data: {
+                userId: user._id,
+                role: user.role,
+                isEmailVerified: user.isEmailVerified
+            }
+        });
+
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const loginOrganization = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'LOGIN_ORG', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+
+    try {
+        logger.info("Validation started", logCtx);
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "Email and password are required." });
+        }
+        logger.info("Validation successful", logCtx);
+
+        logger.info("Database lookup started: find user", logCtx);
+        const user = await User.findOne({ email });
+        logger.info("Database lookup completed: find user", logCtx);
+        
+        if (!user) {
+            logger.warn("Login rejected: User not found", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        if (user.role !== 'organizer') {
+            logger.warn("Login rejected: Invalid role for organization login", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+
+
+        if (!user.isEmailVerified) {
+            logger.warn("Login rejected: Email not verified", logCtx);
+            return res.status(403).json({ success: false, message: "Please verify your email first." });
+        }
+
+        logger.info("Password hash comparison started", logCtx);
+        const isMatch = await bcrypt.compare(password, user.password);
+        logger.info("Password hash comparison completed", logCtx);
+        
+        if (!isMatch) {
+            logger.warn("Login rejected: Invalid credentials", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        logger.info("Operation completed successfully", logCtx);
+        return res.status(200).json({
+            success: true,
+            message: "Organization login successful.",
+            user: {
+                id: user._id,
+                fullName: user.fullName,
+                orgName: user.orgName,
+                email: user.email,
+                role: user.role,
+                orgCode: user.orgCode
+            }
+        });
+
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const loginScanner = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'LOGIN_SCANNER', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+
+    try {
+        logger.info("Validation started", logCtx);
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "Email and password are required." });
+        }
+        logger.info("Validation successful", logCtx);
+
+        logger.info("Database lookup started: find user", logCtx);
+        const user = await User.findOne({ email });
+        logger.info("Database lookup completed: find user", logCtx);
+        
+        if (!user) {
+            logger.warn("Login rejected: User not found", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        if (user.role !== 'scanner') {
+            logger.warn("Login rejected: Invalid role for scanner login", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        if (!user.isEmailVerified) {
+            logger.warn("Login rejected: Email not verified", logCtx);
+            return res.status(403).json({ success: false, message: "Please verify your email first." });
+        }
+
+        if (!user.isApproved) {
+            logger.warn("Login rejected: Scanner not approved by organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Your scanner account is waiting for organizer approval." });
+        }
+
+        logger.info("Password hash comparison started", logCtx);
+        const isMatch = await bcrypt.compare(password, user.password);
+        logger.info("Password hash comparison completed", logCtx);
+        
+        if (!isMatch) {
+            logger.warn("Login rejected: Invalid credentials", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        logger.info("Operation completed successfully", logCtx);
+        return res.status(200).json({
+            success: true,
+            message: "Scanner login successful.",
+            user: {
+                id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                role: user.role,
+                orgCode: user.orgCode,
+                organizerId: user.organizerId,
+                isApproved: user.isApproved
+            }
+        });
+
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
