@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import connectDB from "./config/Db.js";
+import authRoutes from "./route/authRoutes.js";
 
 const App = express();
 
@@ -12,7 +13,7 @@ App.use(express.urlencoded({ extended: true }));
 const PORT = process.env.PORT || 5000;
 
 App.get("/", (req, res) => {
-    res.send("API Is Running");
+    res.send("API Is Running!!!,Server Is Alive!!!");
 });
 
 App.get("/api/test", (req, res) => {
@@ -21,6 +22,8 @@ App.get("/api/test", (req, res) => {
         message: "Event CRM Backend API is working"
     });
 });
+
+App.use("/api/auth", authRoutes);
 
 connectDB()
     .then(() => {
