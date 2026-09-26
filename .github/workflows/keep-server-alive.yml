@@ -2,41 +2,31 @@ name: Keep Backend Alive
 
 on:
   schedule:
-    - cron: "1,11,21,31,41,51 * * * *"
+    # Run every 10 minutes from 7:00 AM to 10:50 PM IST
+    - cron: "*/10 7-22 * * *"
+      timezone: "Asia/Kolkata"
 
+  # Allow manual testing from GitHub Actions
   workflow_dispatch:
-
-  push:
-    branches:
-      - main
 
 jobs:
   health-check:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check current time and ping Render
+      - name: Ping Render Health Check
         run: |
-          HOUR=$(TZ=Asia/Kolkata date +%H)
-          MINUTE=$(TZ=Asia/Kolkata date +%M)
+          echo "Pinging Render..."
 
-          echo "Current IST time: $HOUR:$MINUTE"
+          RESPONSE=$(curl -L -s -o /dev/null -w "%{http_code}" \
+            --max-time 30 \
+            https://eventcrm-webapp.onrender.com/api/health-check)
 
-          if [ "$HOUR" -ge 7 ] && [ "$HOUR" -lt 23 ]; then
-            echo "Within active hours. Pinging Render..."
+          echo "Response HTTP status: $RESPONSE"
 
-            RESPONSE=$(curl -L -s -o /dev/null -w "%{http_code}" \
-              --max-time 30 \
-              https://eventcrm-webapp.onrender.com/api/health-check)
-
-            echo "Response HTTP status: $RESPONSE"
-
-            if [ "$RESPONSE" -ge 200 ] && [ "$RESPONSE" -lt 500 ]; then
-              echo "Health check successful."
-            else
-              echo "Health check failed."
-              exit 1
-            fi
+          if [ "$RESPONSE" -ge 200 ] && [ "$RESPONSE" -lt 500 ]; then
+            echo "Health check successful."
           else
-            echo "Night time. Skipping health check."
+            echo "Health check failed."
+            exit 1
           fi
