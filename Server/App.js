@@ -16,7 +16,7 @@ App.get("/", (req, res) => {
     res.send("API Is Running!!!,Server Is Alive!!!");
 });
 
-App.get("/api/test", (req, res) => {
+App.get("/api/health-check", (req, res) => {
     res.json({
         success: true,
         message: "Event CRM Backend API is working"

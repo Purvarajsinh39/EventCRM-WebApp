@@ -19,6 +19,7 @@ import { ScannerDetailsPage } from './Components/dashboard/scanners/ScannerDetai
 import { AttendeesPage } from './Components/dashboard/attendees/AttendeesPage';
 import { SettingsPage } from './Components/dashboard/settings/SettingsPage';
 import { SubscriptionPage } from './Components/dashboard/subscription/SubscriptionPage';
+import ApiDoc from './Components/ApiDoc';
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
@@ -63,6 +64,7 @@ function App() {
           <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
         </Route>
 
+        <Route path="/api-docs" element={<ApiDoc />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

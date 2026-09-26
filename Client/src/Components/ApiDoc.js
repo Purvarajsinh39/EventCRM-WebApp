@@ -1,0 +1,432 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe } from 'lucide-react';
+
+const environments = [
+    { name: 'Development', url: 'http://localhost:5000' },
+    { name: 'Production', url: 'https://eventcrm-webapp.onrender.com' }
+];
+
+const ApiDoc = () => {
+    const [activeEndpoint, setActiveEndpoint] = useState('register-organization');
+    const [openGroups, setOpenGroups] = useState({ Authentication: true, System: true });
+    const [copiedStates, setCopiedStates] = useState({});
+    const [filterQuery, setFilterQuery] = useState('');
+    const [activeEnv, setActiveEnv] = useState(environments[0]);
+    const [envDropdownOpen, setEnvDropdownOpen] = useState(false);
+
+    const apiGroups = [
+        {
+            name: 'Authentication',
+            icon: <Shield className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'register-organization',
+                    title: 'Register Organization',
+                    method: 'POST',
+                    endpoint: '/api/auth/register/organization',
+                    description: 'Register a new organization. Returns an OTP that must be verified.',
+                    request: {
+                        fullName: "John Doe",
+                        orgName: "Tech Events Inc",
+                        email: "john@techevents.com",
+                        password: "SecurePassword123!"
+                    },
+                    response: {
+                        success: true,
+                        message: "Organization registered successfully. OTP generated.",
+                        data: {
+                            userId: "64a2b1c3d4e5f60012345678",
+                            email: "john@techevents.com"
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'register-scanner',
+                    title: 'Register Scanner',
+                    method: 'POST',
+                    endpoint: '/api/auth/register/scanner',
+                    description: 'Register a new scanner using organization code.',
+                    request: {
+                        fullName: "Jane Scanner",
+                        email: "jane@techevents.com",
+                        password: "SecurePassword123!",
+                        orgCode: "TEC-2023-1234"
+                    },
+                    response: {
+                        success: true,
+                        message: "Scanner registered successfully. OTP generated.",
+                        data: {
+                            userId: "64a2b1c3d4e5f60012345679",
+                            email: "jane@techevents.com"
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'verify-otp',
+                    title: 'Verify OTP',
+                    method: 'POST',
+                    endpoint: '/api/auth/verify-otp',
+                    description: 'Verify the OTP sent to email during registration.',
+                    request: {
+                        email: "john@techevents.com",
+                        otp: "135790",
+                        purpose: "registration"
+                    },
+                    response: {
+                        success: true,
+                        message: "OTP verified successfully.",
+                        data: {
+                            userId: "64a2b1c3d4e5f60012345678",
+                            role: "organizer",
+                            isEmailVerified: true
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'login-organization',
+                    title: 'Login Organization',
+                    method: 'POST',
+                    endpoint: '/api/auth/login-organization',
+                    description: 'Login as an organizer.',
+                    request: {
+                        email: "john@techevents.com",
+                        password: "SecurePassword123!"
+                    },
+                    response: {
+                        success: true,
+                        message: "Organization login successful.",
+                        user: {
+                            id: "64a2b1c3d4e5f60012345678",
+                            fullName: "John Doe",
+                            orgName: "Tech Events Inc",
+                            email: "john@techevents.com",
+                            role: "organizer",
+                            orgCode: "TEC-2023-1234"
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'login-scanner',
+                    title: 'Login Scanner',
+                    method: 'POST',
+                    endpoint: '/api/auth/login-scanner',
+                    description: 'Login as a scanner.',
+                    request: {
+                        email: "jane@techevents.com",
+                        password: "SecurePassword123!"
+                    },
+                    response: {
+                        success: true,
+                        message: "Scanner login successful.",
+                        user: {
+                            id: "64a2b1c3d4e5f60012345679",
+                            fullName: "Jane Scanner",
+                            email: "jane@techevents.com",
+                            role: "scanner",
+                            orgCode: "TEC-2023-1234",
+                            organizerId: "64a2b1c3d4e5f60012345678",
+                            isApproved: true
+                        }
+                    },
+                    status: 200
+                }
+            ]
+        },
+        {
+            name: 'System',
+            icon: <Server className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'system-health',
+                    title: 'API Health Check',
+                    method: 'GET',
+                    endpoint: '/api/health-check',
+                    description: 'Check if the API is running.',
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Event CRM Backend API is working"
+                    },
+                    status: 200
+                }
+            ]
+        }
+    ];
+
+    const toggleGroup = (groupName) => {
+        setOpenGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
+    };
+
+    const handleCopy = (id, text) => {
+        const content = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+        navigator.clipboard.writeText(content);
+        setCopiedStates({ ...copiedStates, [id]: true });
+        setTimeout(() => setCopiedStates(prev => ({ ...prev, [id]: false })), 2000);
+    };
+
+    let currentApi = null;
+    apiGroups.forEach(group => {
+        const found = group.endpoints.find(e => e.id === activeEndpoint);
+        if (found) currentApi = found;
+    });
+    
+    const fullEndpointUrl = currentApi ? `${activeEnv.url}${currentApi.endpoint}` : '';
+
+    const getMethodColor = (method) => {
+        switch(method) {
+            case 'GET': return 'text-[#0CBB52]';
+            case 'POST': return 'text-[#FFB400]';
+            case 'PUT': return 'text-[#097BED]';
+            case 'DELETE': return 'text-[#EB2013]';
+            default: return 'text-gray-500';
+        }
+    };
+    
+    const getStatusColor = (status) => {
+        if (status >= 200 && status < 300) return 'text-[#0CBB52]';
+        if (status >= 400 && status < 500) return 'text-[#EB2013]';
+        return 'text-[#FFB400]';
+    };
+
+    const syntaxHighlight = (json) => {
+        if (!json) return '';
+        const jsonStr = JSON.stringify(json, null, 2);
+        return jsonStr
+            .replace(/"(.*?)":/g, '<span style="color: #9cdcfe;">"$1"</span>:') 
+            .replace(/: "(.*?)"/g, ': <span style="color: #ce9178;">"$1"</span>') 
+            .replace(/: true/g, ': <span style="color: #569cd6;">true</span>') 
+            .replace(/: false/g, ': <span style="color: #569cd6;">false</span>') 
+            .replace(/: ([0-9]+)/g, ': <span style="color: #b5cea8;">$1</span>'); 
+    };
+
+    return (
+        <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white">
+            
+            {/* Sidebar */}
+            <div className="w-72 bg-[#282828] border-r border-[#333333] flex flex-col flex-shrink-0 h-full select-none">
+                {/* Header */}
+                <div className="p-4 border-b border-[#333333] flex items-center">
+                    <h2 className="font-bold text-lg text-gray-200 tracking-wider">API-DOCS</h2>
+                </div>
+
+                {/* Search Bar Area */}
+                <div className="p-3 border-b border-[#333333] flex items-center space-x-2">
+                    <div className="bg-[#1e1e1e] border border-[#333333] rounded flex-1 flex items-center px-2 py-1">
+                        <Search className="w-3.5 h-3.5 text-gray-400 mr-2" />
+                        <input 
+                            type="text" 
+                            placeholder="Filter" 
+                            value={filterQuery}
+                            onChange={(e) => setFilterQuery(e.target.value)}
+                            className="bg-transparent border-none outline-none text-xs text-gray-200 w-full"
+                        />
+                    </div>
+                </div>
+                
+                {/* Collections list */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-2 flex items-center">
+                        Collections
+                    </div>
+                    {apiGroups.map((group) => {
+                        const filteredEndpoints = group.endpoints.filter(api => 
+                            api.title.toLowerCase().includes(filterQuery.toLowerCase()) || 
+                            api.endpoint.toLowerCase().includes(filterQuery.toLowerCase()) ||
+                            api.method.toLowerCase().includes(filterQuery.toLowerCase())
+                        );
+
+                        if (filteredEndpoints.length === 0 && filterQuery) return null;
+
+                        return (
+                            <div key={group.name} className="mb-1">
+                                <button 
+                                    onClick={() => toggleGroup(group.name)}
+                                    className="flex items-center w-full px-1 py-1.5 text-sm text-gray-300 hover:bg-[#333333] rounded transition-colors"
+                                >
+                                    {(openGroups[group.name] || filterQuery) ? 
+                                        <ChevronDown className="w-4 h-4 mr-1 text-gray-400" /> : 
+                                        <ChevronRight className="w-4 h-4 mr-1 text-gray-400" />
+                                    }
+                                    <div className="text-gray-400 opacity-70">{group.icon}</div>
+                                    <span className="font-medium">{group.name}</span>
+                                </button>
+                                
+                                {(openGroups[group.name] || filterQuery) && (
+                                    <div className="ml-5 border-l border-[#444] pl-1">
+                                        {filteredEndpoints.map(api => {
+                                            const isActive = activeEndpoint === api.id;
+                                            return (
+                                                <button
+                                                    key={api.id}
+                                                    onClick={() => setActiveEndpoint(api.id)}
+                                                    className={`flex items-center w-full text-left px-2 py-1.5 my-0.5 text-xs rounded transition-colors ${
+                                                        isActive ? 'bg-[#1a1a1a] text-white font-medium' : 'text-gray-300 hover:bg-[#333333]'
+                                                    }`}
+                                                >
+                                                    <span className={`font-semibold w-10 mr-1 ${getMethodColor(api.method)}`}>
+                                                        {api.method}
+                                                    </span>
+                                                    <span className="truncate">{api.title}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Main Workspace */}
+            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden">
+                
+                {/* Tabs Bar & Environment Selector */}
+                <div className="flex border-b border-[#333333] bg-[#2b2b2b] pt-1 px-2 h-[35px] shrink-0 justify-between items-center relative">
+                    <div className="flex items-center px-4 py-1.5 bg-[#1e1e1e] text-sm text-gray-200 border-t-2 border-[#FF6C37] rounded-t-md font-medium min-w-[150px]">
+                        <span className={`font-bold mr-2 text-[10px] ${getMethodColor(currentApi?.method)}`}>{currentApi?.method}</span>
+                        <span className="truncate pr-4">{currentApi?.title}</span>
+                    </div>
+                    
+                    {/* Environment Selector Dropdown */}
+                    <div className="relative mr-4 mb-1">
+                        <button 
+                            onClick={() => setEnvDropdownOpen(!envDropdownOpen)}
+                            className="flex items-center text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
+                        >
+                            <Globe className="w-3.5 h-3.5 mr-1.5 opacity-70" />
+                            {activeEnv.name} Environment
+                            <ChevronDown className="w-3 h-3 ml-1" />
+                        </button>
+                        
+                        {envDropdownOpen && (
+                            <div className="absolute right-0 top-full mt-1 w-56 bg-[#252525] border border-[#333333] rounded-md shadow-xl z-50 overflow-hidden">
+                                {environments.map(env => (
+                                    <button
+                                        key={env.name}
+                                        onClick={() => { setActiveEnv(env); setEnvDropdownOpen(false); }}
+                                        className={`w-full text-left px-4 py-2 text-xs flex flex-col hover:bg-[#333333] ${activeEnv.name === env.name ? 'bg-[#333333]' : ''}`}
+                                    >
+                                        <span className="font-semibold text-gray-200 mb-0.5">{env.name}</span>
+                                        <span className="text-gray-500 font-mono truncate">{env.url}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {currentApi ? (
+                    <div className="flex-1 flex flex-col p-4 overflow-hidden gap-4">
+                        
+                        {/* URL Bar */}
+                        <div className="flex h-10 shrink-0 shadow-sm border border-[#333333] rounded bg-[#2b2b2b]">
+                            <div className="flex items-center px-4 border-r border-[#333333] bg-[#2b2b2b] rounded-l text-sm font-semibold select-none">
+                                <span className={getMethodColor(currentApi.method)}>{currentApi.method}</span>
+                                <ChevronDown className="w-3 h-3 ml-2 text-gray-400" />
+                            </div>
+                            <div className="flex-1 px-4 py-2 font-mono text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
+                                {fullEndpointUrl}
+                            </div>
+                            <button 
+                                onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
+                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors rounded-r flex items-center justify-center border-l border-[#444]"
+                                title="Copy Endpoint"
+                            >
+                                {copiedStates[`url-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
+                            </button>
+                        </div>
+
+                        {/* Request Area */}
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0 relative">
+                            {/* Request Tabs */}
+                            <div className="flex justify-between border-b border-[#333333] px-4 pt-1 bg-[#252525]">
+                                <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                                    Body
+                                </button>
+                                {currentApi.request && (
+                                    <button 
+                                        onClick={() => handleCopy(`req-${currentApi.id}`, currentApi.request)}
+                                        className="mb-1 p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors z-10 flex items-center gap-1 text-xs"
+                                        title="Copy Request"
+                                    >
+                                        {copiedStates[`req-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
+                                    </button>
+                                )}
+                            </div>
+                            
+                            {/* Request Content */}
+                            <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar relative">
+                                {currentApi.request ? (
+                                    <pre className="text-sm font-mono text-gray-300 p-2">
+                                        <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.request) }}></code>
+                                    </pre>
+                                ) : (
+                                    <div className="text-[#888888] text-sm italic p-4 text-center mt-10">This request does not have a body</div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Drag Handle Area (Visual only) */}
+                        <div className="h-1 bg-[#333333] cursor-row-resize hover:bg-[#FF6C37] transition-colors rounded"></div>
+
+                        {/* Response Area */}
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0">
+                            {/* Response Header/Tabs */}
+                            <div className="flex items-center justify-between border-b border-[#333333] bg-[#252525] pr-4">
+                                <div className="flex pt-1 px-4">
+                                    <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                                        Body
+                                    </button>
+                                </div>
+                                
+                                <div className="flex items-center space-x-4 text-xs font-mono">
+                                    <button 
+                                        onClick={() => handleCopy(`res-${currentApi.id}`, currentApi.response)}
+                                        className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors flex items-center mr-2"
+                                        title="Copy Response"
+                                    >
+                                        {copiedStates[`res-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
+                                    </button>
+                                    <div className="flex items-center">
+                                        <span className="text-[#888888] mr-1">Status:</span>
+                                        <span className={`font-medium ${getStatusColor(currentApi.status)}`}>{currentApi.status} OK</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* Response Content */}
+                            <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar">
+                                <pre className="text-sm font-mono text-gray-300 p-2">
+                                    <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.response) }}></code>
+                                </pre>
+                            </div>
+                        </div>
+
+                    </div>
+                ) : (
+                    <div className="flex-1 flex items-center justify-center text-[#888888] flex-col">
+                        <div className="opacity-20 mb-4">
+                            <Server className="w-20 h-20" />
+                        </div>
+                        <p className="text-sm font-medium">Select a request from the sidebar to view details</p>
+                    </div>
+                )}
+            </div>
+            
+            <style>{`
+                .custom-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+                .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+                .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #424242; border: 2px solid #1e1e1e; border-radius: 10px; }
+                .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #4f4f4f; }
+                .scrollbar-hide::-webkit-scrollbar { display: none; }
+            `}</style>
+        </div>
+    );
+};
+
+export default ApiDoc;
