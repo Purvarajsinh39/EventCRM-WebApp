@@ -2,8 +2,8 @@ name: Keep Backend Alive
 
 on:
   schedule:
-    # Run every 10 minutes
-    - cron: "*/10 * * * *"
+    # Run every 10 minutes (temporarily offset for testing)
+    - cron: "1,11,21,31,41,51 * * * *"
 
   # Allow manual testing from GitHub Actions
   workflow_dispatch:
