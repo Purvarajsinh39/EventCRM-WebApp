@@ -2,11 +2,13 @@ name: Keep Backend Alive
 
 on:
   schedule:
-    # Run every 10 minutes (temporarily offset for testing)
     - cron: "1,11,21,31,41,51 * * * *"
 
-  # Allow manual testing from GitHub Actions
   workflow_dispatch:
+
+  push:
+    branches:
+      - main
 
 jobs:
   health-check:
@@ -20,7 +22,6 @@ jobs:
 
           echo "Current IST time: $HOUR:$MINUTE"
 
-          # Keep backend awake from 7:00 AM to 11:00 PM IST
           if [ "$HOUR" -ge 7 ] && [ "$HOUR" -lt 23 ]; then
             echo "Within active hours. Pinging Render..."
 
