@@ -1,0 +1,40 @@
+name: Keep Backend Alive
+
+on:
+  schedule:
+    # Every 10 minutes, UTC
+    - cron: "*/10 * * * *"
+
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check current time and ping Render
+        run: |
+          HOUR=$(TZ=Asia/Kolkata date +%H)
+          MINUTE=$(TZ=Asia/Kolkata date +%M)
+
+          echo "Current IST time: $HOUR:$MINUTE"
+
+          # Keep backend awake from 7:00 AM to 11:00 PM IST
+          if [ "$HOUR" -ge 7 ] && [ "$HOUR" -lt 23 ]; then
+            echo "Within active hours. Pinging Render..."
+
+            RESPONSE=$(curl -L -s -o /dev/null -w "%{http_code}" \
+              --max-time 30 \
+              https://eventcrm-webapp.onrender.com/api/health-check)
+
+            echo "Response HTTP status: $RESPONSE"
+
+            if [ "$RESPONSE" -ge 200 ] && [ "$RESPONSE" -lt 500 ]; then
+              echo "Health check successful."
+            else
+              echo "Health check failed."
+              exit 1
+            fi
+          else
+            echo "Night time. Skipping health check."
+          fi
