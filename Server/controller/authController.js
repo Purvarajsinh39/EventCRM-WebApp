@@ -63,7 +63,8 @@ export const registerOrganization = async (req, res) => {
             password: hashedPassword,
             role: "organizer",
             orgCode,
-            isEmailVerified: false
+            isEmailVerified: false,
+            isDelete: false
         });
         logger.info("Database insert completed: create organizer", logCtx);
 
@@ -154,7 +155,8 @@ export const registerScanner = async (req, res) => {
             orgCode: organizer.orgCode,
             organizerId: organizer._id,
             isEmailVerified: false,
-            isApproved: false
+            isApproved: false,
+            isDelete: false
         });
         logger.info("Database insert completed: create scanner", logCtx);
 
@@ -414,6 +416,72 @@ export const loginScanner = async (req, res) => {
             }
         });
 
+    } catch (error) {
+        logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const resendOtp = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'RESEND_OTP', reqId };
+    logger.info("Request received", { ...logCtx, body: req.body });
+
+    try {
+        const { email, purpose } = req.body;
+
+        if (!email || !purpose) {
+            logger.warn("Validation failed: Missing required fields", logCtx);
+            return res.status(400).json({ success: false, message: "Email and purpose are required." });
+        }
+
+        const user = await User.findOne({ email });
+        
+        if (!user) {
+            logger.warn("Resend OTP failed: User not found", logCtx);
+            return res.status(400).json({ success: false, message: "User not found." });
+        }
+
+        if (user.isEmailVerified) {
+            logger.warn("Resend OTP failed: Email already verified", logCtx);
+            return res.status(400).json({ success: false, message: "Account is already verified." });
+        }
+
+        // Check if there is an active, unexpired OTP
+        const existingOtp = await Otp.findOne({ email, purpose, isUsed: false }).sort({ createdAt: -1 });
+        if (existingOtp && existingOtp.expiresAt > new Date()) {
+            logger.warn("Resend OTP failed: Active OTP still exists", logCtx);
+            return res.status(400).json({ 
+                success: false, 
+                message: "A valid OTP already exists. Please wait for it to expire before requesting a new one." 
+            });
+        }
+
+        logger.info("OTP generation started", logCtx);
+        const otp = generateOTP();
+        const otpHash = await bcrypt.hash(otp, 10);
+        logger.info("OTP generation completed", logCtx);
+
+        const expiresMinutes = parseInt(process.env.OTP_EXPIRES_MINUTES) || 10;
+        const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
+
+        logger.info("Database insert started: create OTP record", logCtx);
+        await Otp.create({
+            email,
+            otpHash,
+            purpose,
+            userId: user._id,
+            expiresAt,
+            isUsed: false,
+            attempts: 0
+        });
+        logger.info("Database insert completed: create OTP record", logCtx);
+
+        logger.info("Operation completed successfully", logCtx);
+        return res.status(200).json({
+            success: true,
+            message: "OTP resent successfully."
+        });
     } catch (error) {
         logger.error("Operation failed", { ...logCtx, error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });
