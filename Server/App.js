@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/Db.js";
 import authRoutes from "./route/authRoutes.js";
 import profileRoutes from "./route/profileRoutes.js";
+import { logger } from "./utils/logger.js";
 
 const App = express();
 
@@ -18,9 +19,12 @@ App.get("/", (req, res) => {
 });
 
 App.get("/api/health-check", (req, res) => {
+    const currentTime = new Date().toISOString();
+    logger.info("Health check endpoint accessed", { module: 'SYSTEM', operation: 'HEALTH_CHECK', time: currentTime });
     res.json({
         success: true,
-        message: "Event CRM Backend API is working"
+        message: "Event CRM Backend API is working",
+        timestamp: currentTime
     });
 });
 
