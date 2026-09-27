@@ -144,11 +144,9 @@ const ApiDoc = () => {
                     id: 'get-organization-profile',
                     title: 'Organization Profile',
                     method: 'GET',
-                    endpoint: '/api/profile/organization',
+                    endpoint: '/api/profile/organization/organizer@example.com',
                     description: 'Fetch the profile of the requested organization.',
-                    request: {
-                        email: "organizer@example.com"
-                    },
+                    request: null,
                     response: {
                         success: true,
                         message: "Organization profile fetched successfully.",
@@ -169,11 +167,9 @@ const ApiDoc = () => {
                     id: 'get-scanner-profile',
                     title: 'Scanner Profile',
                     method: 'GET',
-                    endpoint: '/api/profile/scanner',
+                    endpoint: '/api/profile/scanner/scanner@example.com',
                     description: 'Fetch the profile of the requested scanner.',
-                    request: {
-                        email: "scanner@example.com"
-                    },
+                    request: null,
                     response: {
                         success: true,
                         message: "Scanner profile fetched successfully.",

@@ -7,10 +7,10 @@ const generateReqId = () => crypto.randomBytes(4).toString("hex");
 export const getOrganizationProfile = async (req, res) => {
     const reqId = generateReqId();
     const logCtx = { module: 'PROFILE', operation: 'GET_ORGANIZATION', reqId };
-    logger.info("Request received", { ...logCtx, body: req.body });
+    logger.info("Request received", { ...logCtx, params: req.params });
 
     try {
-        const { email } = req.body;
+        const { email } = req.params;
         
         if (!email) {
             logger.warn("Validation failed: Email is required", logCtx);
@@ -50,10 +50,10 @@ export const getOrganizationProfile = async (req, res) => {
 export const getScannerProfile = async (req, res) => {
     const reqId = generateReqId();
     const logCtx = { module: 'PROFILE', operation: 'GET_SCANNER', reqId };
-    logger.info("Request received", { ...logCtx, body: req.body });
+    logger.info("Request received", { ...logCtx, params: req.params });
 
     try {
-        const { email } = req.body;
+        const { email } = req.params;
         
         if (!email) {
             logger.warn("Validation failed: Email is required", logCtx);
