@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import connectDB from "./config/Db.js";
 import authRoutes from "./route/authRoutes.js";
+import profileRoutes from "./route/profileRoutes.js";
 
 const App = express();
 
@@ -24,6 +25,7 @@ App.get("/api/health-check", (req, res) => {
 });
 
 App.use("/api/auth", authRoutes);
+App.use("/api/profile", profileRoutes);
 
 connectDB()
     .then(() => {
