@@ -61,7 +61,7 @@ export const getScannerProfile = async (req, res) => {
         }
 
         logger.info("Scanner profile lookup started", logCtx);
-        const user = await User.findOne({ email, role: "scanner" });
+        const user = await User.findOne({ email, role: "scanner" }).populate("organizerId", "fullName orgName");
 
         if (!user) {
             logger.warn("Scanner profile not found", logCtx);
@@ -78,7 +78,9 @@ export const getScannerProfile = async (req, res) => {
                 email: user.email,
                 role: user.role,
                 orgCode: user.orgCode,
-                organizerId: user.organizerId,
+                organizerId: user.organizerId ? user.organizerId._id : null,
+                organizerName: user.organizerId ? user.organizerId.fullName : null,
+                orgName: user.organizerId ? user.organizerId.orgName : null,
                 isEmailVerified: user.isEmailVerified,
                 isApproved: user.isApproved,
                 createdAt: user.createdAt
