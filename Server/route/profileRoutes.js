@@ -3,7 +3,7 @@ import { getOrganizationProfile, getScannerProfile } from "../controller/profile
 
 const router = express.Router();
 
-router.get("/organization", getOrganizationProfile);
-router.get("/scanner", getScannerProfile);
+router.get("/organization/:email", getOrganizationProfile);
+router.get("/scanner/:email", getScannerProfile);
 
 export default router;
