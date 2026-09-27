@@ -40,6 +40,10 @@ const userSchema = new mongoose.Schema({
     isApproved: {
         type: Boolean,
         default: function () { return this.role === 'organizer'; } // Organizer doesn't need approval, scanner does
+    },
+    isDelete: {
+        type: Boolean,
+        default: false
     }
 }, { 
     timestamps: true,

@@ -86,6 +86,22 @@ const ApiDoc = () => {
                     status: 200
                 },
                 {
+                    id: 'resend-otp',
+                    title: 'Resend OTP',
+                    method: 'POST',
+                    endpoint: '/api/auth/resend-otp',
+                    description: 'Resend an OTP if the previous one has expired. Will return a 400 error if an unexpired OTP still exists.',
+                    request: {
+                        email: "john@techevents.com",
+                        purpose: "registration"
+                    },
+                    response: {
+                        success: true,
+                        message: "OTP resent successfully."
+                    },
+                    status: 200
+                },
+                {
                     id: 'login-organization',
                     title: 'Login Organization',
                     method: 'POST',

@@ -4,7 +4,8 @@ import {
     registerScanner,
     verifyOtp,
     loginOrganization,
-    loginScanner
+    loginScanner,
+    resendOtp
 } from "../controller/authController.js";
 
 const router = express.Router();
@@ -14,5 +15,6 @@ router.post("/register/scanner", registerScanner);
 router.post("/verify-otp", verifyOtp);
 router.post("/login-organization", loginOrganization);
 router.post("/login-scanner", loginScanner);
+router.post("/resend-otp", resendOtp);
 
 export default router;
