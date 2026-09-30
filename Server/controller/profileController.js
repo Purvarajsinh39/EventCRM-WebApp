@@ -10,7 +10,7 @@ export const getOrganizationProfile = async (req, res) => {
     logger.info("Request received", { ...logCtx, params: req.params });
 
     try {
-        const { email } = req.params;
+        const { email } = req.user;
         
         if (!email) {
             logger.warn("Validation failed: Email is required", logCtx);
@@ -53,7 +53,7 @@ export const getScannerProfile = async (req, res) => {
     logger.info("Request received", { ...logCtx, params: req.params });
 
     try {
-        const { email } = req.params;
+        const { email } = req.user;
         
         if (!email) {
             logger.warn("Validation failed: Email is required", logCtx);
