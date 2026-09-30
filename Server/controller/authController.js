@@ -3,6 +3,7 @@ import crypto from "crypto";
 import User from "../model/User.js";
 import Otp from "../model/Otp.js";
 import { logger } from "../utils/logger.js";
+import generateToken from "../utils/jwtutils.js";
 
 // Helper to generate OTP based on config
 const generateOTP = () => {
@@ -259,10 +260,13 @@ export const verifyOtp = async (req, res) => {
 
         logger.info("Operation completed successfully", logCtx);
 
+        const token = generateToken(user);
+        
         if (user.role === 'scanner') {
             return res.status(200).json({
                 success: true,
                 message: "OTP verified successfully. Your account is waiting for organizer approval.",
+                token,
                 data: {
                     userId: user._id,
                     role: user.role,
@@ -275,6 +279,7 @@ export const verifyOtp = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "OTP verified successfully.",
+            token,
             data: {
                 userId: user._id,
                 role: user.role,
@@ -334,9 +339,12 @@ export const loginOrganization = async (req, res) => {
         }
 
         logger.info("Operation completed successfully", logCtx);
+        const token = generateToken(user);
+
         return res.status(200).json({
             success: true,
             message: "Organization login successful.",
+            token,
             user: {
                 id: user._id,
                 fullName: user.fullName,
@@ -402,9 +410,12 @@ export const loginScanner = async (req, res) => {
         }
 
         logger.info("Operation completed successfully", logCtx);
+        const token = generateToken(user);
+
         return res.status(200).json({
             success: true,
             message: "Scanner login successful.",
+            token,
             user: {
                 id: user._id,
                 fullName: user.fullName,

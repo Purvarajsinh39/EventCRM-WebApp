@@ -77,6 +77,7 @@ const ApiDoc = () => {
                     response: {
                         success: true,
                         message: "OTP verified successfully.",
+                        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         data: {
                             userId: "64a2b1c3d4e5f60012345678",
                             role: "organizer",
@@ -114,6 +115,7 @@ const ApiDoc = () => {
                     response: {
                         success: true,
                         message: "Organization login successful.",
+                        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         user: {
                             id: "64a2b1c3d4e5f60012345678",
                             fullName: "John Doe",
@@ -138,6 +140,7 @@ const ApiDoc = () => {
                     response: {
                         success: true,
                         message: "Scanner login successful.",
+                        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         user: {
                             id: "64a2b1c3d4e5f60012345679",
                             fullName: "Jane Scanner",
@@ -160,8 +163,9 @@ const ApiDoc = () => {
                     id: 'get-organization-profile',
                     title: 'Organization Profile',
                     method: 'GET',
-                    endpoint: '/api/profile/organization/organizer@example.com',
-                    description: 'Fetch the profile of the requested organization.',
+                    endpoint: '/api/profile/organization',
+                    description: 'Fetch the profile of the requested organization. Requires Authorization Bearer token.',
+                    requiresAuth: true,
                     request: null,
                     response: {
                         success: true,
@@ -183,8 +187,9 @@ const ApiDoc = () => {
                     id: 'get-scanner-profile',
                     title: 'Scanner Profile',
                     method: 'GET',
-                    endpoint: '/api/profile/scanner/scanner@example.com',
-                    description: 'Fetch the profile of the requested scanner.',
+                    endpoint: '/api/profile/scanner',
+                    description: 'Fetch the profile of the requested scanner. Requires Authorization Bearer token.',
+                    requiresAuth: true,
                     request: null,
                     response: {
                         success: true,
@@ -339,6 +344,7 @@ const ApiDoc = () => {
                                                         {api.method}
                                                     </span>
                                                     <span className="truncate">{api.title}</span>
+                                                    {api.requiresAuth && <Shield className="w-3 h-3 ml-auto text-yellow-500 opacity-80" title="Requires Authentication" />}
                                                 </button>
                                             );
                                         })}
@@ -429,12 +435,21 @@ const ApiDoc = () => {
 
                             {/* Request Content */}
                             <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar relative">
+                                {currentApi.requiresAuth && (
+                                    <div className="mb-2">
+                                        <div className="text-xs font-semibold text-gray-400 mb-1 ml-2">Headers</div>
+                                        <pre className="text-sm font-mono text-[#ce9178] p-2 bg-[#252525] rounded border border-[#333]">
+                                            <code>{`{\n  "Authorization": "Bearer <token>"\n}`}</code>
+                                        </pre>
+                                        <div className="text-xs font-semibold text-gray-400 mt-4 mb-1 ml-2">Body</div>
+                                    </div>
+                                )}
                                 {currentApi.request ? (
                                     <pre className="text-sm font-mono text-gray-300 p-2">
                                         <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.request) }}></code>
                                     </pre>
                                 ) : (
-                                    <div className="text-[#888888] text-sm italic p-4 text-center mt-10">This request does not have a body</div>
+                                    <div className="text-[#888888] text-sm italic p-4 text-center mt-4">This request does not have a body</div>
                                 )}
                             </div>
                         </div>
