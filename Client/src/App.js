@@ -10,19 +10,19 @@ import OtpVerification from './Components/auth/OtpVerification';
 import AuthRoute from './Components/AuthRoute';
 import ApiDoc from './Components/ApiDoc';
 
-const DashboardLayout = lazy(() => import('./Components/dashboard/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
-const Dashboard = lazy(() => import('./Components/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
-const ScannerDashboard = lazy(() => import('./Components/dashboard/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
-const ScannerWaitingPage = lazy(() => import('./Components/dashboard/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
+const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
+const Dashboard = lazy(() => import('./Components/organization/Dashboard').then(m => ({ default: m.Dashboard })));
+const ScannerDashboard = lazy(() => import('./Components/scanner/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
+const ScannerWaitingPage = lazy(() => import('./Components/scanner/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
 
-const EventsPage = lazy(() => import('./Components/dashboard/events/EventsPage').then(m => ({ default: m.EventsPage })));
+const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 
-const ScannersPage = lazy(() => import('./Components/dashboard/scanners/ScannersPage').then(m => ({ default: m.ScannersPage })));
-const ScannerDetailsPage = lazy(() => import('./Components/dashboard/scanners/ScannerDetailsPage').then(m => ({ default: m.ScannerDetailsPage })));
+const ScannersPage = lazy(() => import('./Components/organization/scanners/ScannersPage').then(m => ({ default: m.ScannersPage })));
+const ScannerDetailsPage = lazy(() => import('./Components/organization/scanners/ScannerDetailsPage').then(m => ({ default: m.ScannerDetailsPage })));
 
-const AttendeesPage = lazy(() => import('./Components/dashboard/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
-const SettingsPage = lazy(() => import('./Components/dashboard/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
-const SubscriptionPage = lazy(() => import('./Components/dashboard/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
+const AttendeesPage = lazy(() => import('./Components/organization/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
+const SettingsPage = lazy(() => import('./Components/organization/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const SubscriptionPage = lazy(() => import('./Components/organization/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
