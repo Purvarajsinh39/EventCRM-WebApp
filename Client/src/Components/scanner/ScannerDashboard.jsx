@@ -1,16 +1,4 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { LogOut, ScanLine } from 'lucide-react';
-
 export const ScannerDashboard = () => {
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    navigate('/login');
-  };
-
   return (
     <>
       {/* Main Content */}

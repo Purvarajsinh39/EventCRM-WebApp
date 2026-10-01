@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Menu, Search, Copy, LogOut, Settings, Users, MoreVertical } from 'lucide-react';
+import { Search, Copy, LogOut, Settings, Users, MoreVertical } from 'lucide-react';
 
 export const ScannerTopHeader = ({ onMenuClick, onLogoutClick }) => {
   const [copied, setCopied] = useState(false);
