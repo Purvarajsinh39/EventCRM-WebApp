@@ -36,6 +36,7 @@ const LoginForm = () => {
         console.log(response.data.message);
         if (response.data.status === 1 || response.data.success || response.data.token) {
           localStorage.setItem('token', response.data.token);
+          localStorage.setItem('role', role);
           if (role === 'scanner') {
             if (response.data.user?.isApproved) {
               navigate("/scanner-dashboard");
