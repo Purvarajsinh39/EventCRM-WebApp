@@ -7,8 +7,7 @@ import {
   Bell,
   User,
   LogOut,
-  Copy,
-  Settings
+  Copy
 } from 'lucide-react';
 
 const navItems = [
