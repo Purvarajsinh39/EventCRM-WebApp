@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { Menu, Search, Copy, LogOut, Settings, Users, MoreVertical } from './Icons';
 
 export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
   const [copied, setCopied] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
 
   const userMenuRef = useRef(null);
 
