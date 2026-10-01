@@ -59,9 +59,9 @@ function App() {
           <Route path="/verify-otp" element={<OtpVerification />} />
 
           {/* Dashboard Routes */}
-          <Route path="/scanner-dashboard" element={<AuthRoute><ScannerDashboard /></AuthRoute>} />
-          <Route path="/scanner-waiting" element={<AuthRoute><ScannerWaitingPage /></AuthRoute>} />
-          <Route element={<AuthRoute><DashboardLayout /></AuthRoute>}>
+          <Route path="/scanner-dashboard" element={<AuthRoute allowedRoles={['scanner']}><ScannerDashboard /></AuthRoute>} />
+          <Route path="/scanner-waiting" element={<AuthRoute allowedRoles={['scanner']}><ScannerWaitingPage /></AuthRoute>} />
+          <Route element={<AuthRoute allowedRoles={['organization', 'organizer']}><DashboardLayout /></AuthRoute>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/attendees" element={<AttendeesPage />} />

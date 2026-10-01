@@ -9,6 +9,7 @@ export const LogoutModal = ({ isOpen, onClose }) => {
 
   const handleConfirmLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('role');
     navigate('/login');
   };
 

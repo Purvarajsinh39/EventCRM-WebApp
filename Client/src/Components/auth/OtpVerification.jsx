@@ -56,6 +56,7 @@ const OtpVerification = () => {
 
       if (response.data.success) {
         localStorage.setItem('token', response.data.token);
+        localStorage.setItem('role', response.data.data?.role || 'organization');
         if (response.data.data?.role === 'scanner') {
           if (response.data.data?.isApproved) {
             navigate('/scanner-dashboard');
