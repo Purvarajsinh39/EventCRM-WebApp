@@ -7,21 +7,22 @@ import LoginForm from './Components/auth/LoginForm';
 import RegisterForm from './Components/auth/RegisterForm';
 import ForgotPasswordForm from './Components/auth/ForgotPasswordForm';
 import OtpVerification from './Components/auth/OtpVerification';
-
-import { DashboardLayout } from './Components/dashboard/DashboardLayout';
-import { Dashboard } from './Components/dashboard/Dashboard';
-import { ScannerDashboard } from './Components/dashboard/ScannerDashboard';
-import { ScannerWaitingPage } from './Components/dashboard/ScannerWaitingPage';
-
-import { EventsPage } from './Components/dashboard/events/EventsPage';
-
-import { ScannersPage } from './Components/dashboard/scanners/ScannersPage';
-import { ScannerDetailsPage } from './Components/dashboard/scanners/ScannerDetailsPage';
-
-import { AttendeesPage } from './Components/dashboard/attendees/AttendeesPage';
-import { SettingsPage } from './Components/dashboard/settings/SettingsPage';
-import { SubscriptionPage } from './Components/dashboard/subscription/SubscriptionPage';
+import AuthRoute from './Components/AuthRoute';
 import ApiDoc from './Components/ApiDoc';
+
+const DashboardLayout = lazy(() => import('./Components/dashboard/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
+const Dashboard = lazy(() => import('./Components/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
+const ScannerDashboard = lazy(() => import('./Components/dashboard/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
+const ScannerWaitingPage = lazy(() => import('./Components/dashboard/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
+
+const EventsPage = lazy(() => import('./Components/dashboard/events/EventsPage').then(m => ({ default: m.EventsPage })));
+
+const ScannersPage = lazy(() => import('./Components/dashboard/scanners/ScannersPage').then(m => ({ default: m.ScannersPage })));
+const ScannerDetailsPage = lazy(() => import('./Components/dashboard/scanners/ScannerDetailsPage').then(m => ({ default: m.ScannerDetailsPage })));
+
+const AttendeesPage = lazy(() => import('./Components/dashboard/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
+const SettingsPage = lazy(() => import('./Components/dashboard/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const SubscriptionPage = lazy(() => import('./Components/dashboard/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
@@ -33,45 +34,47 @@ const Footer = lazy(() => import('./Components/landing/Footer'));
 function App() {
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
-      <Routes>
-        <Route path="/" element={
-          <>
-            <Navbar />
-            <Hero />
-            <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
-            <Suspense fallback={<div className="w-full h-32 flex items-center justify-center bg-[#FEF0D1]"></div>}>
-              <EventTypesSection />
+      <Suspense fallback={<div className="min-h-screen bg-[#FEF0D1] flex items-center justify-center font-sans font-bold text-xl">Loading....</div>}>
+        <Routes>
+          <Route path="/" element={
+            <>
+              <Navbar />
+              <Hero />
               <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
-              <HowItWorksSection />
-              <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
-              <EventFeaturesSection />
-              <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
-              <PricingSection />
-              <Footer />
-            </Suspense>
-          </>
-        } />
-        <Route path="/login" element={<LoginForm />} />
-        <Route path="/register" element={<RegisterForm />} />
-        <Route path="/forgot-password" element={<ForgotPasswordForm />} />
-        <Route path="/verify-otp" element={<OtpVerification />} />
+              <Suspense fallback={<div className="w-full h-32 flex items-center justify-center bg-[#FEF0D1]"></div>}>
+                <EventTypesSection />
+                <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
+                <HowItWorksSection />
+                <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
+                <EventFeaturesSection />
+                <div className="w-full px-8 lg:px-12 bg-[#FEF0D1]"><hr className="border-t border-[#1F2328]/10 max-w-7xl mx-auto" /></div>
+                <PricingSection />
+                <Footer />
+              </Suspense>
+            </>
+          } />
+          <Route path="/login" element={<LoginForm />} />
+          <Route path="/register" element={<RegisterForm />} />
+          <Route path="/forgot-password" element={<ForgotPasswordForm />} />
+          <Route path="/verify-otp" element={<OtpVerification />} />
 
-        {/* Dashboard Routes */}
-        <Route path="/scanner-dashboard" element={<ScannerDashboard />} />
-        <Route path="/scanner-waiting" element={<ScannerWaitingPage />} />
-        <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/attendees" element={<AttendeesPage />} />
-          <Route path="/subscription" element={<SubscriptionPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/scanners" element={<ScannersPage />} />
-          <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
-        </Route>
+          {/* Dashboard Routes */}
+          <Route path="/scanner-dashboard" element={<AuthRoute><ScannerDashboard /></AuthRoute>} />
+          <Route path="/scanner-waiting" element={<AuthRoute><ScannerWaitingPage /></AuthRoute>} />
+          <Route element={<AuthRoute><DashboardLayout /></AuthRoute>}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/attendees" element={<AttendeesPage />} />
+            <Route path="/subscription" element={<SubscriptionPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/scanners" element={<ScannersPage />} />
+            <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
+          </Route>
 
-        <Route path="/api-docs" element={<ApiDoc />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="/api-docs" element={<ApiDoc />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </div>
   );
 }
