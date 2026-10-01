@@ -5,8 +5,10 @@ import {
     verifyOtp,
     loginOrganization,
     loginScanner,
-    resendOtp
+    resendOtp,
+    getMe
 } from "../controller/authController.js";
+import authenticateToken from "../utils/Authmiddleware.js";
 
 const router = express.Router();
 
@@ -16,5 +18,6 @@ router.post("/verify-otp", verifyOtp);
 router.post("/login-organization", loginOrganization);
 router.post("/login-scanner", loginScanner);
 router.post("/resend-otp", resendOtp);
+router.get("/me", authenticateToken, getMe);
 
 export default router;

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { Menu, Search, Copy, LogOut, Settings, Users, MoreVertical } from './Icons';
 
-export const TopHeader = ({ onMenuClick }) => {
+export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
   const [copied, setCopied] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
@@ -39,8 +39,6 @@ export const TopHeader = ({ onMenuClick }) => {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-
 
   return (
     <header className="h-[70px] bg-white/80 backdrop-blur-md border-b border-[#1F2328]/5 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
@@ -125,7 +123,7 @@ export const TopHeader = ({ onMenuClick }) => {
               </div>
               <div className="p-2 border-t border-[#1F2328]/5">
                 <button 
-                  onClick={() => navigate('/login')}
+                  onClick={onLogoutClick}
                   className="flex items-center gap-2 w-full p-2 text-sm text-red-600 hover:bg-red-50 rounded-lg font-medium"
                 >
                   <LogOut className="w-4 h-4" /> Logout

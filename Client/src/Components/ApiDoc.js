@@ -148,7 +148,30 @@ const ApiDoc = () => {
                             role: "scanner",
                             orgCode: "TEC-2023-1234",
                             organizerId: "64a2b1c3d4e5f60012345678",
-                            isApproved: true
+                            isApproved: false
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-me',
+                    title: 'Get Current User',
+                    method: 'GET',
+                    endpoint: '/api/auth/me',
+                    description: 'Fetch the profile of the currently authenticated user (organizer or scanner). Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        user: {
+                            _id: "64a2b1c3d4e5f60012345679",
+                            fullName: "Jane Scanner",
+                            email: "jane@techevents.com",
+                            role: "scanner",
+                            orgCode: "TEC-2023-1234",
+                            organizerId: "64a2b1c3d4e5f60012345678",
+                            isEmailVerified: true,
+                            isApproved: false
                         }
                     },
                     status: 200

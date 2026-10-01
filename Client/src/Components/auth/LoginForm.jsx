@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import AuthPage from './AuthPage';
 
 const LoginForm = () => {
+  const [role, setRole] = useState('organizer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -25,11 +27,32 @@ const LoginForm = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     if (validate()) {
-      // Implementation pending
-      console.log('Login attempt', { email, password });
+      try {
+        const endpoint = role === 'scanner' ? '/api/auth/login-scanner' : '/api/auth/login-organization';
+        const response = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${endpoint}`, { email, password });
+        console.log(response.data.message);
+        if (response.data.status === 1 || response.data.success || response.data.token) {
+          localStorage.setItem('token', response.data.token);
+          if (role === 'scanner') {
+            if (response.data.user?.isApproved) {
+              navigate("/scanner-dashboard");
+            } else {
+              navigate("/scanner-waiting");
+            }
+          } else {
+            navigate("/dashboard");
+          }
+        } else {
+          setErrors({ general: response.data.message || 'Login failed. Please try again.' });
+        }
+      } catch (error) {
+        console.error(error);
+        const errorMsg = error.response?.data?.message || 'Invalid credentials or server error. Please try again.';
+        setErrors({ general: errorMsg });
+      }
     }
   };
 
@@ -44,7 +67,7 @@ const LoginForm = () => {
         </div>
 
         {/* Segmented Control */}
-        <div className="flex w-full bg-[#171a1d] rounded-lg p-1 mb-6">
+        <div className="flex w-full bg-[#171a1d] rounded-lg p-1 mb-5">
           <button 
             className="flex-1 text-sm font-bold py-2 rounded-md bg-[#F7A23B] text-[#1F2328] shadow-sm transition-all"
             type="button"
@@ -60,8 +83,46 @@ const LoginForm = () => {
           </button>
         </div>
 
+        {/* Role Selection */}
+        <div className="flex gap-5 mb-5">
+          <label className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center justify-center">
+              <input 
+                type="radio" 
+                name="role"
+                value="organizer"
+                checked={role === 'organizer'}
+                onChange={() => setRole('organizer')}
+                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
+              />
+            </div>
+            <span className={`text-sm font-medium transition-colors ${role === 'organizer' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Organizer</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center justify-center">
+              <input 
+                type="radio" 
+                name="role"
+                value="scanner"
+                checked={role === 'scanner'}
+                onChange={() => setRole('scanner')}
+                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
+              />
+            </div>
+            <span className={`text-sm font-medium transition-colors ${role === 'scanner' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Scanner</span>
+          </label>
+        </div>
+
         {/* Form */}
         <form onSubmit={handleLogin} className="space-y-5">
+          
+          {errors.general && (
+            <div className="bg-red-500/10 border border-red-500/50 text-red-500 text-sm p-3 rounded-lg flex items-start gap-2">
+              <svg className="mt-0.5 shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>{errors.general}</span>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-white">Email Address</label>
             <input 

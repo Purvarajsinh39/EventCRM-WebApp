@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import AuthPage from './AuthPage';
 
 const RegisterForm = () => {
+  const [role, setRole] = useState('organizer');
   const [formData, setFormData] = useState({
     name: '',
     organization: '',
     email: '',
     password: '',
     confirmPassword: '',
-    agreed: false
+    agreed: false,
+    orgCode: ''
   });
   
   const [showPassword, setShowPassword] = useState(false);
@@ -20,7 +23,12 @@ const RegisterForm = () => {
   const validate = () => {
     const newErrors = {};
     if (!formData.name.trim()) newErrors.name = 'Full name is required';
-    if (!formData.organization.trim()) newErrors.organization = 'Organization name is required';
+    
+    if (role === 'organizer') {
+      if (!formData.organization.trim()) newErrors.organization = 'Organization name is required';
+    } else {
+      if (!formData.orgCode.trim()) newErrors.orgCode = 'Organization code is required';
+    }
     
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formData.email) {
@@ -31,8 +39,8 @@ const RegisterForm = () => {
     
     if (!formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
     }
     
     if (formData.password !== formData.confirmPassword) {
@@ -47,11 +55,42 @@ const RegisterForm = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     if (validate()) {
-      console.log('Register attempt', formData);
-      // Implementation pending
+      try {
+        let payload = {};
+        let endpoint = '';
+        if (role === 'organizer') {
+          payload = {
+            fullName: formData.name,
+            orgName: formData.organization,
+            email: formData.email,
+            password: formData.password
+          };
+          endpoint = '/api/auth/register/organization';
+        } else {
+          payload = {
+            fullName: formData.name,
+            email: formData.email,
+            password: formData.password,
+            orgCode: formData.orgCode
+          };
+          endpoint = '/api/auth/register/scanner';
+        }
+        const response = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${endpoint}`, payload);
+        
+        if (response.data.success) {
+          sessionStorage.removeItem(`otp_timer_${formData.email}`);
+          navigate('/verify-otp', { state: { email: formData.email } });
+        } else {
+          setErrors({ general: response.data.message || 'Registration failed. Please try again.' });
+        }
+      } catch (error) {
+        console.error(error);
+        const errorMsg = error.response?.data?.message || 'Registration failed. Please try again.';
+        setErrors({ general: errorMsg });
+      }
     }
   };
 
@@ -102,8 +141,51 @@ const RegisterForm = () => {
           </button>
         </div>
 
+        {/* Role Selection */}
+        <div className="flex gap-5 mb-4">
+          <label className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center justify-center">
+              <input 
+                type="radio" 
+                name="role"
+                value="organizer"
+                checked={role === 'organizer'}
+                onChange={() => {
+                  setRole('organizer');
+                  setErrors({});
+                }}
+                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
+              />
+            </div>
+            <span className={`text-sm font-medium transition-colors ${role === 'organizer' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Organizer</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center justify-center">
+              <input 
+                type="radio" 
+                name="role"
+                value="scanner"
+                checked={role === 'scanner'}
+                onChange={() => {
+                  setRole('scanner');
+                  setErrors({});
+                }}
+                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
+              />
+            </div>
+            <span className={`text-sm font-medium transition-colors ${role === 'scanner' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Scanner</span>
+          </label>
+        </div>
+
         {/* Form */}
         <form onSubmit={handleRegister} className="space-y-2.5">
+          {errors.general && (
+            <div className="bg-red-500/10 border border-red-500/50 text-red-500 text-sm p-3 rounded-lg flex items-start gap-2 mb-2">
+              <svg className="mt-0.5 shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>{errors.general}</span>
+            </div>
+          )}
+          
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="space-y-1.5 flex-1">
               <label className="text-sm font-medium text-white">Full Name</label>
@@ -118,18 +200,33 @@ const RegisterForm = () => {
               {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
             </div>
 
-            <div className="space-y-1.5 flex-1">
-              <label className="text-sm font-medium text-white">Organization</label>
-              <input 
-                type="text"
-                name="organization"
-                placeholder="Organization name"
-                value={formData.organization}
-                onChange={handleChange}
-                className={`w-full px-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.organization ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
-              />
-              {errors.organization && <p className="text-red-500 text-xs mt-1">{errors.organization}</p>}
-            </div>
+            {role === 'organizer' ? (
+              <div className="space-y-1.5 flex-1">
+                <label className="text-sm font-medium text-white">Organization</label>
+                <input 
+                  type="text"
+                  name="organization"
+                  placeholder="Organization name"
+                  value={formData.organization}
+                  onChange={handleChange}
+                  className={`w-full px-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.organization ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
+                />
+                {errors.organization && <p className="text-red-500 text-xs mt-1">{errors.organization}</p>}
+              </div>
+            ) : (
+              <div className="space-y-1.5 flex-1">
+                <label className="text-sm font-medium text-white">Company Code</label>
+                <input 
+                  type="text"
+                  name="orgCode"
+                  placeholder="e.g. ABC-2026-3939"
+                  value={formData.orgCode}
+                  onChange={handleChange}
+                  className={`w-full px-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.orgCode ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
+                />
+                {errors.orgCode && <p className="text-red-500 text-xs mt-1">{errors.orgCode}</p>}
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
