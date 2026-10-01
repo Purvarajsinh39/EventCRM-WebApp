@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 const Navbar = () => {
+  const isLoggedIn = !!localStorage.getItem('token');
+
   return (
     <nav className="sticky top-0 z-50 flex items-center justify-between px-6 md:px-12 py-3 md:py-4 bg-[#FEF0D1]/80 backdrop-blur-md transition-all duration-300 opacity-0 animate-fade-in">
       {/* Logo */}
@@ -73,8 +75,16 @@ const Navbar = () => {
 
       {/* Actions */}
       <div className="flex items-center space-x-6 font-medium text-[15px]">
-        <Link to="/login" className="text-[#59636E] hover:text-[#1F2328] transition-colors">Log in</Link>
-        <Link to="/register" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">Sign Up</Link>
+        {isLoggedIn ? (
+          <Link to="/dashboard" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">
+            Dashboard
+          </Link>
+        ) : (
+          <>
+            <Link to="/login" className="text-[#59636E] hover:text-[#1F2328] transition-colors">Log in</Link>
+            <Link to="/register" className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm">Sign Up</Link>
+          </>
+        )}
       </div>
     </nav>
   );

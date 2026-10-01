@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Calendar,
@@ -19,9 +19,8 @@ const navItems = [
   { name: 'Subscription', path: '/subscription', icon: CreditCard },
 ];
 
-export const Sidebar = ({ isOpen, closeSidebar }) => {
+export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick }) => {
   const [copied, setCopied] = useState(false);
-  const navigate = useNavigate();
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText('ABC-2026-3939');
@@ -127,7 +126,7 @@ export const Sidebar = ({ isOpen, closeSidebar }) => {
           </div>
 
           <button 
-            onClick={() => navigate('/login')}
+            onClick={onLogoutClick}
             className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm font-medium text-[#1F2328]/70 hover:bg-red-50 hover:text-red-600 transition-colors"
           >
             <LogOut className="w-5 h-5" />

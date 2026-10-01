@@ -395,9 +395,9 @@ export const loginScanner = async (req, res) => {
             return res.status(403).json({ success: false, message: "Please verify your email first." });
         }
 
+        // We allow login even if not approved, so the frontend can redirect to a waiting page.
         if (!user.isApproved) {
-            logger.warn("Login rejected: Scanner not approved by organizer", logCtx);
-            return res.status(403).json({ success: false, message: "Your scanner account is waiting for organizer approval." });
+            logger.info("Scanner logged in but not approved yet", logCtx);
         }
 
         logger.info("Password hash comparison started", logCtx);
@@ -495,6 +495,19 @@ export const resendOtp = async (req, res) => {
         });
     } catch (error) {
         logger.error("Operation failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const getMe = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select('-password');
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found." });
+        }
+        return res.status(200).json({ success: true, user });
+    } catch (error) {
+        logger.error("getMe failed", { error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

@@ -6,10 +6,12 @@ import Hero from './Components/landing/Hero';
 import LoginForm from './Components/auth/LoginForm';
 import RegisterForm from './Components/auth/RegisterForm';
 import ForgotPasswordForm from './Components/auth/ForgotPasswordForm';
+import OtpVerification from './Components/auth/OtpVerification';
 
 import { DashboardLayout } from './Components/dashboard/DashboardLayout';
 import { Dashboard } from './Components/dashboard/Dashboard';
-// No more placeholders needed here
+import { ScannerDashboard } from './Components/dashboard/ScannerDashboard';
+import { ScannerWaitingPage } from './Components/dashboard/ScannerWaitingPage';
 
 import { EventsPage } from './Components/dashboard/events/EventsPage';
 
@@ -52,8 +54,11 @@ function App() {
         <Route path="/login" element={<LoginForm />} />
         <Route path="/register" element={<RegisterForm />} />
         <Route path="/forgot-password" element={<ForgotPasswordForm />} />
+        <Route path="/verify-otp" element={<OtpVerification />} />
 
         {/* Dashboard Routes */}
+        <Route path="/scanner-dashboard" element={<ScannerDashboard />} />
+        <Route path="/scanner-waiting" element={<ScannerWaitingPage />} />
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/events" element={<EventsPage />} />
