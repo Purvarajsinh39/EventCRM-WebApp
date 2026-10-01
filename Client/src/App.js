@@ -13,6 +13,7 @@ import ApiDoc from './Components/ApiDoc';
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const Dashboard = lazy(() => import('./Components/organization/Dashboard').then(m => ({ default: m.Dashboard })));
 const ScannerDashboard = lazy(() => import('./Components/scanner/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
+const ScannerLayout = lazy(() => import('./Components/scanner/ScannerLayout').then(m => ({ default: m.ScannerLayout })));
 const ScannerWaitingPage = lazy(() => import('./Components/scanner/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
@@ -58,9 +59,18 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordForm />} />
           <Route path="/verify-otp" element={<OtpVerification />} />
 
-          {/* Dashboard Routes */}
-          <Route path="/scanner-dashboard" element={<AuthRoute allowedRoles={['scanner']}><ScannerDashboard /></AuthRoute>} />
+          {/* Scanner Routes */}
           <Route path="/scanner-waiting" element={<AuthRoute allowedRoles={['scanner']}><ScannerWaitingPage /></AuthRoute>} />
+          <Route element={<AuthRoute allowedRoles={['scanner']}><ScannerLayout /></AuthRoute>}>
+            <Route path="/scanner-dashboard" element={<ScannerDashboard />} />
+            {/* Add placeholders for other scanner routes for now */}
+            <Route path="/scanner/attendees" element={<div className="p-6">Attendees (Coming Soon)</div>} />
+            <Route path="/scanner/scan" element={<div className="p-6">Scanner (Coming Soon)</div>} />
+            <Route path="/scanner/announcements" element={<div className="p-6">Announcements (Coming Soon)</div>} />
+            <Route path="/scanner/profile" element={<div className="p-6">Profile (Coming Soon)</div>} />
+          </Route>
+
+          {/* Dashboard Routes */}
           <Route element={<AuthRoute allowedRoles={['organization', 'organizer']}><DashboardLayout /></AuthRoute>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/events" element={<EventsPage />} />
