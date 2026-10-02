@@ -163,6 +163,7 @@ const ApiDoc = () => {
                     request: null,
                     response: {
                         success: true,
+                        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         user: {
                             _id: "64a2b1c3d4e5f60012345679",
                             fullName: "Jane Scanner",

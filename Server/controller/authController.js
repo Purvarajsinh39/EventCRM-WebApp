@@ -505,7 +505,11 @@ export const getMe = async (req, res) => {
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found." });
         }
-        return res.status(200).json({ success: true, user });
+        
+        // Generate a fresh token in case user properties like isApproved have changed
+        const token = generateToken(user);
+        
+        return res.status(200).json({ success: true, user, token });
     } catch (error) {
         logger.error("getMe failed", { error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });

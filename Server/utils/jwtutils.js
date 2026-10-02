@@ -6,6 +6,7 @@ const generateToken = (user) => {
         id: user._id,
         email: user.email,
         role: user.role,
+        isApproved: user.isApproved,
     }
 
     return jwt.sign(payload, secretKey, {expiresIn: '12h'});

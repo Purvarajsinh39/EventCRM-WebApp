@@ -18,6 +18,7 @@ const RegisterForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const validate = () => {
@@ -58,6 +59,7 @@ const RegisterForm = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     if (validate()) {
+      setIsLoading(true);
       try {
         let payload = {};
         let endpoint = '';
@@ -90,6 +92,8 @@ const RegisterForm = () => {
         console.error(error);
         const errorMsg = error.response?.data?.message || 'Registration failed. Please try again.';
         setErrors({ general: errorMsg });
+      } finally {
+        setIsLoading(false);
       }
     }
   };
@@ -313,9 +317,14 @@ const RegisterForm = () => {
 
           <button 
             type="submit"
-            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-2.5 rounded-lg font-bold transition-all active:scale-[0.98] mt-3 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)]"
+            disabled={isLoading}
+            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-2.5 rounded-lg font-bold transition-all active:scale-[0.98] mt-3 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)] disabled:opacity-70"
           >
-            Create Account <span className="text-lg leading-none">&rarr;</span>
+            {isLoading ? (
+              <div className="w-5 h-5 border-2 border-[#1F2328]/30 border-t-[#1F2328] rounded-full animate-spin"></div>
+            ) : (
+              <>Create Account <span className="text-lg leading-none">&rarr;</span></>
+            )}
           </button>
         </form>
 

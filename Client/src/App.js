@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { QrCode } from 'lucide-react';
 import Navbar from './Components/landing/Navbar';
 import Hero from './Components/landing/Hero';
 import AuthRoute from './Components/AuthRoute';
@@ -36,7 +37,15 @@ const Footer = lazy(() => import('./Components/landing/Footer'));
 function App() {
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
-      <Suspense fallback={<div className="min-h-screen bg-[#FEF0D1] flex items-center justify-center font-sans font-bold text-xl">Loading....</div>}>
+      <Suspense fallback={
+        <div className="min-h-screen bg-[#FEF0D1] flex flex-col items-center justify-center gap-6">
+          <div className="relative">
+            <QrCode className="w-16 h-16 text-[#1F2328]" strokeWidth={1.5} />
+            <div className="absolute top-0 left-0 w-full h-0.5 bg-[#F7A23B] shadow-[0_0_8px_#F7A23B] animate-scan z-10"></div>
+          </div>
+          <p className="font-bold text-[#1F2328] animate-pulse text-lg tracking-wide">Loading EventCRM...</p>
+        </div>
+      }>
         <Routes>
           <Route path="/" element={
             <>
