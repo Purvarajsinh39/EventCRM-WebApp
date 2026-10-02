@@ -133,7 +133,7 @@ export const ScannerSettings = () => {
           </div>
 
           {/* Details Section */}
-          <div className="p-8 space-y-8">
+          <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-6">
               <h3 className="text-sm font-semibold text-[#1F2328]/60 uppercase tracking-wider border-b border-gray-100 pb-2">Personal Information</h3>
               
