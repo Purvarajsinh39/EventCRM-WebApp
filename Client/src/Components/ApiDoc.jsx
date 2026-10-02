@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal } from 'lucide-react';
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -357,6 +357,48 @@ const ApiDoc = () => {
                         ]
                     },
                     status: 200
+                },
+                {
+                    id: 'get-pending-scanners',
+                    title: 'Get Pending Scanners',
+                    method: 'GET',
+                    endpoint: '/api/organization/pending-scanners',
+                    description: 'Fetch all pending (unapproved) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Pending scanners fetched successfully.",
+                        data: [
+                            {
+                                id: "64a2b1c3d4e5f60012345679",
+                                fullName: "Jane Scanner",
+                                email: "jane@techevents.com",
+                                mobile: "9876543210",
+                                role: "scanner",
+                                orgCode: "TEC-2023-1234",
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                isEmailVerified: true,
+                                isApproved: false,
+                                createdAt: "2026-10-01T10:00:00.000Z"
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'approve-scanner',
+                    title: 'Approve Scanner',
+                    method: 'PUT',
+                    endpoint: '/api/organization/approve-scanner/:id',
+                    description: 'Approve a pending scanner request. Requires Authorization Bearer token and the scanner ID in the URL parameter.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Scanner approved successfully."
+                    },
+                    status: 200
                 }
             ]
         },
@@ -414,6 +456,22 @@ const ApiDoc = () => {
         if (status >= 200 && status < 300) return 'text-[#0CBB52]';
         if (status >= 400 && status < 500) return 'text-[#EB2013]';
         return 'text-[#FFB400]';
+    };
+
+    const generateCurl = (api, url) => {
+        if (!api || !url) return '';
+        let curl = `curl -X ${api.method} '${url}' \\\n  -H 'Content-Type: application/json'`;
+        
+        if (api.requiresAuth) {
+            curl += ` \\\n  -H 'Authorization: Bearer <token>'`;
+        }
+        
+        if (api.request && (api.method === 'POST' || api.method === 'PUT' || api.method === 'PATCH')) {
+            const body = JSON.stringify(api.request);
+            curl += ` \\\n  -d '${body}'`;
+        }
+        
+        return curl;
     };
 
     const syntaxHighlight = (json) => {
@@ -564,6 +622,14 @@ const ApiDoc = () => {
                             <div className="flex-1 px-4 py-2 font-mono text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
                                 {fullEndpointUrl}
                             </div>
+                            <button
+                                onClick={() => handleCopy(`curl-${currentApi.id}`, generateCurl(currentApi, fullEndpointUrl))}
+                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors flex items-center justify-center border-l border-[#444]"
+                                title="Copy as cURL"
+                            >
+                                {copiedStates[`curl-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Terminal className="w-4 h-4" />}
+                                <span className="ml-2 text-xs font-medium hidden sm:inline">cURL</span>
+                            </button>
                             <button
                                 onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
                                 className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors rounded-r flex items-center justify-center border-l border-[#444]"

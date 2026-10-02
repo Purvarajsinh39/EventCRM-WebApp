@@ -2,8 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine, MoreVertical } from '../Icons';
-import { initialPendingRequests, initialActiveScanners } from './mockData';
-import { AssignEventModal, ConfirmActionModal, PendingDetailsModal } from './Modals';
+import { AssignEventModal, ConfirmActionModal } from './Modals';
 import { Toast } from '../Toast';
 import { StatCard } from '../StatCard';
 
@@ -11,9 +10,8 @@ export const ScannersPage = () => {
   const navigate = useNavigate();
   
   // State
-  const [pendingRequests, setPendingRequests] = useState(initialPendingRequests);
+  const [pendingRequests, setPendingRequests] = useState([]);
   const [activeScanners, setActiveScanners] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState('All Events');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,81 +20,77 @@ export const ScannersPage = () => {
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
   const [assignEventModal, setAssignEventModal] = useState({ isOpen: false, scannerId: null, scannerName: '' });
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, type: '', id: null, title: '', message: '', confirmText: '', confirmStyle: 'danger' });
-  const [pendingDetailsModal, setPendingDetailsModal] = useState({ isOpen: false, request: null });
 
   // Helpers
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
   };
 
-  useEffect(() => {
-    const fetchActiveScanners = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await axios.get(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/active-scanners`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        if (res.data.success) {
-          const mappedScanners = res.data.data.map(s => ({
-            id: s.id,
-            name: s.fullName,
-            email: s.email,
-            phone: s.mobile,
-            event: s.event || 'Unassigned',
-            scansToday: s.scansToday || 0,
-            totalScans: s.totalScans || 0,
-            lastScan: s.lastScan || 'Never',
-            status: 'Active'
-          }));
-          setActiveScanners(mappedScanners);
-        }
-      } catch (error) {
-        console.error("Failed to fetch active scanners:", error);
-        showToast("Failed to fetch active scanners", "error");
-      } finally {
-        setIsLoading(false);
+  const fetchScanners = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      
+      const [activeRes, pendingRes] = await Promise.all([
+        axios.get(`${baseUrl}/api/organization/active-scanners`, config),
+        axios.get(`${baseUrl}/api/organization/pending-scanners`, config)
+      ]);
+      
+      if (activeRes.data.success) {
+        const mappedScanners = activeRes.data.data.map(s => ({
+          id: s.id,
+          name: s.fullName,
+          email: s.email,
+          phone: s.mobile,
+          event: s.event || 'Unassigned',
+          scansToday: s.scansToday || 0,
+          totalScans: s.totalScans || 0,
+          lastScan: s.lastScan || 'Never',
+          status: 'Active'
+        }));
+        setActiveScanners(mappedScanners);
       }
-    };
-    fetchActiveScanners();
-  }, []);
-
-  // Actions
-  const handleApprove = (id) => {
-    const request = pendingRequests.find(r => r.id === id);
-    if (request) {
-      setPendingRequests(prev => prev.filter(r => r.id !== id));
-      setActiveScanners(prev => [{
-        ...request,
-        status: 'Active',
-        scansToday: 0,
-        totalScans: 0,
-        lastScan: 'Never',
-        device: 'Not connected'
-      }, ...prev]);
-      setPendingDetailsModal({ isOpen: false, request: null });
-      showToast('Scanner approved successfully.');
+      
+      if (pendingRes.data.success) {
+        const mappedPending = pendingRes.data.data.map(s => ({
+          id: s.id,
+          name: s.fullName,
+          companyCode: s.orgCode,
+          email: s.email,
+          phone: s.mobile,
+          event: 'Unassigned',
+          requestedAt: new Date(s.createdAt).toLocaleDateString()
+        }));
+        setPendingRequests(mappedPending);
+      }
+    } catch (error) {
+      console.error("Failed to fetch scanners:", error);
+      showToast("Failed to fetch scanners", "error");
     }
   };
 
-  const handleRejectPrompt = (id) => {
-    const request = pendingRequests.find(r => r.id === id);
-    setConfirmModal({
-      isOpen: true,
-      type: 'reject',
-      id,
-      title: 'Reject scanner request?',
-      message: `Are you sure you want to reject ${request.name}'s scanner registration request?`,
-      confirmText: 'Reject Request',
-      confirmStyle: 'danger'
-    });
-  };
+  useEffect(() => {
+    fetchScanners();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const executeReject = (id) => {
-    setPendingRequests(prev => prev.filter(r => r.id !== id));
-    setPendingDetailsModal({ isOpen: false, request: null });
-    setConfirmModal({ ...confirmModal, isOpen: false });
-    showToast('Scanner request rejected.', 'error');
+  // Actions
+  const handleApprove = async (id) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.put(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/approve-scanner/${id}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (res.data.success) {
+        showToast('Scanner approved successfully.');
+        fetchScanners(); // Refresh the lists
+      }
+    } catch (error) {
+      console.error("Failed to approve scanner:", error);
+      showToast(error.response?.data?.message || 'Failed to approve scanner', 'error');
+    }
   };
 
   const handleSuspendPrompt = (id) => {
@@ -105,7 +99,7 @@ export const ScannersPage = () => {
       type: 'suspend',
       id,
       title: 'Suspend Scanner?',
-      message: 'Are you sure you want to suspend this scanner? They will immediately lose access to the mobile app.',
+      message: 'Are you sure you want to suspend this scanner? They will immediately lose access to the web app.',
       confirmText: 'Suspend Scanner',
       confirmStyle: 'danger'
     });
@@ -186,7 +180,7 @@ export const ScannersPage = () => {
                   {pendingRequests.length} Pending
                 </span>
               </div>
-              <p className="text-sm text-[#1F2328]/60 mt-1">Review registration requests before allowing scanners to access the mobile app.</p>
+              <p className="text-sm text-[#1F2328]/60 mt-1">Review registration requests before allowing scanners to access the web app.</p>
             </div>
           </div>
           
@@ -196,30 +190,24 @@ export const ScannersPage = () => {
                 <tr>
                   <th className="px-6 py-3 font-medium text-[#1F2328]/60">Scanner</th>
                   <th className="px-6 py-3 font-medium text-[#1F2328]/60">Contact</th>
-                  <th className="px-6 py-3 font-medium text-[#1F2328]/60">Requested Event</th>
                   <th className="px-6 py-3 font-medium text-[#1F2328]/60">Requested</th>
                   <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1F2328]/5">
                 {pendingRequests.map(req => (
-                  <tr key={req.id} className="hover:bg-gray-50/50 transition-colors flex flex-col sm:table-row cursor-pointer sm:cursor-default" onClick={() => { if(window.innerWidth < 640) setPendingDetailsModal({ isOpen: true, request: req }) }}>
+                  <tr key={req.id} className="hover:bg-gray-50/50 transition-colors flex flex-col sm:table-row">
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-[#1F2328] hover:text-[#F7A23B] sm:cursor-pointer" onClick={(e) => { e.stopPropagation(); setPendingDetailsModal({ isOpen: true, request: req }); }}>{req.name}</div>
-                      <div className="text-xs font-mono text-[#1F2328]/60 mt-1 bg-[#FEF0D1] inline-block px-2 py-0.5 rounded border border-[#F7A23B]/30">Code: {req.companyCode}</div>
+                      <div className="font-semibold text-[#1F2328]">{req.name}</div>
                     </td>
                     <td className="px-6 py-2 sm:py-4">
                       <div className="text-[#1F2328]/80">{req.email}</div>
                       <div className="text-[#1F2328]/60 text-xs">{req.phone}</div>
                     </td>
-                    <td className="px-6 py-2 sm:py-4 font-medium">{req.event}</td>
                     <td className="px-6 py-2 sm:py-4 text-[#1F2328]/60 text-xs">{req.requestedAt}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2" onClick={e => e.stopPropagation()}>
-                        <button onClick={() => handleRejectPrompt(req.id)} className="px-3 py-1.5 text-xs font-medium text-[#1F2328]/60 hover:bg-red-50 hover:text-red-600 rounded border border-[#1F2328]/10 hover:border-red-200 transition-colors">
-                          Reject
-                        </button>
-                        <button onClick={() => handleApprove(req.id)} className="px-3 py-1.5 text-xs font-medium bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] rounded shadow-sm transition-colors">
+                        <button onClick={() => handleApprove(req.id)} className="px-3 py-1.5 text-xs font-medium bg-[#1F2328] hover:bg-black text-white rounded shadow-sm transition-colors">
                           Approve
                         </button>
                       </div>
@@ -237,7 +225,7 @@ export const ScannersPage = () => {
         
         <div className="p-6 border-b border-[#1F2328]/10">
           <h3 className="font-bold text-lg text-[#1F2328]">Active Scanners</h3>
-          <p className="text-sm text-[#1F2328]/60 mt-1">Approved staff members who can scan tickets using the mobile application.</p>
+          <p className="text-sm text-[#1F2328]/60 mt-1">Approved staff members who can scan tickets using the web app.</p>
         </div>
 
         {/* Filters */}
@@ -367,17 +355,9 @@ export const ScannersPage = () => {
         confirmText={confirmModal.confirmText}
         confirmStyle={confirmModal.confirmStyle}
         onConfirm={() => {
-          if (confirmModal.type === 'reject') executeReject(confirmModal.id);
           if (confirmModal.type === 'suspend') executeSuspend(confirmModal.id);
           if (confirmModal.type === 'remove') executeRemove(confirmModal.id);
         }}
-      />
-      <PendingDetailsModal 
-        isOpen={pendingDetailsModal.isOpen}
-        onClose={() => setPendingDetailsModal({ isOpen: false, request: null })}
-        request={pendingDetailsModal.request}
-        onApprove={handleApprove}
-        onReject={handleRejectPrompt}
       />
     </div>
   );
