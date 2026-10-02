@@ -12,6 +12,7 @@ export const ScannersPage = () => {
   // State
   const [pendingRequests, setPendingRequests] = useState([]);
   const [activeScanners, setActiveScanners] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState('All Events');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +28,7 @@ export const ScannersPage = () => {
   };
 
   const fetchScanners = async () => {
+    setIsLoading(true);
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -67,6 +69,8 @@ export const ScannersPage = () => {
     } catch (error) {
       console.error("Failed to fetch scanners:", error);
       showToast("Failed to fetch scanners", "error");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -145,6 +149,46 @@ export const ScannersPage = () => {
 
   const totalScansAll = activeScanners.reduce((acc, s) => acc + (s.totalScans || 0), 0);
   const todayScansAll = activeScanners.reduce((acc, s) => acc + (s.scansToday || 0), 0);
+
+  if (isLoading) {
+    return (
+      <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-6 lg:space-y-8 font-outfit">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <div className="h-8 w-48 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+            <div className="h-4 w-64 bg-gray-200 rounded-md animate-pulse"></div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="bg-white p-5 rounded-xl border border-[#1F2328]/10 h-28 flex flex-col justify-center">
+              <div className="flex justify-between items-center mb-3">
+                <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-8 w-8 bg-gray-200 rounded-full animate-pulse"></div>
+              </div>
+              <div className="h-8 w-16 bg-gray-200 rounded animate-pulse"></div>
+            </div>
+          ))}
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
+          <div className="p-6 border-b border-[#1F2328]/10">
+            <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-2"></div>
+            <div className="h-4 w-64 bg-gray-200 rounded animate-pulse"></div>
+          </div>
+          <div className="p-6 space-y-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="flex gap-4 items-center w-full">
+                <div className="w-full">
+                  <div className="h-4 w-1/4 bg-gray-200 rounded animate-pulse mb-2"></div>
+                  <div className="h-3 w-1/3 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">

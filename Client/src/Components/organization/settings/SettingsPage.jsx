@@ -125,6 +125,23 @@ export const SettingsPage = () => {
 
 
 
+  if (!profile) {
+    return (
+      <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
+        <div>
+          <div className="h-8 w-48 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+          <div className="h-4 w-64 bg-gray-200 rounded-md animate-pulse"></div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 h-[400px] animate-pulse"></div>
+          <div className="space-y-8">
+            <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 h-[400px] animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
       
