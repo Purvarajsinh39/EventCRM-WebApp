@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import axios from 'axios';
 import { Eye, EyeOff, Lock } from '../Icons';
-import { User, Mail, Shield, Building } from 'lucide-react';
+import { User, Mail, Shield, Building, Phone } from 'lucide-react';
 import { Toast } from '../Toast';
 
 export const SettingsPage = () => {
@@ -152,6 +152,16 @@ export const SettingsPage = () => {
                   {profile.isEmailVerified && (
                     <span className="inline-block mt-0.5 text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Verified</span>
                   )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-purple-50 rounded-lg text-purple-600 shrink-0">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-0.5">Mobile Number</p>
+                  <p className="text-sm font-medium text-[#1F2328]">+91 {profile.mobile || 'N/A'}</p>
                 </div>
               </div>
 

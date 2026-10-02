@@ -9,6 +9,7 @@ const RegisterForm = () => {
     name: '',
     organization: '',
     email: '',
+    mobile: '',
     password: '',
     confirmPassword: '',
     agreed: false,
@@ -36,6 +37,12 @@ const RegisterForm = () => {
       newErrors.email = 'Email is required';
     } else if (!emailRegex.test(formData.email)) {
       newErrors.email = 'Invalid email format';
+    }
+
+    if (!formData.mobile) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!/^[0-9]{10}$/.test(formData.mobile)) {
+      newErrors.mobile = 'Mobile number must be exactly 10 digits';
     }
     
     if (!formData.password) {
@@ -68,6 +75,7 @@ const RegisterForm = () => {
             fullName: formData.name,
             orgName: formData.organization,
             email: formData.email,
+            mobile: formData.mobile,
             password: formData.password
           };
           endpoint = '/api/auth/register/organization';
@@ -75,6 +83,7 @@ const RegisterForm = () => {
           payload = {
             fullName: formData.name,
             email: formData.email,
+            mobile: formData.mobile,
             password: formData.password,
             orgCode: formData.orgCode
           };
@@ -233,17 +242,39 @@ const RegisterForm = () => {
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-white">Email Address</label>
-            <input 
-              type="email" 
-              name="email"
-              placeholder="Enter your email"
-              value={formData.email}
-              onChange={handleChange}
-              className={`w-full px-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
-            />
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="space-y-1.5 flex-1">
+              <label className="text-sm font-medium text-white">Email Address</label>
+              <input 
+                type="email" 
+                name="email"
+                placeholder="Enter your email"
+                value={formData.email}
+                onChange={handleChange}
+                className={`w-full px-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
+              />
+              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+            </div>
+
+            <div className="space-y-1.5 flex-1">
+              <label className="text-sm font-medium text-white">Mobile Number</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50 text-sm font-medium">+91</span>
+                <input 
+                  type="text" 
+                  name="mobile"
+                  placeholder="9876543210"
+                  maxLength="10"
+                  value={formData.mobile}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '');
+                    setFormData(prev => ({ ...prev, mobile: value }));
+                  }}
+                  className={`w-full pl-11 pr-3 py-2 rounded-lg border focus:ring-1 outline-none transition-all placeholder:text-white/30 text-white bg-transparent ${errors.mobile ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[#F7A23B] focus:ring-[#F7A23B]'}`}
+                />
+              </div>
+              {errors.mobile && <p className="text-red-500 text-xs mt-1">{errors.mobile}</p>}
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">

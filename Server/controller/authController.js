@@ -27,9 +27,9 @@ export const registerOrganization = async (req, res) => {
 
     try {
         logger.info("Validation started", logCtx);
-        const { fullName, orgName, email, password } = req.body;
+        const { fullName, orgName, email, password, mobile } = req.body;
 
-        if (!fullName || !orgName || !email || !password) {
+        if (!fullName || !orgName || !email || !password || !mobile) {
             logger.warn("Validation failed: Missing required fields", logCtx);
             return res.status(400).json({ success: false, message: "All fields are required." });
         }
@@ -61,6 +61,7 @@ export const registerOrganization = async (req, res) => {
             fullName,
             orgName,
             email,
+            mobile,
             password: hashedPassword,
             role: "organizer",
             orgCode,
@@ -112,9 +113,9 @@ export const registerScanner = async (req, res) => {
 
     try {
         logger.info("Validation started", logCtx);
-        const { fullName, email, password, orgCode } = req.body;
+        const { fullName, email, password, orgCode, mobile } = req.body;
 
-        if (!fullName || !email || !password || !orgCode) {
+        if (!fullName || !email || !password || !orgCode || !mobile) {
             logger.warn("Validation failed: Missing required fields", logCtx);
             return res.status(400).json({ success: false, message: "All fields are required." });
         }
@@ -151,6 +152,7 @@ export const registerScanner = async (req, res) => {
         const newScanner = await User.create({
             fullName,
             email,
+            mobile,
             password: hashedPassword,
             role: "scanner",
             orgCode: organizer.orgCode,

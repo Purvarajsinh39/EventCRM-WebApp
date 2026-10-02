@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import axios from 'axios';
-import { User, Mail, Shield, Building, Clock, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Shield, Building, Clock, Lock, Eye, EyeOff, Phone } from 'lucide-react';
 import { Toast } from '../organization/Toast';
 
 export const ScannerSettings = () => {
@@ -157,6 +157,16 @@ export const ScannerSettings = () => {
                   {profile.isEmailVerified && (
                     <span className="inline-block mt-1 text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Verified</span>
                   )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-600 shrink-0">
+                  <Phone className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-0.5">Mobile Number</p>
+                  <p className="font-medium text-[#1F2328]">+91 {profile.mobile || 'N/A'}</p>
                 </div>
               </div>
 

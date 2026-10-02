@@ -29,6 +29,7 @@ const ApiDoc = () => {
                         fullName: "John Doe",
                         orgName: "Tech Events Inc",
                         email: "john@techevents.com",
+                        mobile: "9876543210",
                         password: "SecurePassword123!"
                     },
                     response: {
@@ -50,6 +51,7 @@ const ApiDoc = () => {
                     request: {
                         fullName: "Jane Scanner",
                         email: "jane@techevents.com",
+                        mobile: "9876543210",
                         password: "SecurePassword123!",
                         orgCode: "TEC-2023-1234"
                     },
@@ -199,6 +201,7 @@ const ApiDoc = () => {
                             fullName: "Purvarajsinh Vaghela",
                             orgName: "Eventify",
                             email: "organizer@example.com",
+                            mobile: "9876543210",
                             role: "organizer",
                             orgCode: "ORG-2026-3939",
                             isEmailVerified: true,
@@ -222,6 +225,7 @@ const ApiDoc = () => {
                             id: "64a2b1c3d4e5f60012345679",
                             fullName: "Scanner User",
                             email: "scanner@example.com",
+                            mobile: "9876543210",
                             role: "scanner",
                             orgCode: "ORG-2026-3939",
                             organizerId: "64a2b1c3d4e5f60012345678",
