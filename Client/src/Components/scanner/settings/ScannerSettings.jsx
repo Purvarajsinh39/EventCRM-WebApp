@@ -124,10 +124,15 @@ export const ScannerSettings = () => {
 
   if (!profile) {
     return (
-      <div className="p-6 flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-20 h-20 bg-gray-200 rounded-full"></div>
-          <div className="w-48 h-6 bg-gray-200 rounded"></div>
+      <div className="p-6 max-w-7xl mx-auto space-y-8">
+        <div>
+          <div className="h-8 w-48 bg-gray-200 rounded-md animate-pulse mb-2"></div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 h-[400px] animate-pulse"></div>
+          <div className="space-y-8">
+            <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 h-[400px] animate-pulse"></div>
+          </div>
         </div>
       </div>
     );
