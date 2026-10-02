@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { User, Mail, Shield, Building, Clock, Lock, Eye, EyeOff, Phone } from 'lucide-react';
-import { Toast } from '../organization/Toast';
+import { Eye, EyeOff, Lock } from '../Icons';
+import { User, Mail, Shield, Building, Phone, AlertTriangle, X } from 'lucide-react';
+import { Toast } from '../Toast';
 
-export const ScannerSettings = () => {
+export const SettingsPage = () => {
   const { profile } = useOutletContext();
-  
+  const navigate = useNavigate();
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,6 +21,9 @@ export const ScannerSettings = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '' });
   const [errors, setErrors] = useState({});
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const showToast = (message) => {
     setToast({ show: true, message });
@@ -97,127 +103,127 @@ export const ScannerSettings = () => {
     }
   };
 
-  if (!profile) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-[400px]">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-20 h-20 bg-gray-200 rounded-full"></div>
-          <div className="w-48 h-6 bg-gray-200 rounded"></div>
-        </div>
-      </div>
-    );
-  }
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      await axios.delete(`${API_URL}/api/auth/delete-account`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      localStorage.removeItem('token');
+      showToast('Account deleted successfully');
+      setTimeout(() => {
+        navigate('/login');
+      }, 1500);
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Failed to delete account');
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
+  };
+
+
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
+      
       {toast.show && <Toast message={toast.message} onClose={() => setToast({ show: false, message: '' })} />}
 
-      <h1 className="text-2xl font-bold text-[#1F2328] mb-6 tracking-tight">Settings & Profile</h1>
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl lg:text-3xl font-bold text-[#1F2328]">Settings</h2>
+        <p className="text-[#1F2328]/70 mt-1">Manage your account security and subscription plan.</p>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         
         {/* Profile Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-[#1F2328] to-[#3a414a] px-8 py-10 text-white flex flex-col sm:flex-row items-center gap-6">
-            <div className="w-24 h-24 rounded-full bg-[#F7A23B] text-[#1F2328] flex items-center justify-center font-bold text-4xl shadow-lg border-4 border-white/20">
-              {profile.fullName?.charAt(0).toUpperCase()}
-            </div>
-            <div className="text-center sm:text-left">
-              <h2 className="text-2xl font-bold mb-1">{profile.fullName}</h2>
-              <p className="text-white/80 flex items-center justify-center sm:justify-start gap-2">
-                <Shield className="w-4 h-4 text-[#F7A23B]" />
-                {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Scanner'}
-              </p>
-            </div>
-          </div>
+        {profile && (
+          <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1F2328] to-[#3a414a] px-6 py-8 text-white flex flex-col sm:flex-row justify-between items-center gap-5">
+              <div className="flex flex-col sm:flex-row items-center gap-5">
+                <div className="w-20 h-20 rounded-full bg-[#F7A23B] text-[#1F2328] flex items-center justify-center font-bold text-3xl shadow-lg border-4 border-white/20 shrink-0">
+                  {profile.fullName?.charAt(0).toUpperCase()}
+                </div>
+                <div className="text-center sm:text-left">
+                  <h2 className="text-xl font-bold mb-1">{profile.fullName}</h2>
+                  <p className="text-white/80 flex items-center justify-center sm:justify-start gap-2 text-sm">
+                    <Shield className="w-3.5 h-3.5 text-[#F7A23B]" />
+                    {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Organizer'}
+                  </p>
+                </div>
+              </div>
 
-          {/* Details Section */}
-          <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-6">
-              <h3 className="text-sm font-semibold text-[#1F2328]/60 uppercase tracking-wider border-b border-gray-100 pb-2">Personal Information</h3>
+              <button 
+                onClick={() => setShowDeleteModal(true)}
+                className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-lg font-semibold text-sm transition-colors flex items-center gap-2"
+                title="Delete Account"
+              >
+                <AlertTriangle className="w-4 h-4" />
+                <span className="hidden sm:inline">Delete Account</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <h3 className="text-sm font-semibold text-[#1F2328]/60 uppercase tracking-wider border-b border-gray-100 pb-2">Account Details</h3>
               
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-blue-50 rounded-lg text-blue-600 shrink-0">
-                  <User className="w-5 h-5" />
+                  <User className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Full Name</p>
-                  <p className="font-medium text-[#1F2328]">{profile.fullName}</p>
+                  <p className="text-sm font-medium text-[#1F2328]">{profile.fullName}</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-green-50 rounded-lg text-green-600 shrink-0">
-                  <Mail className="w-5 h-5" />
+                  <Mail className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Email Address</p>
-                  <p className="font-medium text-[#1F2328]">{profile.email}</p>
+                  <p className="text-sm font-medium text-[#1F2328]">{profile.email}</p>
                   {profile.isEmailVerified && (
-                    <span className="inline-block mt-1 text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Verified</span>
+                    <span className="inline-block mt-0.5 text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Verified</span>
                   )}
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-blue-50 rounded-lg text-blue-600 shrink-0">
-                  <Phone className="w-5 h-5" />
+                <div className="p-2 bg-purple-50 rounded-lg text-purple-600 shrink-0">
+                  <Phone className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Mobile Number</p>
-                  <p className="font-medium text-[#1F2328]">+91 {profile.mobile || 'N/A'}</p>
+                  <p className="text-sm font-medium text-[#1F2328]">+91 {profile.mobile || 'N/A'}</p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="p-2 bg-purple-50 rounded-lg text-purple-600 shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500 mb-0.5">Joined</p>
-                  <p className="font-medium text-[#1F2328]">
-                    {profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'N/A'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <h3 className="text-sm font-semibold text-[#1F2328]/60 uppercase tracking-wider border-b border-gray-100 pb-2">Organization</h3>
-              
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-orange-50 rounded-lg text-[#F7A23B] shrink-0">
-                  <Building className="w-5 h-5" />
+                  <Building className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Organization Name</p>
-                  <p className="font-medium text-[#1F2328]">{profile.orgName || 'N/A'}</p>
+                  <p className="text-sm font-medium text-[#1F2328]">{profile.orgName || 'N/A'}</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-gray-50 rounded-lg text-gray-600 shrink-0">
-                  <Shield className="w-5 h-5" />
+                  <Shield className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Company Code</p>
-                  <p className="font-mono font-medium text-[#1F2328]">{profile.orgCode || 'N/A'}</p>
+                  <p className="text-sm font-mono font-medium text-[#1F2328]">{profile.orgCode || 'N/A'}</p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="p-2 bg-gray-50 rounded-lg text-gray-600 shrink-0">
-                  <User className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500 mb-0.5">Assigned Organizer</p>
-                  <p className="font-medium text-[#1F2328]">{profile.organizerName || 'N/A'}</p>
-                </div>
-              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Change Password Card */}
         <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
@@ -306,6 +312,65 @@ export const ScannerSettings = () => {
         </div>
 
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-[#1F2328]/40 backdrop-blur-md transition-opacity"
+            onClick={() => !isDeleting && setShowDeleteModal(false)}
+          />
+          
+          {/* Modal Card */}
+          <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-auth-fade-in border border-[#1F2328]/10">
+            
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#1F2328]/5 bg-gray-50/50">
+              <h3 className="text-lg font-bold text-[#1F2328] flex items-center gap-2 tracking-tight">
+                <div className="p-1.5 bg-red-100 rounded-lg">
+                  <AlertTriangle className="w-5 h-5 text-red-600" strokeWidth={2.5} />
+                </div>
+                Delete Account
+              </h3>
+              <button 
+                onClick={() => !isDeleting && setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="p-1.5 rounded-xl text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 bg-white">
+              <p className="text-[15px] text-[#59636E] leading-relaxed">
+                Are you absolutely sure you want to delete your account? This action cannot be undone. All your data including scanners, events, and attendees will be removed.
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 px-6 py-5 bg-gray-50 border-t border-[#1F2328]/5">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="px-5 py-2.5 text-sm font-bold text-[#59636E] hover:text-[#1F2328] hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+                className="px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-70 flex items-center gap-2"
+              >
+                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
     </div>
   );
 };

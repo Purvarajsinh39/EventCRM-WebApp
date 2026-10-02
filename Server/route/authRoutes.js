@@ -9,7 +9,8 @@ import {
     getMe,
     forgotPassword,
     verifyResetOtp,
-    resetPassword
+    resetPassword,
+    deleteAccount
 } from "../controller/authController.js";
 import authenticateToken from "../utils/Authmiddleware.js";
 
@@ -22,6 +23,7 @@ router.post("/login-organization", loginOrganization);
 router.post("/login-scanner", loginScanner);
 router.post("/resend-otp", resendOtp);
 router.get("/me", authenticateToken, getMe);
+router.delete("/delete-account", authenticateToken, deleteAccount);
 
 router.post("/forgot-password", forgotPassword);
 router.post("/verify-reset-otp", verifyResetOtp);
