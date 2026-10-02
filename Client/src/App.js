@@ -1,5 +1,6 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { QrCode } from 'lucide-react';
 import Navbar from './Components/landing/Navbar';
 import Hero from './Components/landing/Hero';
@@ -35,6 +36,27 @@ const PricingSection = lazy(() => import('./Components/landing/PricingSection'))
 const Footer = lazy(() => import('./Components/landing/Footer'));
 
 function App() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const interceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response && error.response.status === 401) {
+          // Clear token and redirect to login
+          localStorage.removeItem('token');
+          localStorage.removeItem('role');
+          navigate('/login');
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axios.interceptors.response.eject(interceptor);
+    };
+  }, [navigate]);
+
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
       <Suspense fallback={

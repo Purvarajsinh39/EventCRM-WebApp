@@ -155,39 +155,32 @@ const RegisterForm = () => {
         </div>
 
         {/* Role Selection */}
-        <div className="flex gap-5 mb-4">
-          <label className="flex items-center gap-2 cursor-pointer group">
-            <div className="relative flex items-center justify-center">
-              <input 
-                type="radio" 
-                name="role"
-                value="organizer"
-                checked={role === 'organizer'}
-                onChange={() => {
-                  setRole('organizer');
-                  setErrors({});
-                }}
-                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
-              />
-            </div>
-            <span className={`text-sm font-medium transition-colors ${role === 'organizer' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Organizer</span>
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer group">
-            <div className="relative flex items-center justify-center">
-              <input 
-                type="radio" 
-                name="role"
-                value="scanner"
-                checked={role === 'scanner'}
-                onChange={() => {
-                  setRole('scanner');
-                  setErrors({});
-                }}
-                className="w-4 h-4 rounded-full border-white/20 text-[#F7A23B] focus:ring-[#F7A23B] cursor-pointer appearance-none checked:border-4 checked:border-[#F7A23B] transition-all bg-transparent border"
-              />
-            </div>
-            <span className={`text-sm font-medium transition-colors ${role === 'scanner' ? 'text-white' : 'text-[#A1AAB3] group-hover:text-white/80'}`}>Scanner</span>
-          </label>
+        <div className="flex border-b border-white/10 mb-4 relative">
+          <button
+            type="button"
+            onClick={() => {
+              setRole('organizer');
+              setErrors({});
+            }}
+            className={`flex-1 pb-2 text-sm font-medium transition-colors ${role === 'organizer' ? 'text-white' : 'text-[#A1AAB3] hover:text-white/80'}`}
+          >
+            Organizer
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRole('scanner');
+              setErrors({});
+            }}
+            className={`flex-1 pb-2 text-sm font-medium transition-colors ${role === 'scanner' ? 'text-white' : 'text-[#A1AAB3] hover:text-white/80'}`}
+          >
+            Scanner
+          </button>
+          {/* Underline Indicator */}
+          <div 
+            className="absolute bottom-0 left-0 h-0.5 bg-[#F7A23B] transition-transform duration-300 ease-in-out" 
+            style={{ width: '50%', transform: role === 'organizer' ? 'translateX(0)' : 'translateX(100%)' }}
+          />
         </div>
 
         {/* Form */}
