@@ -48,6 +48,10 @@ const userSchema = new mongoose.Schema({
     isDelete: {
         type: Boolean,
         default: false
+    },
+    passwordResetTokenVersion: {
+        type: Number,
+        default: 0
     }
 }, { 
     timestamps: true,

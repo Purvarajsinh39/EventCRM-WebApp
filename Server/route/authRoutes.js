@@ -6,7 +6,10 @@ import {
     loginOrganization,
     loginScanner,
     resendOtp,
-    getMe
+    getMe,
+    forgotPassword,
+    verifyResetOtp,
+    resetPassword
 } from "../controller/authController.js";
 import authenticateToken from "../utils/Authmiddleware.js";
 
@@ -19,5 +22,9 @@ router.post("/login-organization", loginOrganization);
 router.post("/login-scanner", loginScanner);
 router.post("/resend-otp", resendOtp);
 router.get("/me", authenticateToken, getMe);
+
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-reset-otp", verifyResetOtp);
+router.post("/reset-password", resetPassword);
 
 export default router;

@@ -19,6 +19,7 @@ const ApiDoc = () => {
             name: 'Authentication',
             icon: <Shield className="w-4 h-4 mr-2" />,
             endpoints: [
+                { isSubHeader: true, id: 'sub-registration', title: 'Registration' },
                 {
                     id: 'register-organization',
                     title: 'Register Organization',
@@ -104,6 +105,7 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                { isSubHeader: true, id: 'sub-login', title: 'Login' },
                 {
                     id: 'login-organization',
                     title: 'Login Organization',
@@ -155,6 +157,7 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                { isSubHeader: true, id: 'sub-session', title: 'Session' },
                 {
                     id: 'get-me',
                     title: 'Get Current User',
@@ -176,6 +179,57 @@ const ApiDoc = () => {
                             isEmailVerified: true,
                             isApproved: false
                         }
+                    },
+                    status: 200
+                },
+                { isSubHeader: true, id: 'sub-password-reset', title: 'Password Reset' },
+                {
+                    id: 'forgot-password',
+                    title: 'Forgot Password',
+                    method: 'POST',
+                    endpoint: '/api/auth/forgot-password',
+                    description: 'Request a password reset OTP. A generic success message is returned to prevent email enumeration.',
+                    request: {
+                        email: "organizer@example.com"
+                    },
+                    response: {
+                        success: true,
+                        message: "If the email is registered, a password reset OTP has been sent."
+                    },
+                    status: 200
+                },
+                {
+                    id: 'verify-reset-otp',
+                    title: 'Verify Reset OTP',
+                    method: 'POST',
+                    endpoint: '/api/auth/verify-reset-otp',
+                    description: 'Verify the password reset OTP and obtain a temporary reset token.',
+                    request: {
+                        email: "organizer@example.com",
+                        otp: "583214"
+                    },
+                    response: {
+                        success: true,
+                        message: "OTP verified successfully.",
+                        data: {
+                            resetToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'reset-password',
+                    title: 'Reset Password',
+                    method: 'POST',
+                    endpoint: '/api/auth/reset-password',
+                    description: 'Set a new password using the temporary reset token.',
+                    request: {
+                        resetToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                        newPassword: "NewPassword123!"
+                    },
+                    response: {
+                        success: true,
+                        message: "Password reset successfully."
                     },
                     status: 200
                 }
@@ -375,8 +429,16 @@ const ApiDoc = () => {
                                 </button>
 
                                 {(openGroups[group.name] || filterQuery) && (
-                                    <div className="ml-5 border-l border-[#444] pl-1">
+                                    <div className="ml-5 border-l border-[#444] pl-1 pb-1">
                                         {filteredEndpoints.map(api => {
+                                            if (api.isSubHeader) {
+                                                return (
+                                                    <div key={api.id} className="text-[10px] font-bold text-gray-500 uppercase tracking-wider px-2 mt-2 mb-1">
+                                                        {api.title}
+                                                    </div>
+                                                );
+                                            }
+
                                             const isActive = activeEndpoint === api.id;
                                             return (
                                                 <button

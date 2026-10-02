@@ -3,7 +3,9 @@ import crypto from "crypto";
 import User from "../model/User.js";
 import Otp from "../model/Otp.js";
 import { logger } from "../utils/logger.js";
-import generateToken from "../utils/jwtutils.js";
+import generateToken, { generateResetToken } from "../utils/jwtutils.js";
+import jwt from "jsonwebtoken";
+import secretKey from "../jwtconfig.js";
 
 // Helper to generate OTP based on config
 const generateOTP = () => {
@@ -514,6 +516,164 @@ export const getMe = async (req, res) => {
         return res.status(200).json({ success: true, user, token });
     } catch (error) {
         logger.error("getMe failed", { error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const forgotPassword = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'FORGOT_PASSWORD', reqId };
+    logger.info("Forgot password request received", logCtx);
+
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({ success: false, message: "Email is required." });
+        }
+
+        const user = await User.findOne({ email });
+        if (user) {
+            logger.info("Password reset OTP generation started", logCtx);
+            const otp = generateOTP();
+            const otpHash = await bcrypt.hash(otp, 10);
+            
+            const expiresMinutes = parseInt(process.env.OTP_EXPIRES_MINUTES) || 10;
+            const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
+            
+            await Otp.create({
+                email,
+                otpHash,
+                purpose: "password_reset",
+                userId: user._id,
+                expiresAt,
+                isUsed: false,
+                attempts: 0
+            });
+            logger.info("Password reset OTP stored successfully", logCtx);
+            // Future email service: await sendOtpEmail(email, otp);
+        }
+
+        // Generic response to prevent enumeration
+        return res.status(200).json({
+            success: true,
+            message: "If the email is registered, a password reset OTP has been sent."
+        });
+
+    } catch (error) {
+        logger.error("Forgot password failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const verifyResetOtp = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'VERIFY_RESET_OTP', reqId };
+    logger.info("Reset OTP verification started", logCtx);
+
+    try {
+        const { email, otp } = req.body;
+        if (!email) {
+            return res.status(400).json({ success: false, message: "Email is required." });
+        }
+        if (!otp) {
+            return res.status(400).json({ success: false, message: "OTP is required." });
+        }
+
+        const otpRecord = await Otp.findOne({
+            email,
+            purpose: "password_reset",
+            isUsed: false
+        }).sort({ createdAt: -1 });
+
+        if (!otpRecord) {
+            logger.warn("Invalid reset OTP", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid OTP." });
+        }
+
+        if (new Date() > otpRecord.expiresAt) {
+            logger.warn("Reset OTP expired", logCtx);
+            return res.status(400).json({ success: false, message: "OTP has expired." });
+        }
+
+        const isMatch = await bcrypt.compare(otp, otpRecord.otpHash);
+        if (!isMatch) {
+            otpRecord.attempts += 1;
+            await otpRecord.save();
+            logger.warn("Invalid reset OTP", logCtx);
+            return res.status(400).json({ success: false, message: "Invalid OTP." });
+        }
+
+        otpRecord.isUsed = true;
+        await otpRecord.save();
+
+        const user = await User.findById(otpRecord.userId);
+        if (!user) {
+            return res.status(400).json({ success: false, message: "User not found." });
+        }
+
+        const resetToken = generateResetToken(user);
+        logger.info("Reset OTP verified successfully", logCtx);
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP verified successfully.",
+            data: { resetToken }
+        });
+
+    } catch (error) {
+        logger.error("Verify reset OTP failed", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const resetPassword = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'AUTH', operation: 'RESET_PASSWORD', reqId };
+    logger.info("Password reset started", logCtx);
+
+    try {
+        const { resetToken, newPassword } = req.body;
+        if (!resetToken) {
+            return res.status(400).json({ success: false, message: "Reset token is required." });
+        }
+        if (!newPassword) {
+            return res.status(400).json({ success: false, message: "New password is required." });
+        }
+
+        let decoded;
+        try {
+            decoded = jwt.verify(resetToken, secretKey);
+        } catch (err) {
+            return res.status(400).json({ success: false, message: "Invalid or expired reset token." });
+        }
+
+        if (decoded.purpose !== "password_reset") {
+            return res.status(400).json({ success: false, message: "Invalid token purpose." });
+        }
+
+        const user = await User.findById(decoded.userId);
+        if (!user) {
+            return res.status(400).json({ success: false, message: "User not found." });
+        }
+
+        // Validate token version
+        if (decoded.tokenVersion !== user.passwordResetTokenVersion) {
+            return res.status(400).json({ success: false, message: "Invalid or expired reset token." });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        user.password = hashedPassword;
+        user.passwordResetTokenVersion = (user.passwordResetTokenVersion || 0) + 1;
+        await user.save();
+
+        logger.info("Password reset completed successfully", logCtx);
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successfully."
+        });
+
+    } catch (error) {
+        logger.error("Reset password failed", { ...logCtx, error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };
