@@ -230,6 +230,23 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                {
+                    id: 'change-password',
+                    title: 'Change Password',
+                    method: 'PUT',
+                    endpoint: '/api/profile/change-password',
+                    description: 'Change the password for the authenticated user.',
+                    requiresAuth: true,
+                    request: {
+                        currentPassword: "OldPassword123",
+                        newPassword: "NewPassword123"
+                    },
+                    response: {
+                        success: true,
+                        message: "Password updated successfully."
+                    },
+                    status: 200
                 }
             ]
         },

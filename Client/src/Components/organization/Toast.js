@@ -11,7 +11,7 @@ export const Toast = ({ message, type = 'success', onClose }) => {
   if (!message) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 animate-fade-in-up">
+    <div className="fixed top-24 right-4 z-50 animate-fade-in">
       <div className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border ${
         type === 'success' ? 'bg-green-50 border-green-200 text-green-800' :
         type === 'error' ? 'bg-red-50 border-red-200 text-red-800' :

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import axios from 'axios';
 import { Eye, EyeOff, Lock } from '../Icons';
 import { User, Mail, Shield, Building } from 'lucide-react';
 import { Toast } from '../Toast';
@@ -17,6 +18,7 @@ export const SettingsPage = () => {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '' });
+  const [errors, setErrors] = useState({});
 
   const showToast = (message) => {
     setToast({ show: true, message });
@@ -45,30 +47,55 @@ export const SettingsPage = () => {
   const strength = getPasswordStrength(newPassword);
   const passwordsMatch = newPassword && confirmPassword && newPassword === confirmPassword;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      showToast('Please fill all fields.');
-      return;
+    const newErrors = {};
+
+    if (!currentPassword) {
+      newErrors.currentPassword = 'Current Password is required';
     }
-    if (!passwordsMatch) {
-      showToast('New passwords do not match.');
-      return;
+    
+    if (!newPassword) {
+      newErrors.newPassword = 'New Password is required';
+    } else if (newPassword.length < 6) {
+      newErrors.newPassword = 'Must be at least 6 characters';
+    } else if (newPassword === currentPassword) {
+      newErrors.newPassword = 'Must be different from current password';
     }
-    if (strength.value < 50) {
-      showToast('Please choose a stronger password.');
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = 'Confirm Password is required';
+    } else if (!passwordsMatch) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
       return;
     }
 
     setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
+    
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.put('http://localhost:5000/api/profile/change-password', 
+        { currentPassword, newPassword },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      if (response.data.success) {
+        showToast('Password updated successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setErrors({});
+      }
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Failed to update password');
+    } finally {
       setIsSubmitting(false);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      showToast('Password updated successfully!');
-    }, 1000);
+    }
   };
 
 
@@ -172,13 +199,14 @@ export const SettingsPage = () => {
                   type={showCurrent ? "text" : "password"} 
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B] transition-colors pr-10" 
+                  className={`w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 transition-colors pr-10 ${errors.currentPassword ? 'border-red-300 focus:ring-red-400' : 'border-[#1F2328]/10 focus:ring-[#F7A23B]'}`} 
                   placeholder="Enter current password"
                 />
                 <button type="button" onClick={() => setShowCurrent(!showCurrent)} className="absolute right-3 top-2.5 text-[#1F2328]/40 hover:text-[#1F2328]">
                   {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {errors.currentPassword && <p className="text-xs text-red-500 mt-1 font-medium">{errors.currentPassword}</p>}
             </div>
 
             <div>
@@ -188,13 +216,14 @@ export const SettingsPage = () => {
                   type={showNew ? "text" : "password"} 
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B] transition-colors pr-10" 
+                  className={`w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 transition-colors pr-10 ${errors.newPassword ? 'border-red-300 focus:ring-red-400' : 'border-[#1F2328]/10 focus:ring-[#F7A23B]'}`} 
                   placeholder="Enter new password"
                 />
                 <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 top-2.5 text-[#1F2328]/40 hover:text-[#1F2328]">
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {errors.newPassword && <p className="text-xs text-red-500 mt-1 font-medium">{errors.newPassword}</p>}
               
               {/* Strength Indicator */}
               <div className="mt-2 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden flex">
@@ -212,15 +241,15 @@ export const SettingsPage = () => {
                   type={showConfirm ? "text" : "password"} 
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 transition-colors pr-10 ${confirmPassword && !passwordsMatch ? 'border-red-300 focus:ring-red-400' : 'border-[#1F2328]/10 focus:ring-[#F7A23B]'}`} 
+                  className={`w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 transition-colors pr-10 ${errors.confirmPassword ? 'border-red-300 focus:ring-red-400' : 'border-[#1F2328]/10 focus:ring-[#F7A23B]'}`} 
                   placeholder="Confirm new password"
                 />
                 <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 top-2.5 text-[#1F2328]/40 hover:text-[#1F2328]">
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {confirmPassword && !passwordsMatch && (
-                <p className="text-xs text-red-500 mt-1 font-medium">Passwords do not match</p>
+              {errors.confirmPassword && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{errors.confirmPassword}</p>
               )}
             </div>
 
@@ -228,7 +257,7 @@ export const SettingsPage = () => {
               <button 
                 type="submit" 
                 disabled={isSubmitting}
-                className="w-full sm:w-auto bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] px-6 py-2.5 rounded-lg font-bold shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                className="w-full sm:w-auto bg-[#1F2328] hover:bg-[#2b3038] text-white px-6 py-2.5 rounded-lg font-bold shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
               >
                 {isSubmitting ? 'Updating...' : 'Update Password →'}
               </button>
