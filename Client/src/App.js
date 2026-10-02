@@ -2,10 +2,10 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { QrCode } from 'lucide-react';
-import Navbar from './Components/landing/Navbar';
-import Hero from './Components/landing/Hero';
 import AuthRoute from './Components/AuthRoute';
 
+const Navbar = lazy(() => import('./Components/landing/Navbar'));
+const Hero = lazy(() => import('./Components/landing/Hero'));
 const LoginForm = lazy(() => import('./Components/auth/LoginForm'));
 const RegisterForm = lazy(() => import('./Components/auth/RegisterForm'));
 const ForgotPasswordForm = lazy(() => import('./Components/auth/ForgotPasswordForm'));
