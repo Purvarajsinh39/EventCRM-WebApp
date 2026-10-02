@@ -19,11 +19,12 @@ const navItems = [
   { name: 'Subscription', path: '/subscription', icon: CreditCard },
 ];
 
-export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick }) => {
+export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText('ABC-2026-3939');
+    const code = profile?.orgCode || 'N/A';
+    navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -104,11 +105,13 @@ export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick }) => {
         {/* Footer Area */}
         <div className="p-4 border-t border-[#1F2328]/5 shrink-0">
           <div className="bg-[#FEF0D1]/50 p-3 rounded-xl border border-[#F7A23B]/20 mb-4">
-            <p className="text-xs font-semibold text-[#1F2328] mb-0.5">Event Management Co.</p>
+            <p className="text-xs font-semibold text-[#1F2328] mb-0.5 truncate" title={profile?.orgName || 'Loading...'}>
+              {profile?.orgName || 'Loading...'}
+            </p>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] text-[#1F2328]/60 uppercase tracking-wider">Company Code</p>
-                <p className="text-xs font-mono font-medium text-[#1F2328]">ABC-2026-3939</p>
+                <p className="text-xs font-mono font-medium text-[#1F2328]">{profile?.orgCode || '...'}</p>
               </div>
               <button 
                 onClick={handleCopyCode}

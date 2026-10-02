@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import AuthPage from './AuthPage';
@@ -20,10 +20,13 @@ const OtpVerification = () => {
     return 60;
   };
 
-  const [otp, setOtp] = useState('');
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [countdown, setCountdown] = useState(getInitialCountdown);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const inputRefs = useRef([]);
 
   useEffect(() => {
     if (countdown > 0) {
@@ -31,6 +34,26 @@ const OtpVerification = () => {
       return () => clearTimeout(timerId);
     }
   }, [countdown]);
+
+  const handleOtpChange = (index, value) => {
+    // Only allow numbers
+    if (!/^[0-9]*$/.test(value)) return;
+    
+    const newOtp = [...otp];
+    // Take only the last character if multiple are pasted/typed
+    newOtp[index] = value.slice(-1);
+    setOtp(newOtp);
+
+    if (value && index < 5) {
+      inputRefs.current[index + 1].focus();
+    }
+  };
+
+  const handleKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      inputRefs.current[index - 1].focus();
+    }
+  };
 
   if (!email) {
     navigate('/register');
@@ -42,15 +65,18 @@ const OtpVerification = () => {
     setError('');
     setSuccess('');
     
-    if (!otp || otp.length < 6) {
+    const otpString = otp.join('');
+    
+    if (otpString.length < 6) {
       setError('Please enter a valid 6-digit OTP');
       return;
     }
 
+    setIsLoading(true);
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/auth/verify-otp`, {
         email,
-        otp,
+        otp: otpString,
         purpose: 'registration'
       });
 
@@ -71,6 +97,8 @@ const OtpVerification = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Verification failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -124,26 +152,36 @@ const OtpVerification = () => {
           )}
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-white">Verification Code</label>
-            <input 
-              type="text" 
-              placeholder="Enter 6-digit OTP"
-              value={otp}
-              maxLength="6"
-              onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
-              className={`w-full px-4 py-2.5 rounded-lg border bg-transparent outline-none transition-all placeholder:text-white/30 text-white tracking-widest font-mono text-center text-lg ${
-                error 
-                  ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
-                  : 'border-white/10 focus:border-[#F7A23B] focus:ring-1 focus:ring-[#F7A23B]'
-              }`}
-            />
+            <div className="flex justify-between gap-2 sm:gap-4 mt-2">
+              {otp.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(el) => (inputRefs.current[index] = el)}
+                  type="text"
+                  maxLength="1"
+                  value={digit}
+                  onChange={(e) => handleOtpChange(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  className={`w-10 h-12 sm:w-12 sm:h-14 rounded-lg border bg-[#1F2328]/30 outline-none transition-all text-white text-center text-xl font-semibold shadow-inner ${
+                    error 
+                      ? 'border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
+                      : 'border-white/10 focus:border-[#F7A23B] focus:ring-1 focus:ring-[#F7A23B]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           <button 
             type="submit"
-            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-3 rounded-lg font-bold transition-all active:scale-[0.98] mt-2 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)]"
+            disabled={isLoading}
+            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-3 rounded-lg font-bold transition-all active:scale-[0.98] mt-2 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)] disabled:opacity-70"
           >
-            Verify Account
+            {isLoading ? (
+              <div className="w-5 h-5 border-2 border-[#1F2328]/30 border-t-[#1F2328] rounded-full animate-spin"></div>
+            ) : (
+              'Verify Account'
+            )}
           </button>
         </form>
 

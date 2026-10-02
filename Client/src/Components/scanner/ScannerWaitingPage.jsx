@@ -22,6 +22,9 @@ export const ScannerWaitingPage = () => {
       });
       
       if (response.data.success && response.data.user?.isApproved) {
+        if (response.data.token) {
+          localStorage.setItem('token', response.data.token);
+        }
         navigate('/scanner-dashboard');
       }
     } catch (err) {
@@ -46,7 +49,7 @@ export const ScannerWaitingPage = () => {
           <button 
             onClick={handleCheckAgain}
             disabled={isChecking}
-            className="w-full flex items-center justify-center gap-2 bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] font-bold py-3 px-4 rounded-xl transition-all shadow-sm disabled:opacity-70"
+            className="w-full flex items-center justify-center gap-2 bg-[#1F2328] hover:bg-[#2b3038] text-white font-bold py-3 px-4 rounded-xl transition-all shadow-sm disabled:opacity-70"
           >
             <RefreshCw size={18} className={isChecking ? "animate-spin" : ""} />
             {isChecking ? "Checking..." : "Check Again"}

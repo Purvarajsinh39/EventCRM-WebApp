@@ -19,6 +19,7 @@ const ApiDoc = () => {
             name: 'Authentication',
             icon: <Shield className="w-4 h-4 mr-2" />,
             endpoints: [
+                { isSubHeader: true, id: 'sub-registration', title: 'Registration' },
                 {
                     id: 'register-organization',
                     title: 'Register Organization',
@@ -29,6 +30,7 @@ const ApiDoc = () => {
                         fullName: "John Doe",
                         orgName: "Tech Events Inc",
                         email: "john@techevents.com",
+                        mobile: "9876543210",
                         password: "SecurePassword123!"
                     },
                     response: {
@@ -50,6 +52,7 @@ const ApiDoc = () => {
                     request: {
                         fullName: "Jane Scanner",
                         email: "jane@techevents.com",
+                        mobile: "9876543210",
                         password: "SecurePassword123!",
                         orgCode: "TEC-2023-1234"
                     },
@@ -102,6 +105,7 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                { isSubHeader: true, id: 'sub-login', title: 'Login' },
                 {
                     id: 'login-organization',
                     title: 'Login Organization',
@@ -153,6 +157,7 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                { isSubHeader: true, id: 'sub-session', title: 'Session' },
                 {
                     id: 'get-me',
                     title: 'Get Current User',
@@ -163,6 +168,7 @@ const ApiDoc = () => {
                     request: null,
                     response: {
                         success: true,
+                        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         user: {
                             _id: "64a2b1c3d4e5f60012345679",
                             fullName: "Jane Scanner",
@@ -173,6 +179,57 @@ const ApiDoc = () => {
                             isEmailVerified: true,
                             isApproved: false
                         }
+                    },
+                    status: 200
+                },
+                { isSubHeader: true, id: 'sub-password-reset', title: 'Password Reset' },
+                {
+                    id: 'forgot-password',
+                    title: 'Forgot Password',
+                    method: 'POST',
+                    endpoint: '/api/auth/forgot-password',
+                    description: 'Request a password reset OTP. A generic success message is returned to prevent email enumeration.',
+                    request: {
+                        email: "organizer@example.com"
+                    },
+                    response: {
+                        success: true,
+                        message: "If the email is registered, a password reset OTP has been sent."
+                    },
+                    status: 200
+                },
+                {
+                    id: 'verify-reset-otp',
+                    title: 'Verify Reset OTP',
+                    method: 'POST',
+                    endpoint: '/api/auth/verify-reset-otp',
+                    description: 'Verify the password reset OTP and obtain a temporary reset token.',
+                    request: {
+                        email: "organizer@example.com",
+                        otp: "583214"
+                    },
+                    response: {
+                        success: true,
+                        message: "OTP verified successfully.",
+                        data: {
+                            resetToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'reset-password',
+                    title: 'Reset Password',
+                    method: 'POST',
+                    endpoint: '/api/auth/reset-password',
+                    description: 'Set a new password using the temporary reset token.',
+                    request: {
+                        resetToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                        newPassword: "NewPassword123!"
+                    },
+                    response: {
+                        success: true,
+                        message: "Password reset successfully."
                     },
                     status: 200
                 }
@@ -198,6 +255,7 @@ const ApiDoc = () => {
                             fullName: "Purvarajsinh Vaghela",
                             orgName: "Eventify",
                             email: "organizer@example.com",
+                            mobile: "9876543210",
                             role: "organizer",
                             orgCode: "ORG-2026-3939",
                             isEmailVerified: true,
@@ -221,6 +279,7 @@ const ApiDoc = () => {
                             id: "64a2b1c3d4e5f60012345679",
                             fullName: "Scanner User",
                             email: "scanner@example.com",
+                            mobile: "9876543210",
                             role: "scanner",
                             orgCode: "ORG-2026-3939",
                             organizerId: "64a2b1c3d4e5f60012345678",
@@ -228,6 +287,23 @@ const ApiDoc = () => {
                             isApproved: true,
                             createdAt: "2026-09-27T00:00:00.000Z"
                         }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'change-password',
+                    title: 'Change Password',
+                    method: 'PUT',
+                    endpoint: '/api/profile/change-password',
+                    description: 'Change the password for the authenticated user.',
+                    requiresAuth: true,
+                    request: {
+                        currentPassword: "OldPassword123",
+                        newPassword: "NewPassword123"
+                    },
+                    response: {
+                        success: true,
+                        message: "Password updated successfully."
                     },
                     status: 200
                 }
@@ -353,8 +429,16 @@ const ApiDoc = () => {
                                 </button>
 
                                 {(openGroups[group.name] || filterQuery) && (
-                                    <div className="ml-5 border-l border-[#444] pl-1">
+                                    <div className="ml-5 border-l border-[#444] pl-1 pb-1">
                                         {filteredEndpoints.map(api => {
+                                            if (api.isSubHeader) {
+                                                return (
+                                                    <div key={api.id} className="text-[10px] font-bold text-gray-500 uppercase tracking-wider px-2 mt-2 mb-1">
+                                                        {api.title}
+                                                    </div>
+                                                );
+                                            }
+
                                             const isActive = activeEndpoint === api.id;
                                             return (
                                                 <button

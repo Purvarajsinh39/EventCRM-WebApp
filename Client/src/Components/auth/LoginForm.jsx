@@ -9,6 +9,7 @@ const LoginForm = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const validate = () => {
@@ -30,6 +31,7 @@ const LoginForm = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (validate()) {
+      setIsLoading(true);
       try {
         const endpoint = role === 'scanner' ? '/api/auth/login-scanner' : '/api/auth/login-organization';
         const response = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${endpoint}`, { email, password });
@@ -53,6 +55,8 @@ const LoginForm = () => {
         console.error(error);
         const errorMsg = error.response?.data?.message || 'Invalid credentials or server error. Please try again.';
         setErrors({ general: errorMsg });
+      } finally {
+        setIsLoading(false);
       }
     }
   };
@@ -184,9 +188,14 @@ const LoginForm = () => {
 
           <button 
             type="submit"
-            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-3 rounded-lg font-bold transition-all active:scale-[0.98] mt-2 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)]"
+            disabled={isLoading}
+            className="w-full bg-[#F7A23B] hover:bg-opacity-90 text-[#1F2328] py-3 rounded-lg font-bold transition-all active:scale-[0.98] mt-2 flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(247,162,59,0.3)] disabled:opacity-70"
           >
-            Login <span className="text-lg leading-none">&rarr;</span>
+            {isLoading ? (
+              <div className="w-5 h-5 border-2 border-[#1F2328]/30 border-t-[#1F2328] rounded-full animate-spin"></div>
+            ) : (
+              <>Login <span className="text-lg leading-none">&rarr;</span></>
+            )}
           </button>
         </form>
 

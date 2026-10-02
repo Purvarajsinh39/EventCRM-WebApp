@@ -14,6 +14,10 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
+    mobile: {
+        type: String,
+        required: true
+    },
     password: {
         type: String,
         required: true
@@ -44,6 +48,10 @@ const userSchema = new mongoose.Schema({
     isDelete: {
         type: Boolean,
         default: false
+    },
+    passwordResetTokenVersion: {
+        type: Number,
+        default: 0
     }
 }, { 
     timestamps: true,

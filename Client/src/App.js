@@ -1,20 +1,22 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { QrCode } from 'lucide-react';
 import Navbar from './Components/landing/Navbar';
 import Hero from './Components/landing/Hero';
-
-import LoginForm from './Components/auth/LoginForm';
-import RegisterForm from './Components/auth/RegisterForm';
-import ForgotPasswordForm from './Components/auth/ForgotPasswordForm';
-import OtpVerification from './Components/auth/OtpVerification';
 import AuthRoute from './Components/AuthRoute';
-import ApiDoc from './Components/ApiDoc';
+
+const LoginForm = lazy(() => import('./Components/auth/LoginForm'));
+const RegisterForm = lazy(() => import('./Components/auth/RegisterForm'));
+const ForgotPasswordForm = lazy(() => import('./Components/auth/ForgotPasswordForm'));
+const OtpVerification = lazy(() => import('./Components/auth/OtpVerification'));
+const ApiDoc = lazy(() => import('./Components/ApiDoc'));
 
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const Dashboard = lazy(() => import('./Components/organization/Dashboard').then(m => ({ default: m.Dashboard })));
 const ScannerDashboard = lazy(() => import('./Components/scanner/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
 const ScannerLayout = lazy(() => import('./Components/scanner/ScannerLayout').then(m => ({ default: m.ScannerLayout })));
 const ScannerWaitingPage = lazy(() => import('./Components/scanner/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
+const ScannerSettings = lazy(() => import('./Components/scanner/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 
@@ -35,7 +37,15 @@ const Footer = lazy(() => import('./Components/landing/Footer'));
 function App() {
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
-      <Suspense fallback={<div className="min-h-screen bg-[#FEF0D1] flex items-center justify-center font-sans font-bold text-xl">Loading....</div>}>
+      <Suspense fallback={
+        <div className="min-h-screen bg-[#FEF0D1] flex flex-col items-center justify-center gap-6">
+          <div className="relative">
+            <QrCode className="w-16 h-16 text-[#1F2328]" strokeWidth={1.5} />
+            <div className="absolute top-0 left-0 w-full h-0.5 bg-[#F7A23B] shadow-[0_0_8px_#F7A23B] animate-scan z-10"></div>
+          </div>
+          <p className="font-bold text-[#1F2328] animate-pulse text-lg tracking-wide">Loading EventCRM...</p>
+        </div>
+      }>
         <Routes>
           <Route path="/" element={
             <>
@@ -67,7 +77,7 @@ function App() {
             <Route path="/scanner/attendees" element={<div className="p-6">Attendees (Coming Soon)</div>} />
             <Route path="/scanner/scan" element={<div className="p-6">Scanner (Coming Soon)</div>} />
             <Route path="/scanner/announcements" element={<div className="p-6">Announcements (Coming Soon)</div>} />
-            <Route path="/scanner/profile" element={<div className="p-6">Profile (Coming Soon)</div>} />
+            <Route path="/scanner/settings" element={<ScannerSettings />} />
           </Route>
 
           {/* Dashboard Routes */}
