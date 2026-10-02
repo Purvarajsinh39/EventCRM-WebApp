@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Eye, EyeOff, Lock } from '../Icons';
-import { User, Mail, Shield, Building, Clock } from 'lucide-react';
+import { User, Mail, Shield, Building } from 'lucide-react';
 import { Toast } from '../Toast';
 
 export const SettingsPage = () => {

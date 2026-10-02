@@ -5,7 +5,6 @@ import {
   Users,
   ScanLine,
   Bell,
-  User,
   Settings,
   LogOut,
   Copy
