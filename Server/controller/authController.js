@@ -252,6 +252,11 @@ export const verifyOtp = async (req, res) => {
             return res.status(400).json({ success: false, message: "User not found." });
         }
 
+        if (user.isDelete) {
+            logger.warn("OTP verification failed: Account deleted", logCtx);
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
+        }
+
         user.isEmailVerified = true;
         logger.info("Database update started: mark user email verified", logCtx);
         await user.save();
@@ -319,6 +324,11 @@ export const loginOrganization = async (req, res) => {
         if (!user) {
             logger.warn("Login rejected: User not found", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
+        }
+
+        if (user.isDelete) {
+            logger.warn("Login rejected: Account deleted", logCtx);
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
         }
 
         if (user.role !== 'organizer') {
@@ -389,6 +399,11 @@ export const loginScanner = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid credentials." });
         }
 
+        if (user.isDelete) {
+            logger.warn("Login rejected: Account deleted", logCtx);
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
+        }
+
         if (user.role !== 'scanner') {
             logger.warn("Login rejected: Invalid role for scanner login", logCtx);
             return res.status(400).json({ success: false, message: "Invalid credentials." });
@@ -455,6 +470,11 @@ export const resendOtp = async (req, res) => {
         if (!user) {
             logger.warn("Resend OTP failed: User not found", logCtx);
             return res.status(400).json({ success: false, message: "User not found." });
+        }
+
+        if (user.isDelete) {
+            logger.warn("Resend OTP failed: Account deleted", logCtx);
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
         }
 
         if (user.isEmailVerified) {
@@ -533,6 +553,10 @@ export const forgotPassword = async (req, res) => {
 
         const user = await User.findOne({ email });
         if (user) {
+            if (user.isDelete) {
+                logger.warn("Password reset ignored: Account deleted", logCtx);
+                return res.status(200).json({ success: true, message: "If the email is registered, a password reset OTP has been sent." });
+            }
             logger.info("Password reset OTP generation started", logCtx);
             const otp = generateOTP();
             const otpHash = await bcrypt.hash(otp, 10);
@@ -611,6 +635,10 @@ export const verifyResetOtp = async (req, res) => {
             return res.status(400).json({ success: false, message: "User not found." });
         }
 
+        if (user.isDelete) {
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
+        }
+
         const resetToken = generateResetToken(user);
         logger.info("Reset OTP verified successfully", logCtx);
 
@@ -656,6 +684,10 @@ export const resetPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: "User not found." });
         }
 
+        if (user.isDelete) {
+            return res.status(403).json({ success: false, message: "Your account has been deleted." });
+        }
+
         // Validate token version
         if (decoded.tokenVersion !== user.passwordResetTokenVersion) {
             return res.status(400).json({ success: false, message: "Invalid or expired reset token." });
@@ -675,5 +707,33 @@ export const resetPassword = async (req, res) => {
     } catch (error) {
         logger.error("Reset password failed", { ...logCtx, error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const deleteAccount = async (req, res) => {
+    const logCtx = { module: 'AUTH', operation: 'DELETE_ACCOUNT' };
+    try {
+        const userId = req.user.id;
+        if (!userId) {
+            return res.status(401).json({ success: false, message: 'Unauthorized' });
+        }
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        if (user.isDelete) {
+            return res.status(400).json({ success: false, message: 'Account is already deleted' });
+        }
+
+        user.isDelete = true;
+        await user.save();
+
+        logger.info(`User account deleted: ${user.email}`, logCtx);
+        res.status(200).json({ success: true, message: 'Account deleted successfully' });
+    } catch (error) {
+        logger.error(`Error deleting account: ${error.message}`, { ...logCtx, error: error.stack });
+        res.status(500).json({ success: false, message: 'Failed to delete account', error: error.message });
     }
 };

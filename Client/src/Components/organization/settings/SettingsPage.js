@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Eye, EyeOff, Lock } from '../Icons';
-import { User, Mail, Shield, Building, Phone } from 'lucide-react';
+import { User, Mail, Shield, Building, Phone, AlertTriangle, X } from 'lucide-react';
 import { Toast } from '../Toast';
 
 export const SettingsPage = () => {
   const { profile } = useOutletContext();
+  const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -19,6 +21,9 @@ export const SettingsPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '' });
   const [errors, setErrors] = useState({});
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const showToast = (message) => {
     setToast({ show: true, message });
@@ -98,6 +103,26 @@ export const SettingsPage = () => {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      await axios.delete(`${API_URL}/api/auth/delete-account`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      localStorage.removeItem('token');
+      showToast('Account deleted successfully');
+      setTimeout(() => {
+        navigate('/login');
+      }, 1500);
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Failed to delete account');
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
+  };
+
 
 
   return (
@@ -116,17 +141,28 @@ export const SettingsPage = () => {
         {/* Profile Card */}
         {profile && (
           <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#1F2328] to-[#3a414a] px-6 py-8 text-white flex flex-col sm:flex-row items-center gap-5">
-              <div className="w-20 h-20 rounded-full bg-[#F7A23B] text-[#1F2328] flex items-center justify-center font-bold text-3xl shadow-lg border-4 border-white/20">
-                {profile.fullName?.charAt(0).toUpperCase()}
+            <div className="bg-gradient-to-r from-[#1F2328] to-[#3a414a] px-6 py-8 text-white flex flex-col sm:flex-row justify-between items-center gap-5">
+              <div className="flex flex-col sm:flex-row items-center gap-5">
+                <div className="w-20 h-20 rounded-full bg-[#F7A23B] text-[#1F2328] flex items-center justify-center font-bold text-3xl shadow-lg border-4 border-white/20 shrink-0">
+                  {profile.fullName?.charAt(0).toUpperCase()}
+                </div>
+                <div className="text-center sm:text-left">
+                  <h2 className="text-xl font-bold mb-1">{profile.fullName}</h2>
+                  <p className="text-white/80 flex items-center justify-center sm:justify-start gap-2 text-sm">
+                    <Shield className="w-3.5 h-3.5 text-[#F7A23B]" />
+                    {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Organizer'}
+                  </p>
+                </div>
               </div>
-              <div className="text-center sm:text-left">
-                <h2 className="text-xl font-bold mb-1">{profile.fullName}</h2>
-                <p className="text-white/80 flex items-center justify-center sm:justify-start gap-2 text-sm">
-                  <Shield className="w-3.5 h-3.5 text-[#F7A23B]" />
-                  {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Organizer'}
-                </p>
-              </div>
+
+              <button 
+                onClick={() => setShowDeleteModal(true)}
+                className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-lg font-semibold text-sm transition-colors flex items-center gap-2"
+                title="Delete Account"
+              >
+                <AlertTriangle className="w-4 h-4" />
+                <span className="hidden sm:inline">Delete Account</span>
+              </button>
             </div>
 
             <div className="p-6 space-y-5">
@@ -275,8 +311,66 @@ export const SettingsPage = () => {
           </form>
         </div>
 
-
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-[#1F2328]/40 backdrop-blur-md transition-opacity"
+            onClick={() => !isDeleting && setShowDeleteModal(false)}
+          />
+          
+          {/* Modal Card */}
+          <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-auth-fade-in border border-[#1F2328]/10">
+            
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#1F2328]/5 bg-gray-50/50">
+              <h3 className="text-lg font-bold text-[#1F2328] flex items-center gap-2 tracking-tight">
+                <div className="p-1.5 bg-red-100 rounded-lg">
+                  <AlertTriangle className="w-5 h-5 text-red-600" strokeWidth={2.5} />
+                </div>
+                Delete Account
+              </h3>
+              <button 
+                onClick={() => !isDeleting && setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="p-1.5 rounded-xl text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 bg-white">
+              <p className="text-[15px] text-[#59636E] leading-relaxed">
+                Are you absolutely sure you want to delete your account? This action cannot be undone. All your data including scanners, events, and attendees will be removed.
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 px-6 py-5 bg-gray-50 border-t border-[#1F2328]/5">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="px-5 py-2.5 text-sm font-bold text-[#59636E] hover:text-[#1F2328] hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+                className="px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-70 flex items-center gap-2"
+              >
+                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
     </div>
   );
 };

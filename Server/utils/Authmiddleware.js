@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 import secretKey from '../jwtconfig.js';
+import User from '../model/User.js';
 
-function authenticateToken(req, res, next) {
+async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   
   if (!authHeader) {
@@ -14,13 +15,24 @@ function authenticateToken(req, res, next) {
     return res.status(401).json({ message: 'Invalid token format' });
   }
 
-  jwt.verify(token, secretKey, (error, user) => {
-    if (error) {
-      return res.status(403).json({ message: 'Invalid access token' });
+  try {
+    const decoded = jwt.verify(token, secretKey);
+    
+    // Check if user still exists and is not deleted
+    const user = await User.findById(decoded.id || decoded._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
-    req.user = user;
+    
+    if (user.isDelete) {
+      return res.status(403).json({ message: 'Your account has been deleted' });
+    }
+    
+    req.user = decoded;
     next();
-  });
+  } catch (error) {
+    return res.status(403).json({ message: 'Invalid or expired access token' });
+  }
 }
 
 export default authenticateToken;

@@ -182,6 +182,20 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                {
+                    id: 'delete-account',
+                    title: 'Delete Account',
+                    method: 'DELETE',
+                    endpoint: '/api/auth/delete-account',
+                    description: 'Soft delete the currently authenticated user\'s account by setting isDelete to true. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Account deleted successfully"
+                    },
+                    status: 200
+                },
                 { isSubHeader: true, id: 'sub-password-reset', title: 'Password Reset' },
                 {
                     id: 'forgot-password',
