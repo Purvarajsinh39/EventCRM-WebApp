@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Search, Copy, LogOut } from 'lucide-react';
+import { Copy, LogOut } from 'lucide-react';
 
 export const ScannerTopHeader = ({ onMenuClick, onLogoutClick, profile }) => {
   const [copied, setCopied] = useState(false);
@@ -53,22 +53,6 @@ export const ScannerTopHeader = ({ onMenuClick, onLogoutClick, profile }) => {
       {/* Right section: Search, Code, Notifs, Profile */}
       <div className="flex items-center gap-3 sm:gap-6">
 
-        {/* Search */}
-        <div className="relative hidden md:block w-64">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search className="w-4 h-4 text-[#1F2328]/40" />
-          </div>
-          <input
-            type="text"
-            className="block w-full pl-9 pr-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B] focus:border-[#F7A23B] transition-colors placeholder:text-[#1F2328]/40"
-            placeholder="Search events..."
-          />
-        </div>
-
-        {/* Mobile Search Icon */}
-        <button className="p-2 rounded-full md:hidden hover:bg-[#1F2328]/5 text-[#1F2328]/70">
-          <Search className="w-5 h-5" />
-        </button>
 
         {/* Company Code Badge (Hidden on very small screens) */}
         <div

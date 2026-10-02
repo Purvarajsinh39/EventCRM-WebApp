@@ -28,6 +28,11 @@ async function authenticateToken(req, res, next) {
       return res.status(403).json({ message: 'Your account has been deleted' });
     }
     
+    // Check if password has been reset since this token was issued
+    if (decoded.tokenVersion !== user.passwordResetTokenVersion) {
+      return res.status(401).json({ message: 'Session expired due to password change. Please log in again.' });
+    }
+    
     req.user = decoded;
     next();
   } catch (error) {

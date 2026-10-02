@@ -1,0 +1,145 @@
+import User from "../model/User.js";
+import { logger } from "../utils/logger.js";
+import crypto from "crypto";
+
+const generateReqId = () => crypto.randomBytes(4).toString("hex");
+
+export const getActiveScanners = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'GET_ACTIVE_SCANNERS', reqId };
+    logger.info("Request received to fetch active scanners", logCtx);
+
+    try {
+        const { id, role } = req.user;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        // Fetch all active scanners for this organizer
+        const activeScanners = await User.find({
+            role: "scanner",
+            organizerId: id,
+            isApproved: true,
+            isDelete: false
+        }).select("-password").lean();
+
+        logger.info(`Successfully fetched ${activeScanners.length} active scanners`, logCtx);
+        
+        const formattedScanners = activeScanners.map(scanner => ({
+            id: scanner._id,
+            fullName: scanner.fullName,
+            email: scanner.email,
+            mobile: scanner.mobile,
+            role: scanner.role,
+            orgCode: scanner.orgCode,
+            organizerId: scanner.organizerId,
+            isEmailVerified: scanner.isEmailVerified,
+            isApproved: scanner.isApproved
+        }));
+
+        return res.status(200).json({
+            success: true,
+            message: "Active scanners fetched successfully.",
+            data: formattedScanners
+        });
+
+    } catch (error) {
+        logger.error("Failed to fetch active scanners", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Failed to fetch active scanners." });
+    }
+};
+
+export const getPendingScanners = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'GET_PENDING_SCANNERS', reqId };
+    logger.info("Request received to fetch pending scanners", logCtx);
+
+    try {
+        const { id, role } = req.user;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        const pendingScanners = await User.find({
+            role: "scanner",
+            organizerId: id,
+            isApproved: false,
+            isDelete: false
+        }).select("-password").lean();
+
+        logger.info(`Successfully fetched ${pendingScanners.length} pending scanners`, logCtx);
+        
+        const formattedScanners = pendingScanners.map(scanner => ({
+            id: scanner._id,
+            fullName: scanner.fullName,
+            email: scanner.email,
+            mobile: scanner.mobile,
+            role: scanner.role,
+            orgCode: scanner.orgCode,
+            organizerId: scanner.organizerId,
+            isEmailVerified: scanner.isEmailVerified,
+            isApproved: scanner.isApproved,
+            createdAt: scanner.createdAt
+        }));
+
+        return res.status(200).json({
+            success: true,
+            message: "Pending scanners fetched successfully.",
+            data: formattedScanners
+        });
+
+    } catch (error) {
+        logger.error("Failed to fetch pending scanners", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Failed to fetch pending scanners." });
+    }
+};
+
+export const approveScanner = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'APPROVE_SCANNER', reqId };
+    logger.info("Request received to approve scanner", logCtx);
+
+    try {
+        const { id, role } = req.user;
+        const scannerId = req.params.id;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        const scanner = await User.findOne({
+            _id: scannerId,
+            role: "scanner",
+            organizerId: id,
+            isDelete: false
+        });
+
+        if (!scanner) {
+            logger.warn(`Scanner not found or not belonging to organizer. ScannerId: ${scannerId}`, logCtx);
+            return res.status(404).json({ success: false, message: "Scanner not found or access denied." });
+        }
+
+        if (scanner.isApproved) {
+            return res.status(400).json({ success: false, message: "Scanner is already approved." });
+        }
+
+        scanner.isApproved = true;
+        await scanner.save();
+
+        logger.info(`Scanner ${scannerId} approved successfully`, logCtx);
+        
+        return res.status(200).json({
+            success: true,
+            message: "Scanner approved successfully."
+        });
+
+    } catch (error) {
+        logger.error("Failed to approve scanner", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Failed to approve scanner." });
+    }
+};

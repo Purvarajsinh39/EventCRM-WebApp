@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/Db.js";
 import authRoutes from "./route/authRoutes.js";
 import profileRoutes from "./route/profileRoutes.js";
+import organizationRoutes from "./route/organizationRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
@@ -11,6 +12,7 @@ const App = express();
 App.use(cors());
 App.use(express.json());
 App.use(express.urlencoded({ extended: true }));
+App.set("json spaces", 2);
 
 const PORT = process.env.PORT || 5000;
 
@@ -30,6 +32,7 @@ App.get("/api/health-check", (req, res) => {
 
 App.use("/api/auth", authRoutes);
 App.use("/api/profile", profileRoutes);
+App.use("/api/organization", organizationRoutes);
 
 connectDB()
     .then(() => {
