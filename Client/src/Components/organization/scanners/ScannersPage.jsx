@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine, MoreVertical } from '../Icons';
 import { initialPendingRequests, initialActiveScanners } from './mockData';
@@ -11,7 +12,8 @@ export const ScannersPage = () => {
   
   // State
   const [pendingRequests, setPendingRequests] = useState(initialPendingRequests);
-  const [activeScanners, setActiveScanners] = useState(initialActiveScanners);
+  const [activeScanners, setActiveScanners] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState('All Events');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
@@ -26,6 +28,38 @@ export const ScannersPage = () => {
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
   };
+
+  useEffect(() => {
+    const fetchActiveScanners = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await axios.get(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/active-scanners`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (res.data.success) {
+          const mappedScanners = res.data.data.map(s => ({
+            id: s.id,
+            name: s.fullName,
+            email: s.email,
+            phone: s.mobile,
+            event: s.event || 'Unassigned',
+            scansToday: s.scansToday || 0,
+            totalScans: s.totalScans || 0,
+            lastScan: s.lastScan || 'Never',
+            status: 'Active'
+          }));
+          setActiveScanners(mappedScanners);
+        }
+      } catch (error) {
+        console.error("Failed to fetch active scanners:", error);
+        showToast("Failed to fetch active scanners", "error");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchActiveScanners();
+  }, []);
 
   // Actions
   const handleApprove = (id) => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building } from 'lucide-react';
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -8,7 +8,7 @@ const environments = [
 
 const ApiDoc = () => {
     const [activeEndpoint, setActiveEndpoint] = useState('register-organization');
-    const [openGroups, setOpenGroups] = useState({ Authentication: true, Profile: true, System: true });
+    const [openGroups, setOpenGroups] = useState({ Authentication: true, Profile: true, Organization: true, System: true });
     const [copiedStates, setCopiedStates] = useState({});
     const [filterQuery, setFilterQuery] = useState('');
     const [activeEnv, setActiveEnv] = useState(environments[0]);
@@ -324,6 +324,43 @@ const ApiDoc = () => {
             ]
         },
         {
+            name: 'Organization',
+            icon: <Building className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'get-active-scanners',
+                    title: 'Get Active Scanners',
+                    method: 'GET',
+                    endpoint: '/api/organization/active-scanners',
+                    description: 'Fetch all active (approved) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Active scanners fetched successfully.",
+                        data: [
+                            {
+                                _id: "64a2b1c3d4e5f60012345679",
+                                fullName: "Jane Scanner",
+                                email: "jane@techevents.com",
+                                mobile: "9876543210",
+                                role: "scanner",
+                                orgCode: "TEC-2023-1234",
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                isEmailVerified: true,
+                                isApproved: true,
+                                isDelete: false,
+                                passwordResetTokenVersion: 0,
+                                createdAt: "2026-10-01T10:00:00.000Z",
+                                updatedAt: "2026-10-02T10:00:00.000Z"
+                            }
+                        ]
+                    },
+                    status: 200
+                }
+            ]
+        },
+        {
             name: 'System',
             icon: <Server className="w-4 h-4 mr-2" />,
             endpoints: [
@@ -421,9 +458,9 @@ const ApiDoc = () => {
                     </div>
                     {apiGroups.map((group) => {
                         const filteredEndpoints = group.endpoints.filter(api =>
-                            api.title.toLowerCase().includes(filterQuery.toLowerCase()) ||
-                            api.endpoint.toLowerCase().includes(filterQuery.toLowerCase()) ||
-                            api.method.toLowerCase().includes(filterQuery.toLowerCase())
+                            api.title?.toLowerCase().includes(filterQuery.toLowerCase()) ||
+                            api.endpoint?.toLowerCase().includes(filterQuery.toLowerCase()) ||
+                            api.method?.toLowerCase().includes(filterQuery.toLowerCase())
                         );
 
                         if (filteredEndpoints.length === 0 && filterQuery) return null;

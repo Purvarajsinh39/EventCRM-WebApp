@@ -532,8 +532,19 @@ export const getMe = async (req, res) => {
         
         // Generate a fresh token in case user properties like isApproved have changed
         const token = generateToken(user);
+        const formattedUser = {
+            id: user._id,
+            fullName: user.fullName,
+            email: user.email,
+            mobile: user.mobile,
+            role: user.role,
+            orgCode: user.orgCode,
+            organizerId: user.organizerId,
+            isEmailVerified: user.isEmailVerified,
+            isApproved: user.isApproved
+        };
         
-        return res.status(200).json({ success: true, user, token });
+        return res.status(200).json({ success: true, user: formattedUser, token });
     } catch (error) {
         logger.error("getMe failed", { error: error.message });
         return res.status(500).json({ success: false, message: "Internal server error." });
