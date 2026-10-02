@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Users, Scan, MessageSquare, User } from 'lucide-react';
+import { Home, Users, Scan, MessageSquare, Settings } from 'lucide-react';
 
 export const ScannerBottomNav = () => {
   const navItems = [
@@ -8,7 +8,7 @@ export const ScannerBottomNav = () => {
     { name: 'Attendees', path: '/scanner/attendees', icon: Users },
     { name: 'Scan', path: '/scanner/scan', icon: Scan, isCenter: true },
     { name: 'Announce', path: '/scanner/announcements', icon: MessageSquare },
-    { name: 'Profile', path: '/scanner/profile', icon: User },
+    { name: 'Settings', path: '/scanner/settings', icon: Settings },
   ];
 
   return (

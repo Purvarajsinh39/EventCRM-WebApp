@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
@@ -7,6 +8,24 @@ import { LogoutModal } from './LogoutModal';
 export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await axios.get(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/profile/organization`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.data.success) {
+          setProfile(res.data.data);
+        }
+      } catch (err) {
+        console.error('Failed to fetch organization profile', err);
+      }
+    };
+    fetchProfile();
+  }, []);
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -24,6 +43,7 @@ export const DashboardLayout = () => {
         isOpen={sidebarOpen} 
         closeSidebar={closeSidebar} 
         onLogoutClick={() => setIsLogoutModalOpen(true)}
+        profile={profile}
       />
 
       {/* Main Content Area */}
@@ -33,11 +53,12 @@ export const DashboardLayout = () => {
         <TopHeader 
           onMenuClick={toggleSidebar} 
           onLogoutClick={() => setIsLogoutModalOpen(true)}
+          profile={profile}
         />
 
         {/* Scrollable Main Content */}
         <main className="flex-1 overflow-y-auto bg-[#FEF0D1]/20">
-          <Outlet />
+          <Outlet context={{ profile }} />
         </main>
       </div>
       

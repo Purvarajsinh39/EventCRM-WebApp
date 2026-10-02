@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Menu, Search, Copy, LogOut, Settings, Users, MoreVertical } from './Icons';
+import { Menu, Search, Copy, LogOut } from './Icons';
 
-export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
+export const TopHeader = ({ onMenuClick, onLogoutClick, profile }) => {
   const [copied, setCopied] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
@@ -34,7 +34,8 @@ export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
   };
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText('ABC-2026-3939');
+    const code = profile?.orgCode || 'N/A';
+    navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -81,7 +82,7 @@ export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
           className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FEF0D1] border border-[#F7A23B]/30 rounded-full cursor-pointer hover:bg-[#F7A23B]/20 transition-colors relative group"
           title="Click to copy Company Code"
         >
-          <span className="text-xs font-medium text-[#1F2328]">ABC-2026-3939</span>
+          <span className="text-xs font-medium text-[#1F2328]">{profile?.orgCode || '...'}</span>
           {copied ? (
             <span className="text-[10px] text-green-700 font-bold tracking-wider">COPIED</span>
           ) : (
@@ -95,32 +96,21 @@ export const TopHeader = ({ onMenuClick, onLogoutClick }) => {
         <div className="relative" ref={userMenuRef}>
           <button 
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center gap-2 p-1 rounded-full hover:bg-[#1F2328]/5 transition-colors"
+            className="flex items-center gap-2 p-1 rounded-full hover:bg-[#1F2328]/5 transition-colors border-2 border-transparent hover:border-[#F7A23B]/30"
           >
             <div className="w-8 h-8 rounded-full bg-[#1F2328] text-white flex items-center justify-center font-semibold text-sm">
-              P
+              {profile?.fullName ? profile.fullName.charAt(0).toUpperCase() : 'U'}
             </div>
-            <span className="hidden md:block text-sm font-medium text-[#1F2328]">Purvarajsinh</span>
+            <span className="hidden md:block text-sm font-medium text-[#1F2328]">{profile?.fullName || 'User'}</span>
           </button>
 
           {showUserMenu && (
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#1F2328]/10 overflow-hidden transform origin-top-right">
               <div className="p-4 border-b border-[#1F2328]/5">
-                <p className="font-semibold text-sm text-[#1F2328]">Purvarajsinh</p>
-                <p className="text-xs text-[#1F2328]/60 mt-0.5">Organizer</p>
+                <p className="font-semibold text-sm text-[#1F2328]">{profile?.fullName || 'User'}</p>
+                <p className="text-xs text-[#1F2328]/60 mt-0.5 capitalize">{profile?.role || 'Organizer'}</p>
               </div>
-              <div className="p-2">
-                <Link to="/settings" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 w-full p-2 text-sm text-[#1F2328]/80 hover:bg-gray-50 rounded-lg">
-                  <Users className="w-4 h-4" /> Profile
-                </Link>
-                <Link to="/settings" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 w-full p-2 text-sm text-[#1F2328]/80 hover:bg-gray-50 rounded-lg">
-                  <MoreVertical className="w-4 h-4" /> Organization
-                </Link>
-                <Link to="/settings" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 w-full p-2 text-sm text-[#1F2328]/80 hover:bg-gray-50 rounded-lg">
-                  <Settings className="w-4 h-4" /> Settings
-                </Link>
-              </div>
-              <div className="p-2 border-t border-[#1F2328]/5">
+              <div className="p-2 border-t border-[#1F2328]/5 mt-2">
                 <button 
                   onClick={onLogoutClick}
                   className="flex items-center gap-2 w-full p-2 text-sm text-red-600 hover:bg-red-50 rounded-lg font-medium"

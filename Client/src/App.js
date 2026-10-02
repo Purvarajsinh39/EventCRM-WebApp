@@ -2,19 +2,20 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './Components/landing/Navbar';
 import Hero from './Components/landing/Hero';
-
-import LoginForm from './Components/auth/LoginForm';
-import RegisterForm from './Components/auth/RegisterForm';
-import ForgotPasswordForm from './Components/auth/ForgotPasswordForm';
-import OtpVerification from './Components/auth/OtpVerification';
 import AuthRoute from './Components/AuthRoute';
-import ApiDoc from './Components/ApiDoc';
+
+const LoginForm = lazy(() => import('./Components/auth/LoginForm'));
+const RegisterForm = lazy(() => import('./Components/auth/RegisterForm'));
+const ForgotPasswordForm = lazy(() => import('./Components/auth/ForgotPasswordForm'));
+const OtpVerification = lazy(() => import('./Components/auth/OtpVerification'));
+const ApiDoc = lazy(() => import('./Components/ApiDoc'));
 
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const Dashboard = lazy(() => import('./Components/organization/Dashboard').then(m => ({ default: m.Dashboard })));
 const ScannerDashboard = lazy(() => import('./Components/scanner/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
 const ScannerLayout = lazy(() => import('./Components/scanner/ScannerLayout').then(m => ({ default: m.ScannerLayout })));
 const ScannerWaitingPage = lazy(() => import('./Components/scanner/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
+const ScannerSettings = lazy(() => import('./Components/scanner/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 
@@ -67,7 +68,7 @@ function App() {
             <Route path="/scanner/attendees" element={<div className="p-6">Attendees (Coming Soon)</div>} />
             <Route path="/scanner/scan" element={<div className="p-6">Scanner (Coming Soon)</div>} />
             <Route path="/scanner/announcements" element={<div className="p-6">Announcements (Coming Soon)</div>} />
-            <Route path="/scanner/profile" element={<div className="p-6">Profile (Coming Soon)</div>} />
+            <Route path="/scanner/settings" element={<ScannerSettings />} />
           </Route>
 
           {/* Dashboard Routes */}
