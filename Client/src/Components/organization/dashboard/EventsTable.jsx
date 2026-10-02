@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MoreVertical } from './Icons';
+import { MoreVertical } from '../Icons';
 
 export const EventsTable = ({ events }) => {
   return (

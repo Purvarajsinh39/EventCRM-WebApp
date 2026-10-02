@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { User, Mail, Shield, Building, Clock, Lock, Eye, EyeOff, Phone, AlertTriangle, X } from 'lucide-react';
-import { Toast } from '../organization/Toast';
+import { Toast } from '../../organization/Toast';
 
 export const ScannerSettings = () => {
   const { profile } = useOutletContext();

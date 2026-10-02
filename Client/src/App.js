@@ -12,11 +12,11 @@ const OtpVerification = lazy(() => import('./Components/auth/OtpVerification'));
 const ApiDoc = lazy(() => import('./Components/ApiDoc'));
 
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
-const Dashboard = lazy(() => import('./Components/organization/Dashboard').then(m => ({ default: m.Dashboard })));
-const ScannerDashboard = lazy(() => import('./Components/scanner/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
+const Dashboard = lazy(() => import('./Components/organization/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
+const ScannerDashboard = lazy(() => import('./Components/scanner/dashboard/ScannerDashboard').then(m => ({ default: m.ScannerDashboard })));
 const ScannerLayout = lazy(() => import('./Components/scanner/ScannerLayout').then(m => ({ default: m.ScannerLayout })));
-const ScannerWaitingPage = lazy(() => import('./Components/scanner/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
-const ScannerSettings = lazy(() => import('./Components/scanner/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
+const ScannerWaitingPage = lazy(() => import('./Components/scanner/waiting/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
+const ScannerSettings = lazy(() => import('./Components/scanner/settings/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 

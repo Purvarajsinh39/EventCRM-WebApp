@@ -1,5 +1,5 @@
 import React from 'react';
-import { Ticket, Users, Calendar, CreditCard } from './Icons';
+import { Ticket, Users, Calendar, CreditCard } from '../Icons';
 
 const activities = [
   {

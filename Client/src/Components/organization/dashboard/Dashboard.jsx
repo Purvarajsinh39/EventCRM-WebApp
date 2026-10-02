@@ -1,9 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { StatCard } from './StatCard';
+import { StatCard } from '../StatCard';
 import { EventsTable } from './EventsTable';
 import { QuickActions } from './QuickActions';
-import { Calendar, Ticket, Users, CreditCard } from './Icons';
+import { Calendar, Ticket, Users, CreditCard } from '../Icons';
 
 // Mock Data
 const dashboardStats = {

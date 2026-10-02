@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Users, ScanLine, CreditCard } from './Icons';
+import { Calendar, Users, ScanLine, CreditCard } from '../Icons';
 
 export const QuickActions = () => {
   const navigate = useNavigate();
