@@ -1,22 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { ScanLine, MoreVertical } from '../Icons';
+import { ScanLine } from '../Icons';
+import { Trash2, CalendarPlus, RotateCcw } from 'lucide-react';
 import { AssignEventModal, ConfirmActionModal } from './Modals';
 import { Toast } from '../Toast';
 import { StatCard } from '../StatCard';
 
 export const ScannersPage = () => {
   const navigate = useNavigate();
-  
+
   // State
   const [pendingRequests, setPendingRequests] = useState([]);
   const [activeScanners, setActiveScanners] = useState([]);
+  const [trashedScanners, setTrashedScanners] = useState([]);
+  const [showTrashed, setShowTrashed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState('All Events');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // UI State
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
   const [assignEventModal, setAssignEventModal] = useState({ isOpen: false, scannerId: null, scannerName: '' });
@@ -27,18 +30,45 @@ export const ScannersPage = () => {
     setToast({ show: true, message, type });
   };
 
+  const fetchTrashedScanners = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+      const trashedRes = await axios.get(`${baseUrl}/api/organization/trashed-scanners`, config);
+      if (trashedRes.data.success) {
+        const mappedTrashed = trashedRes.data.data.map(s => ({
+          id: s.id,
+          name: s.fullName,
+          email: s.email,
+          phone: s.mobile,
+          event: s.event || 'Unassigned',
+          scansToday: s.scansToday || 0,
+          totalScans: s.totalScans || 0,
+          lastScan: s.lastScan || 'Never',
+          status: 'Trashed',
+          isTrashed: true
+        }));
+        setTrashedScanners(mappedTrashed);
+      }
+    } catch (error) {
+      console.error("Failed to fetch trashed scanners:", error);
+    }
+  };
+
   const fetchScanners = async () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
       const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-      
+
       const [activeRes, pendingRes] = await Promise.all([
         axios.get(`${baseUrl}/api/organization/active-scanners`, config),
         axios.get(`${baseUrl}/api/organization/pending-scanners`, config)
       ]);
-      
+
       if (activeRes.data.success) {
         const mappedScanners = activeRes.data.data.map(s => ({
           id: s.id,
@@ -49,11 +79,12 @@ export const ScannersPage = () => {
           scansToday: s.scansToday || 0,
           totalScans: s.totalScans || 0,
           lastScan: s.lastScan || 'Never',
-          status: 'Active'
+          status: 'Active',
+          isTrashed: false
         }));
         setActiveScanners(mappedScanners);
       }
-      
+
       if (pendingRes.data.success) {
         const mappedPending = pendingRes.data.data.map(s => ({
           id: s.id,
@@ -76,8 +107,15 @@ export const ScannersPage = () => {
 
   useEffect(() => {
     fetchScanners();
+    if (showTrashed) fetchTrashedScanners();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (showTrashed) {
+      fetchTrashedScanners();
+    }
+  }, [showTrashed]);
 
   // Actions
   const handleApprove = async (id) => {
@@ -86,7 +124,7 @@ export const ScannersPage = () => {
       const res = await axios.put(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/approve-scanner/${id}`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
+
       if (res.data.success) {
         showToast('Scanner approved successfully.');
         fetchScanners(); // Refresh the lists
@@ -97,40 +135,49 @@ export const ScannersPage = () => {
     }
   };
 
-  const handleSuspendPrompt = (id) => {
-    setConfirmModal({
-      isOpen: true,
-      type: 'suspend',
-      id,
-      title: 'Suspend Scanner?',
-      message: 'Are you sure you want to suspend this scanner? They will immediately lose access to the web app.',
-      confirmText: 'Suspend Scanner',
-      confirmStyle: 'danger'
-    });
-  };
-
-  const executeSuspend = (id) => {
-    setActiveScanners(prev => prev.map(s => s.id === id ? { ...s, status: 'Suspended' } : s));
-    setConfirmModal({ ...confirmModal, isOpen: false });
-    showToast('Scanner suspended.', 'error');
-  };
-
   const handleRemovePrompt = (id) => {
     setConfirmModal({
       isOpen: true,
       type: 'remove',
       id,
-      title: 'Remove Scanner?',
-      message: 'Are you sure you want to permanently remove this scanner? This action cannot be undone.',
-      confirmText: 'Remove Scanner',
+      title: 'Delete Scanner?',
+      message: 'Are you sure you want to move this scanner to the trash?',
+      confirmText: 'Delete Scanner',
       confirmStyle: 'danger'
     });
   };
 
-  const executeRemove = (id) => {
-    setActiveScanners(prev => prev.filter(s => s.id !== id));
+  const executeRemove = async (id) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.patch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/delete-scanner/${id}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showToast('Scanner moved to trash.', 'success');
+        fetchScanners();
+        if (showTrashed) fetchTrashedScanners();
+      }
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Failed to delete scanner', 'error');
+    }
     setConfirmModal({ ...confirmModal, isOpen: false });
-    showToast('Scanner removed.', 'success');
+  };
+
+  const handleRestore = async (id) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.patch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/restore-scanner/${id}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showToast('Scanner restored.', 'success');
+        fetchScanners();
+        if (showTrashed) fetchTrashedScanners();
+      }
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Failed to restore scanner', 'error');
+    }
   };
 
   const handleAssignEvent = (eventId) => {
@@ -140,7 +187,8 @@ export const ScannersPage = () => {
   };
 
   // Filters
-  const filteredActiveScanners = activeScanners.filter(s => {
+  const sourceScanners = showTrashed ? trashedScanners : activeScanners;
+  const filteredScanners = sourceScanners.filter(s => {
     if (eventFilter !== 'All Events' && s.event !== eventFilter) return false;
     if (statusFilter !== 'All Status' && s.status !== statusFilter) return false;
     if (searchQuery && !s.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
@@ -192,7 +240,7 @@ export const ScannersPage = () => {
 
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
-      
+
       {/* Toast */}
       {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
 
@@ -207,7 +255,7 @@ export const ScannersPage = () => {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <StatCard title="Pending Requests" value={pendingRequests.length} supporting="Awaiting approval" icon={ScanLine} />
-        <StatCard title="Active Scanners" value={activeScanners.filter(s=>s.status==='Active').length} supporting="Currently approved" icon={ScanLine} />
+        <StatCard title="Active Scanners" value={activeScanners.filter(s => s.status === 'Active').length} supporting="Currently approved" icon={ScanLine} />
         <StatCard title="Total Scans" value={totalScansAll.toLocaleString()} supporting="Across all scanners" icon={ScanLine} />
         <StatCard title="Today's Scans" value={todayScansAll.toLocaleString()} supporting="Tickets scanned today" icon={ScanLine} />
       </div>
@@ -227,7 +275,7 @@ export const ScannersPage = () => {
               <p className="text-sm text-[#1F2328]/60 mt-1">Review registration requests before allowing scanners to access the web app.</p>
             </div>
           </div>
-          
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-[#1F2328]">
               <thead className="bg-gray-50 border-b border-[#1F2328]/5 hidden sm:table-header-group">
@@ -264,28 +312,37 @@ export const ScannersPage = () => {
         </div>
       )}
 
-      {/* Active Scanners Section */}
+      {/* Active/Trashed Scanners Section */}
       <div className="bg-white rounded-xl shadow-sm border border-[#1F2328]/10 overflow-hidden">
-        
+
         <div className="p-6 border-b border-[#1F2328]/10">
-          <h3 className="font-bold text-lg text-[#1F2328]">Active Scanners</h3>
+          <h3 className="font-bold text-lg text-[#1F2328]">{showTrashed ? 'Trashed Scanners' : 'Active Scanners'}</h3>
           <p className="text-sm text-[#1F2328]/60 mt-1">Approved staff members who can scan tickets using the web app.</p>
         </div>
 
         {/* Filters */}
         <div className="p-4 border-b border-[#1F2328]/10 flex flex-col sm:flex-row gap-4 justify-between bg-gray-50/50">
           <div className="relative w-full sm:w-64">
-            <input 
-              type="text" 
-              placeholder="Search scanners..." 
+            <input
+              type="text"
+              placeholder="Search scanners..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 pl-8 border border-[#1F2328]/10 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B]" 
+              className="w-full px-3 py-2 pl-8 border border-[#1F2328]/10 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B]"
             />
             <svg className="w-4 h-4 absolute left-2.5 top-2.5 text-[#1F2328]/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           </div>
-          
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <label className="flex items-center gap-2 text-sm text-[#1F2328] font-medium mr-2">
+              <input
+                type="checkbox"
+                checked={showTrashed}
+                onChange={(e) => setShowTrashed(e.target.checked)}
+                className="w-4 h-4 rounded text-[#F7A23B] focus:ring-[#F7A23B]"
+              />
+              Show Trashed
+            </label>
             <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-white">
               <option value="All Events">All Events</option>
               <option value="Tech Fest">Tech Fest</option>
@@ -297,6 +354,7 @@ export const ScannersPage = () => {
               <option value="Active">Active</option>
               <option value="Offline">Offline</option>
               <option value="Suspended">Suspended</option>
+              <option value="Trashed">Trashed</option>
             </select>
           </div>
         </div>
@@ -316,7 +374,7 @@ export const ScannersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1F2328]/5">
-              {filteredActiveScanners.length > 0 ? filteredActiveScanners.map(scanner => (
+              {filteredScanners.length > 0 ? filteredScanners.map(scanner => (
                 <tr key={scanner.id} className="hover:bg-gray-50/50 transition-colors">
                   <td className="px-6 py-4">
                     <div className="font-medium hover:text-[#F7A23B] cursor-pointer" onClick={() => navigate(`/scanners/${scanner.id}`)}>{scanner.name}</div>
@@ -330,13 +388,34 @@ export const ScannersPage = () => {
                     <StatusBadge status={scanner.status} />
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <ActiveActionMenu 
-                      scanner={scanner} 
-                      onAssign={() => setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name })}
-                      onSuspend={() => handleSuspendPrompt(scanner.id)}
-                      onRemove={() => handleRemovePrompt(scanner.id)}
-                      onView={() => navigate(`/scanners/${scanner.id}`)}
-                    />
+                    <div className="flex justify-center items-center gap-2">
+                      {scanner.isTrashed ? (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleRestore(scanner.id); }}
+                          className="p-1.5 bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                          title="Restore Scanner"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
+                            className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                            title="Assign Event"
+                          >
+                            <CalendarPlus className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleRemovePrompt(scanner.id); }}
+                            className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                            title="Delete Scanner"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               )) : (
@@ -348,20 +427,41 @@ export const ScannersPage = () => {
 
         {/* Mobile Cards */}
         <div className="md:hidden p-4 space-y-4 bg-gray-50/50">
-          {filteredActiveScanners.map(scanner => (
+          {filteredScanners.map(scanner => (
             <div key={scanner.id} className="bg-white p-4 rounded-xl shadow-sm border border-[#1F2328]/10">
               <div className="flex justify-between items-start mb-2">
                 <div>
                   <h4 className="font-semibold text-[#1F2328] hover:text-[#F7A23B]" onClick={() => navigate(`/scanners/${scanner.id}`)}>{scanner.name}</h4>
                   <p className="text-xs text-[#1F2328]/60">{scanner.email}</p>
                 </div>
-                <ActiveActionMenu 
-                  scanner={scanner} 
-                  onAssign={() => setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name })}
-                  onSuspend={() => handleSuspendPrompt(scanner.id)}
-                  onRemove={() => handleRemovePrompt(scanner.id)}
-                  onView={() => navigate(`/scanners/${scanner.id}`)}
-                />
+                <div className="flex items-center gap-2">
+                  {scanner.isTrashed ? (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleRestore(scanner.id); }}
+                      className="p-1.5 bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                      title="Restore Scanner"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
+                        className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                        title="Assign Event"
+                      >
+                        <CalendarPlus className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleRemovePrompt(scanner.id); }}
+                        className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                        title="Delete Scanner"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
               <div className="my-2">
                 <span className="text-xs font-medium bg-gray-100 text-[#1F2328]/80 px-2 py-1 rounded">Event: {scanner.event}</span>
@@ -385,13 +485,13 @@ export const ScannersPage = () => {
       </div>
 
       {/* Modals */}
-      <AssignEventModal 
-        isOpen={assignEventModal.isOpen} 
-        onClose={() => setAssignEventModal({ isOpen: false, scannerId: null, scannerName: '' })} 
+      <AssignEventModal
+        isOpen={assignEventModal.isOpen}
+        onClose={() => setAssignEventModal({ isOpen: false, scannerId: null, scannerName: '' })}
         scannerName={assignEventModal.scannerName}
         onAssign={handleAssignEvent}
       />
-      <ConfirmActionModal 
+      <ConfirmActionModal
         isOpen={confirmModal.isOpen}
         onClose={() => setConfirmModal({ ...confirmModal, isOpen: false })}
         title={confirmModal.title}
@@ -399,7 +499,6 @@ export const ScannersPage = () => {
         confirmText={confirmModal.confirmText}
         confirmStyle={confirmModal.confirmStyle}
         onConfirm={() => {
-          if (confirmModal.type === 'suspend') executeSuspend(confirmModal.id);
           if (confirmModal.type === 'remove') executeRemove(confirmModal.id);
         }}
       />
@@ -410,11 +509,12 @@ export const ScannersPage = () => {
 // Sub-components
 const StatusBadge = ({ status }) => {
   const getStyles = () => {
-    switch(status.toLowerCase()) {
+    switch (status.toLowerCase()) {
       case 'active': return 'bg-green-100 text-green-700 border-green-200';
       case 'offline': return 'bg-gray-100 text-gray-700 border-gray-200';
       case 'suspended': return 'bg-red-100 text-red-700 border-red-200';
       case 'pending': return 'bg-orange-100 text-orange-700 border-orange-200';
+      case 'trashed': return 'bg-red-100 text-red-700 border-red-200';
       default: return 'bg-gray-100 text-gray-700 border-gray-200';
     }
   };
@@ -427,35 +527,4 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-const ActiveActionMenu = ({ scanner, onAssign, onSuspend, onRemove, onView }) => {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  return (
-    <div className="relative inline-block text-left" ref={menuRef}>
-      <button onClick={(e) => { e.stopPropagation(); setOpen(!open); }} className="p-1.5 rounded hover:bg-[#1F2328]/5 text-[#1F2328]/60 hover:text-[#1F2328]">
-        <MoreVertical className="w-5 h-5" />
-      </button>
-      
-      {open && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-[#1F2328]/10 z-20 overflow-hidden text-sm">
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]" onClick={(e) => { e.stopPropagation(); setOpen(false); onView(); }}>View Details</button>
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]" onClick={(e) => { e.stopPropagation(); setOpen(false); onAssign(); }}>Assign Event</button>
-          <div className="border-t border-[#1F2328]/5 my-1"></div>
-          {scanner.status !== 'Suspended' && (
-            <button className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600" onClick={(e) => { e.stopPropagation(); setOpen(false); onSuspend(); }}>Suspend Scanner</button>
-          )}
-          <button className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600" onClick={(e) => { e.stopPropagation(); setOpen(false); onRemove(); }}>Remove Scanner</button>
-        </div>
-      )}
-    </div>
-  );
-};
