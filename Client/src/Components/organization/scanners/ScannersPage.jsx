@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine } from '../Icons';
+import { Trash2, CalendarPlus, RotateCcw } from 'lucide-react';
 import { AssignEventModal, ConfirmActionModal } from './Modals';
 import { Toast } from '../Toast';
 import { StatCard } from '../StatCard';
@@ -391,23 +392,26 @@ export const ScannersPage = () => {
                       {scanner.isTrashed ? (
                         <button
                           onClick={(e) => { e.stopPropagation(); handleRestore(scanner.id); }}
-                          className="px-3 py-1.5 text-xs font-medium bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                          className="p-1.5 bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                          title="Restore Scanner"
                         >
-                          Restore
+                          <RotateCcw className="w-4 h-4" />
                         </button>
                       ) : (
                         <>
                           <button
                             onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
-                            className="px-3 py-1.5 text-xs font-medium bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                            className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                            title="Assign Event"
                           >
-                            Assign Event
+                            <CalendarPlus className="w-4 h-4" />
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handleRemovePrompt(scanner.id); }}
-                            className="px-3 py-1.5 text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                            className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                            title="Delete Scanner"
                           >
-                            Delete
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </>
                       )}
@@ -434,23 +438,26 @@ export const ScannersPage = () => {
                   {scanner.isTrashed ? (
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRestore(scanner.id); }}
-                      className="px-2.5 py-1 text-xs font-medium bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                      className="p-1.5 bg-green-50 hover:bg-green-100 text-green-600 rounded transition-colors border border-green-200"
+                      title="Restore Scanner"
                     >
-                      Restore
+                      <RotateCcw className="w-4 h-4" />
                     </button>
                   ) : (
                     <>
                       <button
                         onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
-                        className="px-2.5 py-1 text-xs font-medium bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                        className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
+                        title="Assign Event"
                       >
-                        Assign
+                        <CalendarPlus className="w-4 h-4" />
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleRemovePrompt(scanner.id); }}
-                        className="px-2.5 py-1 text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                        className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded transition-colors border border-red-200"
+                        title="Delete Scanner"
                       >
-                        Delete
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </>
                   )}
