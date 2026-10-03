@@ -1,18 +1,7 @@
-import nodemailer from "nodemailer";
 import { logger } from "../utils/logger.js";
 
 export const sendOtpEmail = async (email, otp, purpose) => {
     try {
-        const transporter = nodemailer.createTransport({
-            host: 'smtp.gmail.com',
-            port: 587,
-            secure: false, // false for port 587, true for port 465
-            requireTLS: true,
-            auth: {
-                user: process.env.EMAIL_USER,
-                pass: process.env.EMAIL_PASS,
-            },
-        });
 
         let subject = "Your EventCRM OTP";
         let title = "Your Verification Code";
@@ -57,16 +46,32 @@ export const sendOtpEmail = async (email, otp, purpose) => {
         </div>
         `;
 
-        const mailOptions = {
-            from: `"EventCRM" <${process.env.EMAIL_USER}>`,
-            to: email,
-            subject: subject,
-            text: messageText + ` Your OTP is: ${otp}`,
-            html: htmlTemplate
-        };
-
         logger.info("Email sending started", { module: 'EMAIL_SERVICE' });
-        await transporter.sendMail(mailOptions);
+        
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+                'accept': 'application/json',
+                'api-key': process.env.BREVO_API_KEY,
+                'content-type': 'application/json'
+            },
+            body: JSON.stringify({
+                sender: {
+                    name: "EventCRM",
+                    email: process.env.EMAIL_USER // This must be the email you verify on Brevo
+                },
+                to: [{ email: email }],
+                subject: subject,
+                htmlContent: htmlTemplate,
+                textContent: messageText + ` Your OTP is: ${otp}`
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.text();
+            throw new Error(`Brevo API Error: ${response.status} ${errorData}`);
+        }
+
         logger.info("Email sending successfully completed", { module: 'EMAIL_SERVICE' });
     } catch (error) {
         logger.error("Email sending failed", { module: 'EMAIL_SERVICE', error: error.message });
