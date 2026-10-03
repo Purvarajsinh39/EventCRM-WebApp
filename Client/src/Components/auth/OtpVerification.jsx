@@ -25,6 +25,7 @@ const OtpVerification = () => {
   const [success, setSuccess] = useState('');
   const [countdown, setCountdown] = useState(getInitialCountdown);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   const inputRefs = useRef([]);
 
@@ -105,6 +106,7 @@ const OtpVerification = () => {
   const handleResend = async () => {
     setError('');
     setSuccess('');
+    setIsResending(true);
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/auth/resend-otp`, {
         email,
@@ -122,6 +124,8 @@ const OtpVerification = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to resend OTP.');
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -190,14 +194,23 @@ const OtpVerification = () => {
           <button 
             onClick={handleResend} 
             type="button" 
-            disabled={countdown > 0}
-            className={`font-medium transition-colors ${
-              countdown > 0 
+            disabled={countdown > 0 || isResending}
+            className={`font-medium transition-colors inline-flex items-center gap-1.5 ${
+              (countdown > 0 || isResending)
                 ? 'text-[#A1AAB3] cursor-not-allowed' 
                 : 'text-[#F7A23B] hover:text-[#e08e2f]'
             }`}
           >
-            {countdown > 0 ? `Resend OTP in ${countdown}s` : 'Resend OTP'}
+            {isResending ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-[#A1AAB3]/30 border-t-[#A1AAB3] rounded-full animate-spin"></div>
+                Resending...
+              </>
+            ) : countdown > 0 ? (
+              `Resend OTP in ${countdown}s`
+            ) : (
+              'Resend OTP'
+            )}
           </button>
         </div>
 

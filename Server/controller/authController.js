@@ -6,6 +6,7 @@ import { logger } from "../utils/logger.js";
 import generateToken, { generateResetToken } from "../utils/jwtutils.js";
 import jwt from "jsonwebtoken";
 import secretKey from "../jwtconfig.js";
+import { sendOtpEmail } from "../services/emailService.js";
 
 // Helper to generate OTP based on config
 const generateOTP = () => {
@@ -91,6 +92,12 @@ export const registerOrganization = async (req, res) => {
             attempts: 0
         });
         logger.info("Database insert completed: create OTP record", logCtx);
+
+        try {
+            await sendOtpEmail(email, otp, "registration");
+        } catch (emailError) {
+            logger.error("Failed to send OTP email", { ...logCtx, error: emailError.message });
+        }
 
         logger.info("Operation completed successfully", logCtx);
         return res.status(201).json({
@@ -184,6 +191,12 @@ export const registerScanner = async (req, res) => {
             attempts: 0
         });
         logger.info("Database insert completed: create OTP record", logCtx);
+
+        try {
+            await sendOtpEmail(email, otp, "registration");
+        } catch (emailError) {
+            logger.error("Failed to send OTP email", { ...logCtx, error: emailError.message });
+        }
 
         logger.info("Operation completed successfully", logCtx);
         return res.status(201).json({
@@ -512,6 +525,12 @@ export const resendOtp = async (req, res) => {
         });
         logger.info("Database insert completed: create OTP record", logCtx);
 
+        try {
+            await sendOtpEmail(email, otp, purpose);
+        } catch (emailError) {
+            logger.error("Failed to send OTP email", { ...logCtx, error: emailError.message });
+        }
+
         logger.info("Operation completed successfully", logCtx);
         return res.status(200).json({
             success: true,
@@ -585,7 +604,11 @@ export const forgotPassword = async (req, res) => {
                 attempts: 0
             });
             logger.info("Password reset OTP stored successfully", logCtx);
-            // Future email service: await sendOtpEmail(email, otp);
+            try {
+                await sendOtpEmail(email, otp, "password_reset");
+            } catch (emailError) {
+                logger.error("Failed to send OTP email", { ...logCtx, error: emailError.message });
+            }
         }
 
         // Generic response to prevent enumeration
