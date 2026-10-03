@@ -399,6 +399,61 @@ const ApiDoc = () => {
                         message: "Scanner approved successfully."
                     },
                     status: 200
+                },
+                {
+                    id: 'get-trashed-scanners',
+                    title: 'Get Trashed Scanners',
+                    method: 'GET',
+                    endpoint: '/api/organization/trashed-scanners',
+                    description: 'Fetch all trashed (soft deleted) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Trashed scanners fetched successfully.",
+                        data: [
+                            {
+                                id: "64a2b1c3d4e5f60012345680",
+                                fullName: "John Trashed",
+                                email: "john.trashed@techevents.com",
+                                mobile: "9876543210",
+                                role: "scanner",
+                                orgCode: "TEC-2023-1234",
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                isEmailVerified: true,
+                                isApproved: true
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'delete-scanner',
+                    title: 'Soft Delete Scanner',
+                    method: 'PATCH',
+                    endpoint: '/api/organization/delete-scanner/:id',
+                    description: 'Soft delete a scanner by setting isDelete to true. Requires Authorization Bearer token and the scanner ID in the URL parameter.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Scanner moved to trash successfully."
+                    },
+                    status: 200
+                },
+                {
+                    id: 'restore-scanner',
+                    title: 'Restore Scanner',
+                    method: 'PATCH',
+                    endpoint: '/api/organization/restore-scanner/:id',
+                    description: 'Restore a trashed scanner by setting isDelete to false. Requires Authorization Bearer token and the scanner ID in the URL parameter.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Scanner restored successfully."
+                    },
+                    status: 200
                 }
             ]
         },
