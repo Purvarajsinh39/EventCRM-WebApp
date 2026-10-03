@@ -1,13 +1,101 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { initialActiveScanners, initialPendingRequests, mockScanTimeline } from './mockData';
+import axios from 'axios';
+import { mockScanTimeline } from './mockData';
 
 export const ScannerDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   
-  const allScanners = [...initialActiveScanners, ...initialPendingRequests];
-  const scanner = allScanners.find(s => s.id === parseInt(id)) || allScanners[0];
+  const [scanner, setScanner] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchScannerDetails = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const config = { headers: { Authorization: `Bearer ${token}` } };
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+        
+        const res = await axios.get(`${baseUrl}/api/organization/scanner/${id}`, config);
+        
+        if (res.data.success) {
+          const s = res.data.data;
+          setScanner({
+            id: s._id,
+            name: s.fullName,
+            email: s.email,
+            phone: s.mobile || 'N/A',
+            event: s.event || 'Unassigned',
+            registeredAt: new Date(s.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+            status: s.isApproved ? (s.isDelete ? 'Trashed' : 'Active') : 'Pending',
+            totalScans: 0, 
+            scansToday: 0 
+          });
+        }
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to fetch scanner details');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchScannerDetails();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6 pb-20">
+        <div>
+          <div className="h-4 w-32 bg-gray-200 rounded animate-pulse mb-4"></div>
+          <div className="h-8 w-48 bg-gray-200 rounded animate-pulse"></div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-16 h-16 rounded-full bg-gray-200 animate-pulse"></div>
+                <div className="space-y-2">
+                  <div className="h-6 w-32 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              </div>
+              <div className="space-y-3 mt-4">
+                {[1, 2, 3, 4].map(i => (
+                  <div key={i} className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                    <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
+                    <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6">
+              <div className="h-5 w-32 bg-gray-200 rounded animate-pulse mb-4"></div>
+              <div className="h-24 w-full bg-gray-200 rounded-xl animate-pulse"></div>
+            </div>
+          </div>
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-6 h-full">
+              <div className="flex justify-between items-center mb-6">
+                <div className="h-6 w-48 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+              </div>
+              <div className="space-y-6">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex gap-4">
+                    <div className="mt-1 w-5 h-5 rounded-full bg-gray-200 animate-pulse shrink-0"></div>
+                    <div className="h-16 w-full bg-gray-200 rounded-xl animate-pulse"></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (error) return <div className="p-8 text-center text-red-500 mt-10">{error}</div>;
+  if (!scanner) return <div className="p-8 text-center text-[#1F2328]/60 mt-10">Scanner not found.</div>;
 
   return (
     <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6 pb-20">
@@ -46,12 +134,12 @@ export const ScannerDetailsPage = () => {
                 <span className="font-medium text-[#1F2328]">{scanner.event}</span>
               </div>
               <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
-                <span className="text-[#1F2328]/60">Device</span>
-                <span className="font-medium text-[#1F2328]">{scanner.device}</span>
-              </div>
-              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
                 <span className="text-[#1F2328]/60">Phone</span>
                 <span className="font-medium text-[#1F2328]">{scanner.phone}</span>
+              </div>
+              <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
+                <span className="text-[#1F2328]/60">Registered</span>
+                <span className="font-medium text-[#1F2328]">{scanner.registeredAt}</span>
               </div>
               <div className="flex justify-between border-b border-[#1F2328]/5 pb-2">
                 <span className="text-[#1F2328]/60">Status</span>

@@ -272,3 +272,42 @@ export const restoreScanner = async (req, res) => {
         return res.status(500).json({ success: false, message: "Failed to restore scanner." });
     }
 };
+
+export const getScannerDetails = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'GET_SCANNER_DETAILS', reqId };
+    logger.info(`Request received to fetch scanner details for: ${req.params.id}`, logCtx);
+
+    try {
+        const { id, role } = req.user;
+        const scannerId = req.params.id;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        const scanner = await User.findOne({
+            _id: scannerId,
+            role: "scanner",
+            organizerId: id
+        }).select("-password").lean();
+
+        if (!scanner) {
+            logger.warn(`Scanner not found: ${scannerId}`, logCtx);
+            return res.status(404).json({ success: false, message: "Scanner not found." });
+        }
+
+        logger.info(`Successfully fetched scanner details for: ${scannerId}`, logCtx);
+        
+        return res.status(200).json({
+            success: true,
+            message: "Scanner details fetched successfully.",
+            data: scanner
+        });
+
+    } catch (error) {
+        logger.error("Failed to fetch scanner details", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
