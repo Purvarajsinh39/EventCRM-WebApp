@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { User, Mail, Shield, Building, Clock, Lock, Eye, EyeOff, Phone, AlertTriangle, X } from 'lucide-react';
-import { Toast } from '../../organization/Toast';
+import toast from 'react-hot-toast';
 
 export const ScannerSettings = () => {
   const { profile } = useOutletContext();
@@ -18,16 +18,10 @@ export const ScannerSettings = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: '' });
   const [errors, setErrors] = useState({});
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const showToast = (message) => {
-    setToast({ show: true, message });
-    setTimeout(() => setToast({ show: false, message: '' }), 3000);
-  };
 
   // Password strength logic
   const getPasswordStrength = (pwd) => {
@@ -89,14 +83,14 @@ export const ScannerSettings = () => {
       );
       
       if (response.data.success) {
-        showToast('Password updated successfully!');
+        toast.success('Password updated successfully!');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
         setErrors({});
       }
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to update password');
+      toast.error(error.response?.data?.message || 'Failed to update password');
     } finally {
       setIsSubmitting(false);
     }
@@ -111,12 +105,12 @@ export const ScannerSettings = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       localStorage.removeItem('token');
-      showToast('Account deleted successfully');
+      toast.success('Account deleted successfully');
       setTimeout(() => {
         navigate('/login');
       }, 1500);
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to delete account');
+      toast.error(error.response?.data?.message || 'Failed to delete account');
       setIsDeleting(false);
       setShowDeleteModal(false);
     }
@@ -140,7 +134,7 @@ export const ScannerSettings = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
-      {toast.show && <Toast message={toast.message} onClose={() => setToast({ show: false, message: '' })} />}
+
 
       <h1 className="text-2xl font-bold text-[#1F2328] mb-6 tracking-tight">Settings & Profile</h1>
 

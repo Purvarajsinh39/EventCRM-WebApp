@@ -1,20 +1,22 @@
 import React from 'react';
-import { Calendar, Clock, MapPin, MoreHorizontal, ArrowRight, Edit } from '../Icons';
+import { useNavigate } from 'react-router-dom';
+import { Calendar, Clock, MapPin, ArrowRight, Edit, Globe } from 'lucide-react';
 
 export const EventCard = ({ event }) => {
-  
+  const navigate = useNavigate();
+
   // Calculate ticket progress percentage
   const ticketPercentage = event.totalTickets > 0 ? (event.soldTickets / event.totalTickets) * 100 : 0;
 
   return (
     <div className="bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col h-full">
-      <div className="p-6 flex-1 flex flex-col">
+      <div className="p-6 flex-1 flex flex-col cursor-pointer" onClick={() => navigate(`/events/${event.id}`)}>
         {/* Header: Title and Status */}
         <div className="flex justify-between items-start mb-2 gap-4">
           <h3 className="text-lg font-bold text-[#1F2328] line-clamp-1">{event.name}</h3>
           <StatusBadge status={event.status} />
         </div>
-        
+
         {/* Description */}
         <p className="text-sm text-[#1F2328]/60 line-clamp-2 mb-6 flex-1">
           {event.description}
@@ -45,7 +47,7 @@ export const EventCard = ({ event }) => {
             </span>
           </div>
           <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
-            <div 
+            <div
               className={`h-full rounded-full transition-all ${event.status === 'LIVE' ? 'bg-[#F7A23B]' : 'bg-gray-400'}`}
               style={{ width: `${ticketPercentage}%` }}
             />
@@ -67,17 +69,19 @@ export const EventCard = ({ event }) => {
 
       {/* Actions Footer */}
       <div className="px-6 py-4 bg-gray-50/50 border-t border-[#1F2328]/5 flex items-center justify-between">
-        <button className="text-sm font-semibold text-[#F7A23B] hover:text-[#e08f2a] flex items-center gap-1 transition-colors">
+        <button onClick={() => navigate(`/events/${event.id}`)} className="text-sm font-semibold text-[#F7A23B] hover:text-[#e08f2a] flex items-center gap-1 transition-colors">
           View Details
           <ArrowRight className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-2">
-          <button className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="Edit Event">
+          <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="Edit Event">
             <Edit className="w-4 h-4" />
           </button>
-          <button className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="More Options">
-            <MoreHorizontal className="w-5 h-5" />
-          </button>
+          {event.status.toUpperCase() === 'LIVE' && (
+            <button onClick={(e) => { e.stopPropagation(); window.open(`/book?event=${event.id}`, '_blank'); }} className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="View Public Page">
+              <Globe className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -86,7 +90,7 @@ export const EventCard = ({ event }) => {
 
 const StatusBadge = ({ status }) => {
   const getStyles = () => {
-    switch(status.toUpperCase()) {
+    switch (status.toUpperCase()) {
       case 'LIVE': return 'bg-green-100 text-green-700 border-green-200';
       case 'DRAFT': return 'bg-gray-100 text-gray-600 border-gray-200';
       case 'COMPLETED': return 'bg-blue-100 text-blue-700 border-blue-200';

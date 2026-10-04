@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { QrCode } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
 import AuthRoute from './Components/AuthRoute';
 
 const Navbar = lazy(() => import('./Components/landing/Navbar'));
@@ -11,6 +12,7 @@ const RegisterForm = lazy(() => import('./Components/auth/RegisterForm'));
 const ForgotPasswordForm = lazy(() => import('./Components/auth/ForgotPasswordForm'));
 const OtpVerification = lazy(() => import('./Components/auth/OtpVerification'));
 const ApiDoc = lazy(() => import('./Components/ApiDoc'));
+const PublicBookingPage = lazy(() => import('./Components/public/PublicBookingPage'));
 
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const Dashboard = lazy(() => import('./Components/organization/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -20,6 +22,9 @@ const ScannerWaitingPage = lazy(() => import('./Components/scanner/waiting/Scann
 const ScannerSettings = lazy(() => import('./Components/scanner/settings/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
+const EventDetailsPage = lazy(() => import('./Components/organization/events/EventDetailsPage').then(m => ({ default: m.EventDetailsPage })));
+const EditEventPage = lazy(() => import('./Components/organization/events/EditEventPage').then(m => ({ default: m.EditEventPage })));
+const CreateEventPage = lazy(() => import('./Components/organization/events/CreateEventPage').then(m => ({ default: m.CreateEventPage })));
 
 const ScannersPage = lazy(() => import('./Components/organization/scanners/ScannersPage').then(m => ({ default: m.ScannersPage })));
 const ScannerDetailsPage = lazy(() => import('./Components/organization/scanners/ScannerDetailsPage').then(m => ({ default: m.ScannerDetailsPage })));
@@ -59,6 +64,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
+      <Toaster position="top-center" toastOptions={{ duration: 4000, style: { background: '#1F2328', color: '#fff', fontSize: '14px', borderRadius: '10px' } }} />
       <Suspense fallback={
         <div className="min-h-screen bg-[#FEF0D1] flex flex-col items-center justify-center gap-6">
           <div className="relative">
@@ -106,6 +112,9 @@ function App() {
           <Route element={<AuthRoute allowedRoles={['organization', 'organizer']}><DashboardLayout /></AuthRoute>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/new" element={<CreateEventPage />} />
+            <Route path="/events/:id" element={<EventDetailsPage />} />
+            <Route path="/events/:id/edit" element={<EditEventPage />} />
             <Route path="/attendees" element={<AttendeesPage />} />
             <Route path="/subscription" element={<SubscriptionPage />} />
             <Route path="/settings" element={<SettingsPage />} />
@@ -114,6 +123,7 @@ function App() {
           </Route>
 
           <Route path="/api-docs" element={<ApiDoc />} />
+          <Route path="/book" element={<PublicBookingPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

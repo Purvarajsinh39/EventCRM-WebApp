@@ -1,69 +1,63 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { Search } from '../Icons';
 import { EventCard } from './EventCard';
-import { CreateEventModal } from './CreateEventModal';
-import { Toast } from '../Toast';
-
-const DEMO_EVENT = {
-  id: 1,
-  name: 'TechFest 2026',
-  description: 'Annual technology and innovation festival featuring talks, workshops and networking.',
-  date: 'August 20, 2026',
-  time: '10:00 AM – 6:00 PM',
-  location: 'LJ University, Ahmedabad',
-  status: 'LIVE',
-  soldTickets: 240,
-  totalTickets: 500,
-  attendees: 186,
-  scanners: 4,
-  createdAt: 'August 01, 2026'
-};
+import toast from 'react-hot-toast';
 
 export const EventsPage = () => {
-  const [events, setEvents] = useState([DEMO_EVENT]);
+  const navigate = useNavigate();
+  const [events, setEvents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: '' });
+  const [isLoading, setIsLoading] = useState(true);
 
-  const showToast = (message) => setToast({ show: true, message });
+  useEffect(() => {
+    const fetchEvents = async () => {
+      setIsLoading(true);
+      try {
+        const token = localStorage.getItem('token');
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+        const response = await axios.get(`${baseUrl}/api/events`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
 
-  const handleCreateEvent = (formData) => {
-    // Format date string from YYYY-MM-DD
-    const dateObj = new Date(formData.date);
-    const options = { month: 'long', day: 'numeric', year: 'numeric' };
-    const formattedDate = dateObj.toLocaleDateString('en-US', options);
+        if (response.data.success) {
+          const options = { month: 'long', day: 'numeric', year: 'numeric' };
+          const formatTime = (dateObj) => {
+            return dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          };
 
-    // Format time from 24h to 12h AM/PM
-    const formatTime = (time24) => {
-      const [hours, minutes] = time24.split(':');
-      const h = parseInt(hours);
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      const h12 = h % 12 || 12;
-      return `${h12}:${minutes} ${ampm}`;
+          const formattedEvents = response.data.data.map(event => {
+            const sTime = formatTime(new Date(event.startDate));
+            const eTime = formatTime(new Date(event.endDate));
+            return {
+              id: event.id,
+              name: event.title,
+              description: event.description,
+              date: new Date(event.startDate).toLocaleDateString('en-US', options),
+              time: `${sTime} – ${eTime}`,
+              location: event.venue.name,
+              status: event.status.toUpperCase(),
+              soldTickets: event.ticketTypes.reduce((acc, curr) => acc + curr.soldQuantity, 0),
+              totalTickets: event.ticketTypes.reduce((acc, curr) => acc + curr.quantity, 0),
+              attendees: 0,
+              scanners: 0,
+              createdAt: new Date(event.createdAt).toLocaleDateString('en-US', options)
+            };
+          });
+
+          setEvents(formattedEvents);
+        }
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Failed to load events.');
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    const formattedTime = `${formatTime(formData.startTime)} – ${formatTime(formData.endTime)}`;
-
-    const newEvent = {
-      id: Date.now(),
-      name: formData.name,
-      description: formData.description,
-      date: formattedDate,
-      time: formattedTime,
-      location: formData.location,
-      status: 'DRAFT',
-      soldTickets: 0,
-      totalTickets: 0, // Defaults
-      attendees: 0,
-      scanners: 0,
-      createdAt: new Date().toLocaleDateString('en-US', options)
-    };
-
-    setEvents(prev => [newEvent, ...prev]);
-    setIsModalOpen(false);
-    showToast('Event created successfully.');
-  };
+    fetchEvents();
+  }, []);
 
   const filteredEvents = events.filter(e => {
     if (statusFilter !== 'All' && e.status !== statusFilter.toUpperCase()) return false;
@@ -74,7 +68,7 @@ export const EventsPage = () => {
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
       
-      {toast.show && <Toast message={toast.message} onClose={() => setToast({ show: false, message: '' })} />}
+
 
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -83,8 +77,8 @@ export const EventsPage = () => {
           <p className="text-[#1F2328]/70 mt-1">Create and manage all your events from one place.</p>
         </div>
         <button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] px-6 py-2.5 rounded-lg font-semibold shadow-sm transition-colors flex items-center gap-2 whitespace-nowrap self-start sm:self-auto"
+          onClick={() => navigate('/events/new')}
+          className="px-6 py-2.5 flex items-center justify-center text-[15px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[10px] hover:bg-opacity-90 transition-all shadow-sm whitespace-nowrap self-start sm:self-auto gap-2"
         >
           <span>+ Create Event</span>
         </button>
@@ -119,7 +113,31 @@ export const EventsPage = () => {
       </div>
 
       {/* Events Grid */}
-      {filteredEvents.length > 0 ? (
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="bg-white rounded-xl border border-[#1F2328]/10 h-64 animate-pulse p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex justify-between items-start mb-4">
+                  <div className="h-6 w-3/4 bg-gray-200 rounded"></div>
+                  <div className="h-6 w-16 bg-gray-200 rounded-full"></div>
+                </div>
+                <div className="space-y-3">
+                  <div className="h-4 w-full bg-gray-200 rounded"></div>
+                  <div className="h-4 w-5/6 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+              <div className="pt-4 border-t border-[#1F2328]/10 mt-4 flex justify-between items-center">
+                <div className="space-y-2">
+                  <div className="h-4 w-20 bg-gray-200 rounded"></div>
+                  <div className="h-3 w-16 bg-gray-200 rounded"></div>
+                </div>
+                <div className="h-8 w-24 bg-gray-200 rounded-lg"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredEvents.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredEvents.map(event => (
             <EventCard key={event.id} event={event} />
@@ -140,12 +158,6 @@ export const EventsPage = () => {
           </button>
         </div>
       )}
-
-      <CreateEventModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)}
-        onCreate={handleCreateEvent}
-      />
     </div>
   );
 };

@@ -4,8 +4,7 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Eye, EyeOff, Lock } from '../Icons';
 import { User, Mail, Shield, Building, Phone, AlertTriangle, X } from 'lucide-react';
-import { Toast } from '../Toast';
-
+import toast from 'react-hot-toast';
 export const SettingsPage = () => {
   const { profile } = useOutletContext();
   const navigate = useNavigate();
@@ -19,17 +18,10 @@ export const SettingsPage = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: '' });
   const [errors, setErrors] = useState({});
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const showToast = (message) => {
-    setToast({ show: true, message });
-    setTimeout(() => setToast({ show: false, message: '' }), 3000);
-  };
-
   // Password strength logic
   const getPasswordStrength = (pwd) => {
     if (!pwd) return { label: '', value: 0, color: 'bg-gray-200' };
@@ -90,14 +82,14 @@ export const SettingsPage = () => {
       );
       
       if (response.data.success) {
-        showToast('Password updated successfully!');
+        toast.success('Password updated successfully!');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
         setErrors({});
       }
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to update password');
+      toast.error(error.response?.data?.message || 'Failed to update password');
     } finally {
       setIsSubmitting(false);
     }
@@ -112,12 +104,12 @@ export const SettingsPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       localStorage.removeItem('token');
-      showToast('Account deleted successfully');
+      toast.success('Account deleted successfully');
       setTimeout(() => {
         navigate('/login');
       }, 1500);
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to delete account');
+      toast.error(error.response?.data?.message || 'Failed to delete account');
       setIsDeleting(false);
       setShowDeleteModal(false);
     }
@@ -144,8 +136,6 @@ export const SettingsPage = () => {
 
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
-      
-      {toast.show && <Toast message={toast.message} onClose={() => setToast({ show: false, message: '' })} />}
 
       {/* Header */}
       <div>

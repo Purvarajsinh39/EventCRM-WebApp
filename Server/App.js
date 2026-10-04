@@ -5,6 +5,7 @@ import connectDB from "./config/Db.js";
 import authRoutes from "./route/authRoutes.js";
 import profileRoutes from "./route/profileRoutes.js";
 import organizationRoutes from "./route/organizationRoutes.js";
+import eventRoutes from "./route/eventRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
@@ -33,6 +34,7 @@ App.get("/api/health-check", (req, res) => {
 App.use("/api/auth", authRoutes);
 App.use("/api/profile", profileRoutes);
 App.use("/api/organization", organizationRoutes);
+App.use("/api/events", eventRoutes);
 
 connectDB()
     .then(() => {

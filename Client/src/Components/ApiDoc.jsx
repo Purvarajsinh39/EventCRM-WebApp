@@ -8,7 +8,7 @@ const environments = [
 
 const ApiDoc = () => {
     const [activeEndpoint, setActiveEndpoint] = useState('register-organization');
-    const [openGroups, setOpenGroups] = useState({ Authentication: true, Profile: true, Organization: true, System: true });
+    const [openGroups, setOpenGroups] = useState({});
     const [copiedStates, setCopiedStates] = useState({});
     const [filterQuery, setFilterQuery] = useState('');
     const [activeEnv, setActiveEnv] = useState(environments[0]);
@@ -481,6 +481,258 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                { isSubHeader: true, id: 'sub-org-events', title: 'Events' },
+                {
+                    id: 'create-event',
+                    title: 'Create Event',
+                    method: 'POST',
+                    endpoint: '/api/events',
+                    description: 'Create a new event. Requires Authorization Bearer token from an organizer account.',
+                    requiresAuth: true,
+                    request: {
+                        title: "Tech Fest 2026",
+                        description: "Annual technology event organized by Eventify.",
+                        venue: {
+                            name: "LJ University",
+                            address: "Ahmedabad, Gujarat"
+                        },
+                        startDate: "2026-11-15T10:00:00.000Z",
+                        endDate: "2026-11-15T18:00:00.000Z",
+                        category: "Conference",
+                        contactEmail: "support@eventify.com",
+                        contactPhone: "+1 234 567 890",
+                        status: "live",
+                        bookingOpen: true,
+                        template: "modern",
+                        ticketTypes: [
+                            {
+                                name: "General Admission",
+                                description: "Standard event entry",
+                                price: 199,
+                                quantity: 500
+                            },
+                            {
+                                name: "VIP",
+                                description: "VIP entry with additional benefits",
+                                price: 499,
+                                quantity: 100
+                            }
+                        ]
+                    },
+                    response: {
+                        success: true,
+                        message: "Event created successfully.",
+                        data: {
+                            id: "64a2b1c3d4e5f60012345678",
+                            eventCode: "EVT-2026-1056",
+                            title: "Tech Fest 2026",
+                            description: "Annual technology event organized by Eventify.",
+                            venue: {
+                                name: "LJ University",
+                                address: "Ahmedabad, Gujarat"
+                            },
+                            category: "Conference",
+                            contactInfo: {
+                                email: "support@eventify.com",
+                                phone: "+1 234 567 890"
+                            },
+                            startDate: "2026-11-15T10:00:00.000Z",
+                            endDate: "2026-11-15T18:00:00.000Z",
+                            template: "modern",
+                            bookingOpen: true,
+                            status: "live",
+                            eventUrl: "http://localhost:3000/book?event=64a2b1c3d4e5f60012345678",
+                            eventQrUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-qr/qr_EVT-2026-1056.png",
+                            ticketTypes: [
+                                {
+                                    id: "64a2b1c3d4e5f60012345679",
+                                    name: "General Admission",
+                                    description: "Standard event entry",
+                                    price: 199,
+                                    quantity: 500,
+                                    soldQuantity: 0,
+                                    availableQuantity: 500,
+                                    status: "active"
+                                }
+                            ],
+                            createdAt: "2026-10-04T10:00:00.000Z"
+                        }
+                    },
+                },
+                {
+                    id: 'get-all-events',
+                    title: 'Get All Events',
+                    method: 'GET',
+                    endpoint: '/api/events',
+                    description: 'Fetch all events created by the authenticated organizer. Requires Authorization Bearer token from an organizer account.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Events fetched successfully",
+                        data: [
+                            {
+                                id: "64a2b1c3d4e5f60012345678",
+                                eventCode: "EVT-2026-1056",
+                                title: "Tech Fest 2026",
+                                description: "Annual technology event organized by Eventify.",
+                                venue: {
+                                    name: "LJ University",
+                                    address: "Ahmedabad, Gujarat"
+                                },
+                                startDate: "2026-11-15T10:00:00.000Z",
+                                endDate: "2026-11-15T18:00:00.000Z",
+                                template: "modern",
+                                bookingOpen: false,
+                                status: "draft",
+                                eventUrl: "http://localhost:3000/book?event=64a2b1c3d4e5f60012345678",
+                                eventQrUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-qr/qr_EVT-2026-1056.png",
+                                ticketTypes: [
+                                    {
+                                        id: "64a2b1c3d4e5f60012345679",
+                                        name: "General Admission",
+                                        description: "Standard event entry",
+                                        price: 199,
+                                        quantity: 500,
+                                        soldQuantity: 0,
+                                        availableQuantity: 500,
+                                        status: "active"
+                                    }
+                                ],
+                                createdAt: "2026-10-04T10:00:00.000Z"
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-event-details',
+                    title: 'Get Event Details',
+                    method: 'GET',
+                    endpoint: '/api/events/:id',
+                    description: 'Fetch detailed information about a specific event. Requires Authorization Bearer token from an organizer account.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: {
+                            _id: "64a2b1c3d4e5f60012345678",
+                            eventCode: "EVT-2026-1056",
+                            title: "Tech Fest 2026",
+                            description: "Annual technology event organized by Eventify.",
+                            venue: {
+                                name: "LJ University",
+                                address: "Ahmedabad, Gujarat"
+                            },
+                            category: "Conference",
+                            contactInfo: {
+                                email: "support@eventify.com",
+                                phone: "+1 234 567 890"
+                            },
+                            startDate: "2026-11-15T10:00:00.000Z",
+                            endDate: "2026-11-15T18:00:00.000Z",
+                            bookingOpen: true,
+                            status: "live",
+                            ticketTypes: [
+                                {
+                                    _id: "64a2b1c3d4e5f60012345679",
+                                    name: "General Admission",
+                                    price: 199,
+                                    quantity: 500,
+                                    soldQuantity: 50,
+                                    availableQuantity: 450
+                                }
+                            ]
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'update-event',
+                    title: 'Update Event',
+                    method: 'PUT',
+                    endpoint: '/api/events/:id',
+                    description: 'Update an existing event. Can update fields and ticket types. Cannot reduce ticket quantity below sold tickets, or change price of tickets already sold.',
+                    requiresAuth: true,
+                    request: {
+                        title: "Updated Tech Fest 2026",
+                        description: "Updated description.",
+                        venue: {
+                            name: "New Venue",
+                            address: "New Address"
+                        },
+                        category: "Conference",
+                        contactEmail: "support@new.com",
+                        contactPhone: "1234567890",
+                        startDate: "2026-11-15T10:00:00.000Z",
+                        endDate: "2026-11-15T18:00:00.000Z",
+                        status: "live",
+                        bookingOpen: true,
+                        ticketTypes: [
+                            {
+                                id: "64a2b1c3d4e5f60012345679",
+                                name: "General Admission",
+                                description: "Standard event entry",
+                                price: 199,
+                                quantity: 600
+                            },
+                            {
+                                name: "New Ticket Type",
+                                description: "Added during update",
+                                price: 100,
+                                quantity: 50
+                            }
+                        ]
+                    },
+                    response: {
+                        success: true,
+                        message: "Event updated successfully"
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-public-event',
+                    title: 'Get Public Event',
+                    method: 'GET',
+                    endpoint: '/api/events/public/:eventId',
+                    description: 'Fetch public details of a specific event using its MongoDB ID, including its active ticket types. This endpoint does not require authentication.',
+                    requiresAuth: false,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Event fetched successfully.",
+                        data: {
+                            id: "6ac1d462b7cd601a72c07e24",
+                            eventCode: "EVT-2026-8545",
+                            title: "Tech Fest 2026",
+                            description: "Annual technology event organized by Eventify.",
+                            venue: {
+                                name: "LJ University",
+                                address: "Ahmedabad, Gujarat"
+                            },
+                            category: "Conference",
+                            contactInfo: {
+                                email: "support@eventify.com",
+                                phone: "+1 234 567 890"
+                            },
+                            startDate: "2026-11-15T10:00:00.000Z",
+                            endDate: "2026-11-15T18:00:00.000Z",
+                            template: "modern",
+                            bookingOpen: true,
+                            status: "live",
+                            ticketTypes: [
+                                {
+                                    id: "64a2b1c3d4e5f60012345679",
+                                    name: "General Admission",
+                                    description: "Standard event entry",
+                                    price: 199,
+                                    availableQuantity: 500
+                                }
+                            ]
+                        }
+                    },
+                    status: 200
                 }
             ]
         },
@@ -509,11 +761,31 @@ const ApiDoc = () => {
         setOpenGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
     };
 
-    const handleCopy = (id, text) => {
+    const handleCopy = async (id, text) => {
         const content = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
-        navigator.clipboard.writeText(content);
-        setCopiedStates({ ...copiedStates, [id]: true });
-        setTimeout(() => setCopiedStates(prev => ({ ...prev, [id]: false })), 2000);
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(content);
+            } else {
+                const textArea = document.createElement("textarea");
+                textArea.value = content;
+                textArea.style.position = "absolute";
+                textArea.style.left = "-999999px";
+                document.body.prepend(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                } catch (error) {
+                    console.error("Fallback copy failed", error);
+                } finally {
+                    textArea.remove();
+                }
+            }
+            setCopiedStates({ ...copiedStates, [id]: true });
+            setTimeout(() => setCopiedStates(prev => ({ ...prev, [id]: false })), 2000);
+        } catch (err) {
+            console.error('Failed to copy text: ', err);
+        }
     };
 
     let currentApi = null;

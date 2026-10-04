@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ScanLine } from '../Icons';
 import { Trash2, CalendarPlus, RotateCcw } from 'lucide-react';
 import { AssignEventModal, ConfirmActionModal } from './Modals';
-import { Toast } from '../Toast';
+import toast from 'react-hot-toast';
 import { StatCard } from '../StatCard';
 
 export const ScannersPage = () => {
@@ -20,15 +20,8 @@ export const ScannersPage = () => {
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // UI State
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
   const [assignEventModal, setAssignEventModal] = useState({ isOpen: false, scannerId: null, scannerName: '' });
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, type: '', id: null, title: '', message: '', confirmText: '', confirmStyle: 'danger' });
-
-  // Helpers
-  const showToast = (message, type = 'success') => {
-    setToast({ show: true, message, type });
-  };
 
   const fetchTrashedScanners = async () => {
     try {
@@ -99,7 +92,7 @@ export const ScannersPage = () => {
       }
     } catch (error) {
       console.error("Failed to fetch scanners:", error);
-      showToast("Failed to fetch scanners", "error");
+      toast.error("Failed to fetch scanners");
     } finally {
       setIsLoading(false);
     }
@@ -126,12 +119,12 @@ export const ScannersPage = () => {
       });
 
       if (res.data.success) {
-        showToast('Scanner approved successfully.');
+        toast.success('Scanner approved successfully.');
         fetchScanners(); // Refresh the lists
       }
     } catch (error) {
       console.error("Failed to approve scanner:", error);
-      showToast(error.response?.data?.message || 'Failed to approve scanner', 'error');
+      toast.error(error.response?.data?.message || 'Failed to approve scanner');
     }
   };
 
@@ -154,12 +147,12 @@ export const ScannersPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
-        showToast('Scanner moved to trash.', 'success');
+        toast.success('Scanner moved to trash.');
         fetchScanners();
         if (showTrashed) fetchTrashedScanners();
       }
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to delete scanner', 'error');
+      toast.error(error.response?.data?.message || 'Failed to delete scanner');
     }
     setConfirmModal({ ...confirmModal, isOpen: false });
   };
@@ -171,19 +164,19 @@ export const ScannersPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
-        showToast('Scanner restored.', 'success');
+        toast.success('Scanner restored.');
         fetchScanners();
         if (showTrashed) fetchTrashedScanners();
       }
     } catch (error) {
-      showToast(error.response?.data?.message || 'Failed to restore scanner', 'error');
+      toast.error(error.response?.data?.message || 'Failed to restore scanner');
     }
   };
 
   const handleAssignEvent = (eventId) => {
     setActiveScanners(prev => prev.map(s => s.id === assignEventModal.scannerId ? { ...s, event: eventId } : s));
     setAssignEventModal({ isOpen: false, scannerId: null, scannerName: '' });
-    showToast('Event assigned successfully.');
+    toast.success('Event assigned successfully.');
   };
 
   // Filters
@@ -240,9 +233,7 @@ export const ScannersPage = () => {
 
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-20 font-outfit">
-
-      {/* Toast */}
-      {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
+      {/* Modals */}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

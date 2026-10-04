@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { MoreVertical } from '../Icons';
+import { useNavigate } from 'react-router-dom';
+import { Edit, Eye, Users } from 'lucide-react';
 
 export const EventsTable = ({ events }) => {
+  const navigate = useNavigate();
   return (
     <div className="w-full">
       {/* Desktop Table */}
@@ -32,8 +33,16 @@ export const EventsTable = ({ events }) => {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <div className="flex justify-center">
-                    <ActionMenu />
+                  <div className="flex justify-center items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Details">
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Edit Event">
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); /* Dummy for now */ }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
+                      <Users className="w-4 h-4" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -57,8 +66,16 @@ export const EventsTable = ({ events }) => {
                 <h4 className="font-semibold text-[#1F2328] text-base">{event.name}</h4>
                 <p className="text-sm text-[#1F2328]/60">{event.date} • {event.venue}</p>
               </div>
-              <div className="-mt-1 -mr-1">
-                <ActionMenu />
+              <div className="flex justify-center items-center gap-2 -mt-1 -mr-1">
+                <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Details">
+                  <Eye className="w-4 h-4" />
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Edit Event">
+                  <Edit className="w-4 h-4" />
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
+                  <Users className="w-4 h-4" />
+                </button>
               </div>
             </div>
             
@@ -105,39 +122,3 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-const ActionMenu = () => {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  return (
-    <div className="relative" ref={menuRef}>
-      <button 
-        onClick={() => setOpen(!open)}
-        className="p-1.5 rounded hover:bg-[#1F2328]/5 text-[#1F2328]/60 hover:text-[#1F2328] transition-colors"
-      >
-        <MoreVertical className="w-5 h-5" />
-      </button>
-      
-      {open && (
-        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-[#1F2328]/10 z-10 overflow-hidden text-sm">
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]">View Event</button>
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]">Edit Event</button>
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]">Manage Tickets</button>
-          <button className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[#1F2328]">View Attendees</button>
-          <div className="border-t border-[#1F2328]/5 my-1"></div>
-          <button className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600">Delete Event</button>
-        </div>
-      )}
-    </div>
-  );
-};
