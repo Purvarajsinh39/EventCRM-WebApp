@@ -11,8 +11,10 @@ export const ScannerLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const fetchProfile = async () => {
+    setIsLoading(true);
     try {
       const token = localStorage.getItem('token');
       const res = await axios.get(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/profile/scanner`, {
@@ -23,6 +25,8 @@ export const ScannerLayout = () => {
       }
     } catch (err) {
       console.error('Failed to fetch scanner profile', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -48,6 +52,7 @@ export const ScannerLayout = () => {
           closeSidebar={closeSidebar} 
           onLogoutClick={() => setIsLogoutModalOpen(true)}
           profile={profile}
+          isLoading={isLoading}
         />
       </div>
 
@@ -59,6 +64,7 @@ export const ScannerLayout = () => {
           onMenuClick={toggleSidebar} 
           onLogoutClick={() => setIsLogoutModalOpen(true)}
           profile={profile}
+          isLoading={isLoading}
         />
 
         <main className="flex-1 bg-[#FEF0D1]/20 pb-24 lg:pb-0 lg:overflow-y-auto">
