@@ -78,3 +78,76 @@ export const sendOtpEmail = async (email, otp, purpose) => {
         throw error;
     }
 };
+
+export const sendTicketEmail = async (email, buyerName, eventTitle, bookingCode, quantity, ticketTypeName, totalAmount, pdfBuffer) => {
+    try {
+        const subject = `Your EventCRM Ticket - ${eventTitle}`;
+        const messageText = `Hello ${buyerName},nnYour booking for ${eventTitle} has been confirmed.nnBooking Code: ${bookingCode}nTickets: ${quantity} x ${ticketTypeName}nTotal: Rs. ${totalAmount}nnYour ticket PDF is attached to this email.nPlease keep the ticket PDF and show the QR code at the event entrance.nnRegards,nEventCRM`;
+
+        const htmlTemplate = `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0D1117; padding: 40px 20px; color: #E6EDF3; line-height: 1.6;">
+            <div style="max-width: 600px; margin: 0 auto; background-color: #161B22; border: 1px solid #30363D; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2);">
+                <div style="background-color: #1F2328; padding: 24px 32px; border-bottom: 1px solid #30363D; text-align: center;">
+                    <h1 style="color: #F7A23B; margin: 0; font-size: 28px; letter-spacing: -0.5px;">EventCRM</h1>
+                </div>
+                <div style="padding: 32px;">
+                    <h2 style="color: #FFFFFF; font-size: 22px; margin-top: 0; font-weight: 600;">Booking Confirmed!</h2>
+                    <p style="color: #A1AAB3; font-size: 16px; margin-bottom: 20px;">Hello ${buyerName},</p>
+                    <p style="color: #A1AAB3; font-size: 16px; margin-bottom: 20px;">Your booking for <strong>${eventTitle}</strong> has been confirmed.</p>
+                    
+                    <div style="background-color: #1F2328; padding: 20px; border-radius: 8px; margin-bottom: 24px; border: 1px solid #30363D;">
+                        <p style="color: #A1AAB3; margin: 0 0 10px 0;"><strong>Booking Code:</strong> <span style="color: #F7A23B;">${bookingCode}</span></p>
+                        <p style="color: #A1AAB3; margin: 0 0 10px 0;"><strong>Tickets:</strong> ${quantity} × ${ticketTypeName}</p>
+                        <p style="color: #A1AAB3; margin: 0;"><strong>Total Amount:</strong> ₹${totalAmount}</p>
+                    </div>
+                    
+                    <p style="color: #A1AAB3; font-size: 16px; margin-bottom: 32px;">Your ticket PDF is attached to this email. Please keep it and present the QR code at the event entrance.</p>
+                    <p style="color: #A1AAB3; font-size: 16px; margin-bottom: 0;">Regards,<br>EventCRM</p>
+                </div>
+                <div style="background-color: #0D1117; padding: 20px 32px; text-align: center; border-top: 1px solid #30363D;">
+                    <p style="color: #8B949E; font-size: 13px; margin: 0;">
+                        &copy; ${new Date().getFullYear()} EventCRM. All rights reserved.
+                    </p>
+                </div>
+            </div>
+        </div>
+        `;
+
+        logger.info("Ticket email sending started", { module: 'EMAIL_SERVICE', bookingCode });
+        
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+                'accept': 'application/json',
+                'api-key': process.env.BREVO_API_KEY,
+                'content-type': 'application/json'
+            },
+            body: JSON.stringify({
+                sender: {
+                    name: "EventCRM",
+                    email: process.env.EMAIL_USER
+                },
+                to: [{ email: email, name: buyerName }],
+                subject: subject,
+                htmlContent: htmlTemplate,
+                textContent: messageText,
+                attachment: [
+                    {
+                        content: pdfBuffer.toString('base64'),
+                        name: `eventcrm-tickets-${bookingCode}.pdf`
+                    }
+                ]
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.text();
+            throw new Error(`Brevo API Error: ${response.status} ${errorData}`);
+        }
+
+        logger.info("Ticket email sending successfully completed", { module: 'EMAIL_SERVICE', bookingCode });
+    } catch (error) {
+        logger.error("Ticket email sending failed", { module: 'EMAIL_SERVICE', bookingCode, error: error.message });
+        throw error;
+    }
+};

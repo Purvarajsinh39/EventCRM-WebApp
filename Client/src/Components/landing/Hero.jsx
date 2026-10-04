@@ -1,7 +1,11 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import HeroImg from '../../assets/Hero.webp';
 
 const Hero = () => {
+  const navigate = useNavigate();
+  const isLoggedIn = !!localStorage.getItem('token');
+
   return (
     <section className="flex flex-col-reverse lg:flex-row items-center justify-between px-8 lg:px-12 py-8 lg:py-2 min-h-[85vh] bg-[#FEF0D1] overflow-hidden">
 
@@ -17,10 +21,21 @@ const Hero = () => {
         </p>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-4 sm:space-y-0 sm:space-x-4 mb-12 lg:mb-16 w-full sm:w-auto">
-          <button className="w-full sm:w-auto px-8 h-[52px] flex items-center justify-center text-[16px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[12px] hover:bg-opacity-90 transition-all shadow-md">
+          <button 
+            onClick={() => navigate(isLoggedIn ? '/dashboard' : '/login')}
+            className="w-full sm:w-auto px-8 h-[52px] flex items-center justify-center text-[16px] font-medium text-[#FFFFFF] bg-[#1F2328] rounded-[12px] hover:bg-opacity-90 transition-all shadow-md">
             Get Started
           </button>
-          <button className="w-full sm:w-auto px-8 h-[52px] flex items-center justify-center text-[16px] font-medium text-[#1F2328] bg-transparent border-2 border-[#1F2328] rounded-[12px] hover:bg-[#1F2328]/5 transition-all">
+          <button 
+            onClick={() => {
+              const el = document.getElementById('features');
+              if (el) {
+                const offset = 80;
+                const top = el.getBoundingClientRect().top + window.scrollY - offset;
+                window.scrollTo({ top, behavior: 'smooth' });
+              }
+            }}
+            className="w-full sm:w-auto px-8 h-[52px] flex items-center justify-center text-[16px] font-medium text-[#1F2328] bg-transparent border-2 border-[#1F2328] rounded-[12px] hover:bg-[#1F2328]/5 transition-all">
             Explore Platform
           </button>
         </div>

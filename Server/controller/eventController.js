@@ -253,9 +253,9 @@ export const getPublicEvent = async (req, res) => {
   try {
     const event = await Event.findById(eventId);
 
-    if (!event || event.status !== 'live') {
-      logger.warn('Event not found or not published', { module: 'EVENT', operation: 'PUBLIC_GET', reqId, eventId });
-      return res.status(404).json({ success: false, message: 'Event not found or not published.' });
+    if (!event) {
+      logger.warn('Event not found', { module: 'EVENT', operation: 'PUBLIC_GET', reqId, eventId });
+      return res.status(404).json({ success: false, message: 'Event not found.' });
     }
 
     logger.info('Event fetched successfully', { module: 'EVENT', operation: 'PUBLIC_GET', reqId, eventId });
