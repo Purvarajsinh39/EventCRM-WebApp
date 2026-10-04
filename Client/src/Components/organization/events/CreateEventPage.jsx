@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
 export const CreateEventPage = () => {
   const navigate = useNavigate();
+  const { profile, refreshProfile } = useOutletContext();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -186,15 +187,49 @@ export const CreateEventPage = () => {
 
       if (response.data.success) {
         toast.success('Event created successfully!');
+        if (refreshProfile) refreshProfile();
         navigate('/events');
       }
     } catch (err) {
+      if (err.response?.data?.code === 'EVENT_LIMIT_REACHED') {
+        toast.error(err.response?.data?.message || 'Event limit reached.');
+        if (refreshProfile) refreshProfile();
+        // Just return to let the UI react to the updated profile (which will show the Limit Reached screen on re-render)
+        return;
+      }
       toast.error(err.response?.data?.message || 'Failed to create event.');
       setError(err.response?.data?.message || 'Failed to create event. Please check your inputs.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (profile?.subscription?.remainingEventCount === 0) {
+    return (
+      <div className="p-4 lg:p-8 max-w-4xl mx-auto animate-fade-in pb-20">
+        <button onClick={() => navigate('/events')} className="flex items-center text-[#1F2328]/60 hover:text-[#1F2328] transition-colors mb-6 font-semibold">
+          <ChevronLeft className="w-5 h-5 mr-1" /> Back to Events
+        </button>
+        <div className="bg-white rounded-2xl shadow-sm border border-[#1F2328]/10 p-10 flex flex-col items-center justify-center text-center">
+          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-500 mb-6">
+            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-[#1F2328] mb-3">Event Limit Reached</h2>
+          <p className="text-[#1F2328]/70 max-w-md mb-8">
+            You have used all {profile.subscription.totalEventLimit} available event slots. Please purchase additional event capacity to continue creating new events.
+          </p>
+          <button
+            onClick={() => navigate('/subscription')}
+            className="bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] px-8 py-3 rounded-lg font-bold shadow-sm transition-colors text-lg"
+          >
+            Buy More Events
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 lg:p-8 max-w-4xl mx-auto animate-fade-in pb-20">

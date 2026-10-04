@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import User from "../model/User.js";
+import Subscription from "../model/Subscription.js";
+import Event from "../model/Event.js";
 import { logger } from "../utils/logger.js";
 
 const generateReqId = () => crypto.randomBytes(4).toString("hex");
@@ -26,6 +28,26 @@ export const getOrganizationProfile = async (req, res) => {
             return res.status(404).json({ success: false, message: "Organization profile not found." });
         }
 
+        let subscription = await Subscription.findOne({ organizerId: user._id });
+        if (!subscription) {
+            logger.info("Initializing subscription for organizer", logCtx);
+            const usedEventCount = await Event.countDocuments({ organizerId: user._id });
+            const totalEventLimit = Math.max(1, usedEventCount); // Legacy safeguard
+            
+            subscription = new Subscription({
+                organizerId: user._id,
+                freeEventLimit: 1,
+                paidEventLimit: totalEventLimit - 1,
+                totalEventLimit: totalEventLimit,
+                usedEventCount: usedEventCount,
+                remainingEventCount: totalEventLimit - usedEventCount,
+                status: totalEventLimit - usedEventCount > 0 ? 'active' : 'exhausted'
+            });
+            await subscription.save();
+        }
+
+        const pricePerEvent = Number(process.env.SUBSCRIPTION_PRICE_PER_EVENT);
+
         logger.info("Organization profile fetched successfully", logCtx);
         return res.status(200).json({
             success: true,
@@ -39,7 +61,16 @@ export const getOrganizationProfile = async (req, res) => {
                 role: user.role,
                 orgCode: user.orgCode,
                 isEmailVerified: user.isEmailVerified,
-                createdAt: user.createdAt
+                createdAt: user.createdAt,
+                subscription: {
+                    freeEventLimit: subscription.freeEventLimit,
+                    paidEventLimit: subscription.paidEventLimit,
+                    totalEventLimit: subscription.totalEventLimit,
+                    usedEventCount: subscription.usedEventCount,
+                    remainingEventCount: subscription.remainingEventCount,
+                    status: subscription.status,
+                    pricePerEvent
+                }
             }
         });
 
@@ -70,6 +101,22 @@ export const getScannerProfile = async (req, res) => {
             return res.status(404).json({ success: false, message: "Scanner profile not found." });
         }
 
+        let subscriptionData = null;
+        if (user.organizerId) {
+            const subscription = await Subscription.findOne({ organizerId: user.organizerId._id });
+            if (subscription) {
+                subscriptionData = {
+                    freeEventLimit: subscription.freeEventLimit,
+                    paidEventLimit: subscription.paidEventLimit,
+                    totalEventLimit: subscription.totalEventLimit,
+                    usedEventCount: subscription.usedEventCount,
+                    remainingEventCount: subscription.remainingEventCount,
+                    status: subscription.status,
+                    pricePerEvent: Number(process.env.SUBSCRIPTION_PRICE_PER_EVENT)
+                };
+            }
+        }
+
         logger.info("Scanner profile fetched successfully", logCtx);
         return res.status(200).json({
             success: true,
@@ -86,7 +133,8 @@ export const getScannerProfile = async (req, res) => {
                 orgName: user.organizerId ? user.organizerId.orgName : null,
                 isEmailVerified: user.isEmailVerified,
                 isApproved: user.isApproved,
-                createdAt: user.createdAt
+                createdAt: user.createdAt,
+                subscription: subscriptionData
             }
         });
 

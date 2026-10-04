@@ -6,6 +6,7 @@ import authRoutes from "./route/authRoutes.js";
 import profileRoutes from "./route/profileRoutes.js";
 import organizationRoutes from "./route/organizationRoutes.js";
 import eventRoutes from "./route/eventRoutes.js";
+import subscriptionRoutes from "./route/subscriptionRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
@@ -16,6 +17,14 @@ App.use(express.urlencoded({ limit: '10mb', extended: true }));
 App.set("json spaces", 2);
 
 const PORT = process.env.PORT || 5000;
+
+// Validate Subscription configuration
+const subscriptionPrice = Number(process.env.SUBSCRIPTION_PRICE_PER_EVENT);
+if (isNaN(subscriptionPrice) || subscriptionPrice < 0) {
+    logger.error("Configuration Error: SUBSCRIPTION_PRICE_PER_EVENT is missing or invalid.", { module: 'SYSTEM' });
+    console.error("Configuration Error: SUBSCRIPTION_PRICE_PER_EVENT is missing or invalid.");
+    process.exit(1);
+}
 
 App.get("/", (req, res) => {
     res.send("API Is Running!!!,Server Is Alive!!!");
@@ -35,6 +44,7 @@ App.use("/api/auth", authRoutes);
 App.use("/api/profile", profileRoutes);
 App.use("/api/organization", organizationRoutes);
 App.use("/api/events", eventRoutes);
+App.use("/api/subscription", subscriptionRoutes);
 
 connectDB()
     .then(() => {

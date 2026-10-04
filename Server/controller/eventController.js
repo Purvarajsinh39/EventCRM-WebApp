@@ -1,4 +1,5 @@
 import Event from '../model/Event.js';
+import Subscription from '../model/Subscription.js';
 import QRCode from 'qrcode';
 import { uploadQRImage, deleteQRImage, uploadBannerImage } from '../services/cloudinaryService.js';
 import { logger } from '../utils/logger.js';
@@ -32,6 +33,41 @@ export const createEvent = async (req, res) => {
     logger.warn('Unauthorized role attempted to create event', { module: 'EVENT', operation: 'CREATE_AUTH', reqId, organizerId, role });
     return res.status(403).json({ success: false, message: 'Only organizer accounts can create events.' });
   }
+
+  // --- SUBSCRIPTION ENTITLEMENT CHECK ---
+  let subscription = await Subscription.findOne({ organizerId });
+  if (!subscription) {
+      const usedEventCount = await Event.countDocuments({ organizerId });
+      const totalEventLimit = Math.max(1, usedEventCount);
+      subscription = new Subscription({
+          organizerId,
+          freeEventLimit: 1,
+          paidEventLimit: totalEventLimit - 1,
+          totalEventLimit: totalEventLimit,
+          usedEventCount: usedEventCount,
+          remainingEventCount: totalEventLimit - usedEventCount,
+          status: totalEventLimit - usedEventCount > 0 ? 'active' : 'exhausted'
+      });
+      await subscription.save();
+  }
+
+  if (subscription.remainingEventCount <= 0) {
+      logger.warn('Event creation rejected: Subscription limit reached', { module: 'EVENT', operation: 'CREATE_LIMIT_CHECK', reqId, organizerId });
+      return res.status(403).json({
+          success: false,
+          message: "Your event limit has been reached. Please purchase additional event capacity to create a new event.",
+          code: "EVENT_LIMIT_REACHED",
+          data: {
+              freeEventLimit: subscription.freeEventLimit,
+              paidEventLimit: subscription.paidEventLimit,
+              totalEventLimit: subscription.totalEventLimit,
+              usedEventCount: subscription.usedEventCount,
+              remainingEventCount: subscription.remainingEventCount,
+              status: subscription.status
+          }
+      });
+  }
+  // ---------------------------------------
 
   const { title, description, venue, startDate, endDate, template, ticketTypes, category, contactEmail, contactPhone, status, bookingOpen, bannerImage } = req.body;
 
@@ -140,6 +176,13 @@ export const createEvent = async (req, res) => {
     }
 
     await createdEvent.save();
+
+    // Consume 1 event slot
+    subscription.usedEventCount += 1;
+    subscription.remainingEventCount = subscription.totalEventLimit - subscription.usedEventCount;
+    subscription.status = subscription.remainingEventCount > 0 ? 'active' : 'exhausted';
+    await subscription.save();
+    logger.info('Event entitlement consumed', { module: 'EVENT', operation: 'CREATE_LIMIT_CHECK', reqId, organizerId, used: subscription.usedEventCount });
 
     logger.info('Event creation completed', { module: 'EVENT', reqId, eventId: createdEvent._id });
 

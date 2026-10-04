@@ -273,7 +273,16 @@ const ApiDoc = () => {
                             role: "organizer",
                             orgCode: "ORG-2026-3939",
                             isEmailVerified: true,
-                            createdAt: "2026-09-27T00:00:00.000Z"
+                            createdAt: "2026-09-27T00:00:00.000Z",
+                            subscription: {
+                                freeEventLimit: 1,
+                                paidEventLimit: 0,
+                                totalEventLimit: 1,
+                                usedEventCount: 0,
+                                remainingEventCount: 1,
+                                status: "active",
+                                pricePerEvent: 10
+                            }
                         }
                     },
                     status: 200
@@ -299,7 +308,16 @@ const ApiDoc = () => {
                             organizerId: "64a2b1c3d4e5f60012345678",
                             isEmailVerified: true,
                             isApproved: true,
-                            createdAt: "2026-09-27T00:00:00.000Z"
+                            createdAt: "2026-09-27T00:00:00.000Z",
+                            subscription: {
+                                freeEventLimit: 1,
+                                paidEventLimit: 0,
+                                totalEventLimit: 1,
+                                usedEventCount: 0,
+                                remainingEventCount: 1,
+                                status: "active",
+                                pricePerEvent: 10
+                            }
                         }
                     },
                     status: 200
@@ -488,7 +506,7 @@ const ApiDoc = () => {
                     title: 'Create Event',
                     method: 'POST',
                     endpoint: '/api/events',
-                    description: 'Create a new event. Requires Authorization Bearer token from an organizer account.',
+                    description: 'Create a new event. Requires Authorization Bearer token from an organizer account. If the subscription limit is reached, returns a 403 error with code EVENT_LIMIT_REACHED.',
                     requiresAuth: true,
                     request: {
                         title: "Tech Fest 2026",
@@ -724,6 +742,41 @@ const ApiDoc = () => {
                                     availableQuantity: 1
                                 }
                             ]
+                        }
+                    },
+                    status: 200
+                },
+                { isSubHeader: true, id: 'sub-org-subscription', title: 'Subscription' },
+                {
+                    id: 'purchase-subscription',
+                    title: 'Purchase Subscription',
+                    method: 'POST',
+                    endpoint: '/api/subscription/purchase',
+                    description: 'Purchase additional event capacity for an organizer account. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: {
+                        additionalEvents: 5
+                    },
+                    response: {
+                        success: true,
+                        message: "Subscription capacity added successfully.",
+                        data: {
+                            subscription: {
+                                freeEventLimit: 1,
+                                paidEventLimit: 5,
+                                totalEventLimit: 6,
+                                usedEventCount: 1,
+                                remainingEventCount: 5,
+                                status: "active"
+                            },
+                            purchase: {
+                                id: "64a2b1c3d4e5f60012345688",
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                additionalEventsPurchased: 5,
+                                pricePerEvent: 10,
+                                amount: 50,
+                                paymentStatus: "not_required"
+                            }
                         }
                     },
                     status: 200
