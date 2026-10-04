@@ -222,7 +222,7 @@ export const CreateEventPage = () => {
           </p>
           <button
             onClick={() => navigate('/subscription')}
-            className="bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] px-8 py-3 rounded-lg font-bold shadow-sm transition-colors text-lg"
+            className="bg-[#1F2328] hover:bg-[#3a414a] text-white px-8 py-3 rounded-xl font-bold shadow-md transition-all active:scale-95 text-lg"
           >
             Buy More Events
           </button>
