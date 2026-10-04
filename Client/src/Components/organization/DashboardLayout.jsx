@@ -10,8 +10,10 @@ export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const fetchProfile = async () => {
+    setIsLoading(true);
     try {
       const token = localStorage.getItem('token');
       const res = await axios.get(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/profile/organization`, {
@@ -22,6 +24,8 @@ export const DashboardLayout = () => {
       }
     } catch (err) {
       console.error('Failed to fetch organization profile', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -46,6 +50,7 @@ export const DashboardLayout = () => {
         closeSidebar={closeSidebar} 
         onLogoutClick={() => setIsLogoutModalOpen(true)}
         profile={profile}
+        isLoading={isLoading}
       />
 
       {/* Main Content Area */}
@@ -56,6 +61,7 @@ export const DashboardLayout = () => {
           onMenuClick={toggleSidebar} 
           onLogoutClick={() => setIsLogoutModalOpen(true)}
           profile={profile}
+          isLoading={isLoading}
         />
 
         {/* Scrollable Main Content */}

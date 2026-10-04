@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Menu, Copy, LogOut } from './Icons';
 
-export const TopHeader = ({ onMenuClick, onLogoutClick, profile }) => {
+export const TopHeader = ({ onMenuClick, onLogoutClick, profile, isLoading }) => {
   const [copied, setCopied] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const location = useLocation();
@@ -82,32 +82,41 @@ export const TopHeader = ({ onMenuClick, onLogoutClick, profile }) => {
 
 
         {/* Company Code Badge (Hidden on very small screens) */}
-        <div 
-          onClick={handleCopyCode}
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FEF0D1] border border-[#F7A23B]/30 rounded-full cursor-pointer hover:bg-[#F7A23B]/20 transition-colors relative group"
-          title="Click to copy Company Code"
-        >
-          <span className="text-xs font-medium text-[#1F2328]">{profile?.orgCode || '...'}</span>
-          {copied ? (
-            <span className="text-[10px] text-green-700 font-bold tracking-wider">COPIED</span>
-          ) : (
-            <Copy className="w-3.5 h-3.5 text-[#1F2328]/60" />
-          )}
-        </div>
-
-
+        {isLoading ? (
+          <div className="hidden sm:block h-8 w-24 bg-[#1F2328]/10 animate-pulse rounded-full"></div>
+        ) : (
+          <div 
+            onClick={handleCopyCode}
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FEF0D1] border border-[#F7A23B]/30 rounded-full cursor-pointer hover:bg-[#F7A23B]/20 transition-colors relative group"
+            title="Click to copy Company Code"
+          >
+            <span className="text-xs font-medium text-[#1F2328]">{profile?.orgCode || '...'}</span>
+            {copied ? (
+              <span className="text-[10px] text-green-700 font-bold tracking-wider">COPIED</span>
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-[#1F2328]/60" />
+            )}
+          </div>
+        )}
 
         {/* User Profile */}
         <div className="relative" ref={userMenuRef}>
-          <button 
-            onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center gap-2 p-1 rounded-full hover:bg-[#1F2328]/5 transition-colors border-2 border-transparent hover:border-[#F7A23B]/30"
-          >
-            <div className="w-8 h-8 rounded-full bg-[#1F2328] text-white flex items-center justify-center font-semibold text-sm">
-              {profile?.fullName ? profile.fullName.charAt(0).toUpperCase() : 'U'}
+          {isLoading ? (
+            <div className="flex items-center gap-2 p-1">
+              <div className="w-8 h-8 rounded-full bg-[#1F2328]/10 animate-pulse"></div>
+              <div className="hidden md:block w-20 h-4 bg-[#1F2328]/10 animate-pulse rounded"></div>
             </div>
-            <span className="hidden md:block text-sm font-medium text-[#1F2328]">{profile?.fullName || 'User'}</span>
-          </button>
+          ) : (
+            <button 
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="flex items-center gap-2 p-1 rounded-full hover:bg-[#1F2328]/5 transition-colors border-2 border-transparent hover:border-[#F7A23B]/30"
+            >
+              <div className="w-8 h-8 rounded-full bg-[#1F2328] text-white flex items-center justify-center font-semibold text-sm">
+                {profile?.fullName ? profile.fullName.charAt(0).toUpperCase() : 'U'}
+              </div>
+              <span className="hidden md:block text-sm font-medium text-[#1F2328]">{profile?.fullName || 'User'}</span>
+            </button>
+          )}
 
           {showUserMenu && (
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#1F2328]/10 overflow-hidden transform origin-top-right">

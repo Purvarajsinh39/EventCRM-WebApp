@@ -20,7 +20,7 @@ const navItems = [
   { name: 'Subscription', path: '/subscription', icon: CreditCard },
 ];
 
-export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile }) => {
+export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile, isLoading }) => {
   const [copied, setCopied] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -145,29 +145,42 @@ export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile }) => {
         {/* Footer Area */}
         <div className={`p-4 border-t border-[#1F2328]/5 shrink-0 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
           {!isCollapsed && (
-            <div className="bg-[#FEF0D1]/50 p-3 rounded-xl border border-[#F7A23B]/20 mb-4">
-              <p className="text-xs font-semibold text-[#1F2328] mb-0.5 truncate" title={profile?.orgName || 'Loading...'}>
-                {profile?.orgName || 'Loading...'}
-              </p>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] text-[#1F2328]/60 uppercase tracking-wider">Company Code</p>
-                  <p className="text-xs font-mono font-medium text-[#1F2328]">{profile?.orgCode || '...'}</p>
+            isLoading ? (
+              <div className="bg-[#FEF0D1]/20 p-3 rounded-xl border border-[#F7A23B]/10 mb-4 animate-pulse">
+                <div className="h-4 bg-[#1F2328]/10 rounded w-24 mb-3"></div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="h-2 bg-[#1F2328]/10 rounded w-16 mb-1"></div>
+                    <div className="h-3 bg-[#1F2328]/10 rounded w-20"></div>
+                  </div>
+                  <div className="w-7 h-7 bg-[#1F2328]/10 rounded"></div>
                 </div>
-                <button 
-                  onClick={handleCopyCode}
-                  className="p-1.5 bg-white rounded border border-[#F7A23B]/30 text-[#1F2328] hover:bg-[#FEF0D1] transition-colors relative group"
-                  title="Copy code"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  {copied && (
-                    <span className="absolute -top-8 -left-2 bg-[#1F2328] text-white text-[10px] px-2 py-1 rounded">
-                      Copied!
-                    </span>
-                  )}
-                </button>
               </div>
-            </div>
+            ) : (
+              <div className="bg-[#FEF0D1]/50 p-3 rounded-xl border border-[#F7A23B]/20 mb-4">
+                <p className="text-xs font-semibold text-[#1F2328] mb-0.5 truncate" title={profile?.orgName || 'Loading...'}>
+                  {profile?.orgName || 'Loading...'}
+                </p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] text-[#1F2328]/60 uppercase tracking-wider">Company Code</p>
+                    <p className="text-xs font-mono font-medium text-[#1F2328]">{profile?.orgCode || '...'}</p>
+                  </div>
+                  <button 
+                    onClick={handleCopyCode}
+                    className="p-1.5 bg-white rounded border border-[#F7A23B]/30 text-[#1F2328] hover:bg-[#FEF0D1] transition-colors relative group"
+                    title="Copy code"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    {copied && (
+                      <span className="absolute -top-8 -left-2 bg-[#1F2328] text-white text-[10px] px-2 py-1 rounded">
+                        Copied!
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )
           )}
 
           <button 
