@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket } from 'lucide-react';
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -777,6 +777,68 @@ const ApiDoc = () => {
                                 amount: 50,
                                 paymentStatus: "not_required"
                             }
+                        }
+                    },
+                    status: 200
+                }
+            ]
+        },
+        {
+            name: 'Booking & Tickets',
+            icon: <Ticket className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'create-booking',
+                    title: 'Create Booking (Public)',
+                    method: 'POST',
+                    endpoint: '/api/bookings',
+                    description: 'Creates a new ticket booking for an event and generates a ticket PDF with QR code. This endpoint is public (no authentication required). The PDF is sent to the buyer\'s email.',
+                    requiresAuth: false,
+                    request: {
+                        eventId: "64a2b1c3d4e5f60012345678",
+                        ticketTypeId: "64a2b1c3d4e5f60012345679",
+                        fullName: "John Doe",
+                        email: "johndoe@example.com",
+                        phone: "9876543210",
+                        quantity: 2
+                    },
+                    response: {
+                        success: true,
+                        message: "Booking successful! Your tickets have been emailed.",
+                        data: {
+                            id: "64c3d4e5f6a2b10012345680",
+                            bookingCode: "BK-2026-66CC01",
+                            quantity: 2,
+                            totalAmount: 398,
+                            emailStatus: "sent",
+                            buyer: {
+                                fullName: "John Doe",
+                                email: "johndoe@example.com",
+                                phone: "9876543210"
+                            }
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'check-in-ticket',
+                    title: 'Check-in Ticket',
+                    method: 'POST',
+                    endpoint: '/api/tickets/checkin',
+                    description: 'Verify a ticket code and mark it as checked-in. Requires Authorization Bearer token from an approved scanner. Validates if the scanner has access to the event and if the ticket is valid.',
+                    requiresAuth: true,
+                    request: {
+                        ticketCode: "TKT-2026-33BE4129"
+                    },
+                    response: {
+                        success: true,
+                        message: "Ticket verified and checked-in successfully.",
+                        data: {
+                            ticketCode: "TKT-2026-33BE4129",
+                            ticketTypeName: "General Admission",
+                            buyerName: "John Doe",
+                            checkInStatus: "checked_in",
+                            checkedInAt: "2026-11-15T10:05:00.000Z"
                         }
                     },
                     status: 200

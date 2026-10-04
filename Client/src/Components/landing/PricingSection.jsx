@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 const PricingSection = () => {
   const sectionRef = useRef(null);
+  const isLoggedIn = !!localStorage.getItem('token');
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -70,7 +71,7 @@ const PricingSection = () => {
               ))}
             </ul>
 
-            <Link to="#" className="w-full px-6 py-4 bg-[#1F2328] text-[#FFFFFF] font-bold rounded-[12px] hover:bg-opacity-90 transition-all text-[16px] flex items-center justify-center group">
+            <Link to={isLoggedIn ? '/dashboard' : '/login'} className="w-full px-6 py-4 bg-[#1F2328] text-[#FFFFFF] font-bold rounded-[12px] hover:bg-opacity-90 transition-all text-[16px] flex items-center justify-center group">
               Start for Free
               <svg className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -112,7 +113,7 @@ const PricingSection = () => {
               ))}
             </ul>
 
-            <Link to="#" className="w-full px-6 py-4 bg-[#F7A23B] text-[#1F2328] font-bold rounded-[12px] hover:bg-opacity-90 transition-all text-[16px] flex items-center justify-center relative z-10 shadow-[0_4px_14px_rgba(247,162,59,0.3)] group">
+            <Link to={isLoggedIn ? '/dashboard' : '/login'} className="w-full px-6 py-4 bg-[#F7A23B] text-[#1F2328] font-bold rounded-[12px] hover:bg-opacity-90 transition-all text-[16px] flex items-center justify-center relative z-10 shadow-[0_4px_14px_rgba(247,162,59,0.3)] group">
               Create Next Event
               <svg className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />

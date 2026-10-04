@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Calendar, MapPin, AlertCircle, Ticket as TicketIcon, Lock, X } from 'lucide-react';
+import { Calendar, MapPin, AlertCircle, Ticket as TicketIcon, Lock, X, Plus, Minus } from 'lucide-react';
 
 const PublicBookingPage = () => {
   const [searchParams] = useSearchParams();
@@ -15,6 +15,9 @@ const PublicBookingPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const [formErrors, setFormErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -55,7 +58,7 @@ const PublicBookingPage = () => {
     }
   };
 
-  const handleBookingSubmit = (e) => {
+  const handleBookingSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
     if (!formData.name.trim()) errors.name = 'Name is required';
@@ -74,11 +77,36 @@ const PublicBookingPage = () => {
       return;
     }
 
-    alert('Booking request submitted successfully! (This is a dummy form)');
-    setSelectedTicket(null);
-    setFormData({ name: '', email: '', phone: '' });
-    setQuantity(1);
-    setFormErrors({});
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const response = await axios.post(`${baseUrl}/api/bookings`, {
+        eventId: event.id || event._id,
+        ticketTypeId: selectedTicket.id || selectedTicket._id,
+        fullName: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        quantity: quantity
+      });
+      
+      if (response.data.success) {
+        setBookingSuccess(response.data.data);
+      } else {
+        setSubmitError(response.data.message || 'Failed to process booking.');
+      }
+    } catch (err) {
+      if (err.response) {
+        setSubmitError(err.response.data.message || 'Booking failed.');
+        if (err.response.data.code === 'INSUFFICIENT_TICKET_AVAILABILITY') {
+          // We no longer reload here, allowing the user to simply adjust the quantity
+        }
+      } else {
+        setSubmitError('Unable to process booking. Please check your connection.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -151,6 +179,53 @@ const PublicBookingPage = () => {
             className="bg-[#F7A23B] text-white px-6 py-2 rounded-lg font-medium hover:bg-[#e08e2f] transition-colors"
           >
             Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (bookingSuccess) {
+    return (
+      <div className="min-h-screen bg-[#FFF9F0] flex flex-col items-center justify-center p-4 font-outfit">
+        <div className="bg-white p-8 sm:p-12 rounded-[24px] shadow-xl max-w-lg w-full text-center border-t-8 border-[#F7A23B]">
+          <div className="w-20 h-20 bg-[#ECFDF5] text-[#10B981] rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-[#D1FAE5]">
+            <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+          </div>
+          <h2 className="text-3xl font-bold text-[#1F2328] mb-2">Booking Confirmed!</h2>
+          <p className="text-[#1F2328]/70 font-medium mb-8 text-[15px]">You're all set for {bookingSuccess.eventTitle}.</p>
+          
+          <div className="bg-[#F8FAFC] border border-gray-100 rounded-2xl p-6 mb-8 text-left space-y-4">
+            <div className="flex justify-between items-center border-b border-gray-200 pb-4">
+              <span className="text-gray-500 text-sm font-semibold uppercase tracking-wider">Booking Code</span>
+              <span className="font-bold text-[#F7A23B] text-lg">{bookingSuccess.bookingCode}</span>
+            </div>
+            <div className="flex justify-between items-center pt-2">
+              <span className="text-gray-600 font-medium">Tickets</span>
+              <span className="font-bold text-[#1F2328]">{bookingSuccess.quantity} × {bookingSuccess.ticketType}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600 font-medium">Total Paid</span>
+              <span className="font-bold text-[#1F2328]">₹{bookingSuccess.totalAmount}</span>
+            </div>
+          </div>
+          
+          {bookingSuccess.emailStatus === 'failed' ? (
+            <div className="bg-yellow-50 text-yellow-800 p-4 rounded-xl text-sm font-medium mb-8 border border-yellow-200 text-left flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-yellow-600" />
+              <p>Booking is confirmed, but we could not send the ticket email right now. Please save your booking code: <strong>{bookingSuccess.bookingCode}</strong></p>
+            </div>
+          ) : (
+            <p className="text-gray-500 text-sm font-medium mb-8">
+              Your ticket PDF has been sent to <br/><strong className="text-[#1F2328]">{bookingSuccess.email}</strong>
+            </p>
+          )}
+
+          <button
+            onClick={() => window.location.reload()}
+            className="w-full bg-[#1F2328] text-white px-6 py-4 rounded-xl font-bold hover:bg-opacity-90 transition-colors shadow-md active:scale-95"
+          >
+            Back to Event
           </button>
         </div>
       </div>
@@ -328,6 +403,26 @@ const PublicBookingPage = () => {
               <p className="text-[#A94442]/80 font-medium text-sm">We're sorry, but this event has been cancelled by the organizer.</p>
             </div>
           </div>
+        ) : event.status === 'completed' || (event.endDate && new Date() > new Date(event.endDate)) ? (
+          <div className="bg-[#FEF6F5] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-6 mb-16 border border-[#FEE2E2]/60 shadow-sm max-w-5xl mx-auto w-full">
+            <div className="bg-red-50 p-4 rounded-full text-[#D9534F] shrink-0 border border-red-100">
+              <Calendar className="w-8 h-8" />
+            </div>
+            <div className="text-center sm:text-left">
+              <h3 className="text-[22px] font-bold text-[#A94442] mb-1">This event has ended.</h3>
+              <p className="text-[#A94442]/70 font-medium text-[15px]">Ticket booking is no longer available.</p>
+            </div>
+          </div>
+        ) : event.status === 'draft' ? (
+          <div className="bg-[#FFFBEB] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-6 mb-16 border border-[#FEF3C7]/60 shadow-sm max-w-5xl mx-auto w-full">
+            <div className="bg-yellow-50 p-4 rounded-full text-yellow-600 shrink-0 border border-yellow-100">
+              <AlertCircle className="w-8 h-8" />
+            </div>
+            <div className="text-center sm:text-left">
+              <h3 className="text-[22px] font-bold text-yellow-800 mb-1">Event in Draft</h3>
+              <p className="text-yellow-800/70 font-medium text-[15px]">This event is not yet live. Booking is disabled.</p>
+            </div>
+          </div>
         ) : !event.bookingOpen && (
           <div className="bg-[#FEF6F5] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-6 mb-16 border border-[#FEE2E2]/60 shadow-sm max-w-5xl mx-auto w-full">
             <div className="bg-red-50 p-4 rounded-full text-[#D9534F] shrink-0 border border-red-100">
@@ -352,6 +447,16 @@ const PublicBookingPage = () => {
             {ticketTypes.length > 0 ? (
               ticketTypes.map((ticket, index) => {
                 const theme = getTicketTheme(ticket.name, index);
+                const isEnded = event.status === 'completed' || (event.endDate && new Date() > new Date(event.endDate));
+                const isDisabled = event.status !== 'live' || !event.bookingOpen || ticket.availableQuantity === 0 || isEnded;
+                
+                let buttonText = 'Select Ticket';
+                if (event.status === 'cancelled') buttonText = 'Cancelled';
+                else if (event.status === 'draft') buttonText = 'Draft';
+                else if (isEnded) buttonText = 'Event Ended';
+                else if (!event.bookingOpen) buttonText = 'Booking Closed';
+                else if (ticket.availableQuantity === 0) buttonText = 'Sold Out';
+
                 return (
                   <div key={ticket.id} className={`${theme.cardBg} rounded-[20px] p-6 sm:p-8 shadow-[0_4px_24px_rgb(0,0,0,0.03)] border ${theme.cardBorder} flex flex-col md:flex-row items-center gap-8 transition-transform hover:-translate-y-1 duration-300`}>
 
@@ -390,14 +495,14 @@ const PublicBookingPage = () => {
 
                       <button
                         onClick={() => { setSelectedTicket(ticket); setQuantity(1); }}
-                        disabled={!event.bookingOpen || ticket.availableQuantity === 0}
-                        className={`w-full py-3 px-6 rounded-xl font-bold text-[14px] transition-all flex items-center justify-center gap-2 shadow-sm ${!event.bookingOpen || ticket.availableQuantity === 0
+                        disabled={isDisabled}
+                        className={`w-full py-3 px-6 rounded-xl font-bold text-[14px] transition-all flex items-center justify-center gap-2 shadow-sm ${isDisabled
                           ? `${theme.disabledBg} ${theme.disabledText} cursor-not-allowed border border-transparent`
                           : `${theme.buttonBg} ${theme.buttonText} ${theme.buttonHover} active:scale-95 shadow-md`
                           }`}
                       >
-                        {(!event.bookingOpen || ticket.availableQuantity === 0) && <Lock className="w-4 h-4 shrink-0" />}
-                        {!event.bookingOpen ? 'Booking Closed' : ticket.availableQuantity === 0 ? 'Sold Out' : 'Select Ticket'}
+                        {isDisabled && <Lock className="w-4 h-4 shrink-0" />}
+                        {buttonText}
                       </button>
                     </div>
                   </div>
@@ -474,24 +579,30 @@ const PublicBookingPage = () => {
                       <label className="text-[12px] font-bold text-[#1F2328] block leading-none">Quantity</label>
                       <p className="text-[10px] text-gray-500 font-medium leading-none">{selectedTicket.price === 0 ? 'Free' : `₹${selectedTicket.price} each`}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-gray-200 text-[#1F2328] hover:bg-gray-50 font-bold transition-colors leading-none">-</button>
-                      <span className="w-4 text-center font-bold text-[13px] text-[#1F2328]">{quantity}</span>
-                      <button type="button" onClick={() => setQuantity(Math.min(10, quantity + 1))} className="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-gray-200 text-[#1F2328] hover:bg-gray-50 font-bold transition-colors leading-none">+</button>
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 text-[#1F2328] hover:bg-gray-50 transition-colors shadow-sm"><Minus className="w-4 h-4" /></button>
+                      <span className="min-w-[1.5rem] flex items-center justify-center font-bold text-[14px] text-[#1F2328]">{quantity}</span>
+                      <button type="button" onClick={() => setQuantity(Math.min(10, quantity + 1))} className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 text-[#1F2328] hover:bg-gray-50 transition-colors shadow-sm"><Plus className="w-4 h-4" /></button>
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t border-gray-100">
+                  {submitError && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 text-[13px] font-medium rounded-xl flex gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <p>{submitError}</p>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between mb-5 px-1">
                     <span className="font-bold text-[#1F2328]">Total Amount</span>
                     <span className="font-bold text-2xl text-[#1F2328]">{selectedTicket.price === 0 ? 'Free' : `₹${selectedTicket.price * quantity}`}</span>
                   </div>
-                  <button type="submit" className="w-full bg-[#1F2328] text-white py-4 rounded-xl font-bold text-[16px] hover:bg-opacity-90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 group">
-                    Confirm Booking
-                    <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  <button type="submit" disabled={isSubmitting} className={`w-full text-white py-4 rounded-xl font-bold text-[16px] transition-all flex items-center justify-center gap-2 group shadow-md ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#1F2328] hover:bg-opacity-90 active:scale-95'}`}>
+                    {isSubmitting ? 'Processing Booking...' : 'Confirm Booking'}
+                    {!isSubmitting && <span className="group-hover:translate-x-1 transition-transform">→</span>}
                   </button>
-                  <p className="text-center text-[11px] text-gray-400 mt-4 font-medium leading-tight">This is a dummy booking form.<br />No actual payments will be processed.</p>
+                  <p className="text-center text-[11px] text-gray-400 mt-4 font-medium leading-tight">This booking is for development purposes.</p>
                 </div>
               </form>
             </div>
