@@ -25,6 +25,23 @@ export const uploadQRImage = async (base64Image, eventCode) => {
   }
 };
 
+export const uploadBannerImage = async (base64Image, eventCode) => {
+  try {
+    const result = await cloudinary.uploader.upload(base64Image, {
+      folder: 'eventcrm/event-banner',
+      public_id: `banner_${eventCode}_${Date.now()}`,
+    });
+    return result.secure_url;
+  } catch (error) {
+    logger.error('Cloudinary upload failed', {
+      module: 'CLOUDINARY',
+      operation: 'UPLOAD_BANNER',
+      error: error.message,
+    });
+    throw error;
+  }
+};
+
 export const deleteQRImage = async (eventCode) => {
   try {
     await cloudinary.uploader.destroy(`eventcrm/event-qr/qr_${eventCode}`);
