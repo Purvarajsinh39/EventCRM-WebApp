@@ -18,9 +18,22 @@ export const EventCard = ({ event }) => {
         </div>
 
         {/* Description */}
-        <p className="text-sm text-[#1F2328]/60 line-clamp-2 mb-6 flex-1">
+        <p className="text-sm text-[#1F2328]/60 line-clamp-2 mb-4 flex-1">
           {event.description}
         </p>
+
+        {/* Ticket Categories */}
+        {event.ticketCategories && event.ticketCategories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-5">
+            {event.ticketCategories.map((cat, idx) => (
+              <span key={idx} className="px-2.5 py-1 bg-gray-50 text-gray-700 border border-gray-200 rounded text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap">
+                <span className="font-bold uppercase tracking-wide">{cat.name}</span>
+                <span className="text-gray-300">|</span>
+                <span className="text-gray-500"><span className="text-gray-700 font-semibold">{cat.sold}</span> / {cat.total}</span>
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Metadata */}
         <div className="space-y-2 mb-6">

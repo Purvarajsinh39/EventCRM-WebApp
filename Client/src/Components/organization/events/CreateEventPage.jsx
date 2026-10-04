@@ -23,7 +23,8 @@ export const CreateEventPage = () => {
     contactEmail: '',
     contactPhone: '',
     status: 'draft',
-    bookingOpen: false
+    bookingOpen: false,
+    bannerImage: null
   });
 
   const [ticketTypes, setTicketTypes] = useState([
@@ -36,6 +37,21 @@ export const CreateEventPage = () => {
       ...prev, 
       [name]: type === 'checkbox' ? checked : value 
     }));
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('Image size must be less than 2MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, bannerImage: reader.result }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleTicketChange = (id, field, value) => {
@@ -158,6 +174,7 @@ export const CreateEventPage = () => {
         contactPhone: formData.contactPhone,
         status: formData.status,
         bookingOpen: formData.bookingOpen,
+        bannerImage: formData.bannerImage,
         ticketTypes: formattedTickets
       };
 
@@ -204,6 +221,34 @@ export const CreateEventPage = () => {
           {/* General Details Section */}
           <div className="space-y-4">
             <h3 className="text-lg font-bold text-[#1F2328] border-b pb-2">Event Details</h3>
+
+            <div>
+              <label className="block text-sm font-medium text-[#1F2328]/70 mb-1">Event Banner (Optional)</label>
+              <div className="flex items-center gap-4">
+                {formData.bannerImage && (
+                  <div className="relative w-32 h-20 rounded-lg overflow-hidden border border-gray-200">
+                    <img src={formData.bannerImage} alt="Banner Preview" className="w-full h-full object-cover" />
+                    <button 
+                      type="button" 
+                      onClick={() => setFormData(prev => ({ ...prev, bannerImage: null }))}
+                      className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full text-xs hover:bg-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+                <div className="flex-1">
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    onChange={handleImageChange} 
+                    disabled={isSubmitting}
+                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#F7A23B]/10 file:text-[#F7A23B] hover:file:bg-[#F7A23B]/20 transition-all cursor-pointer disabled:opacity-50"
+                  />
+                  <p className="text-xs text-gray-400 mt-1">Recommended: 1200x600px. Max size: 2MB.</p>
+                </div>
+              </div>
+            </div>
             
             <div>
               <label className="block text-sm font-medium text-[#1F2328]/70 mb-1">Event Name</label>

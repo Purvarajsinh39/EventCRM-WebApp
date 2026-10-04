@@ -1,6 +1,6 @@
 import Event from '../model/Event.js';
 import QRCode from 'qrcode';
-import { uploadQRImage, deleteQRImage } from '../services/cloudinaryService.js';
+import { uploadQRImage, deleteQRImage, uploadBannerImage } from '../services/cloudinaryService.js';
 import { logger } from '../utils/logger.js';
 import crypto from 'crypto';
 
@@ -33,7 +33,7 @@ export const createEvent = async (req, res) => {
     return res.status(403).json({ success: false, message: 'Only organizer accounts can create events.' });
   }
 
-  const { title, description, venue, startDate, endDate, template, ticketTypes, category, contactEmail, contactPhone, status, bookingOpen } = req.body;
+  const { title, description, venue, startDate, endDate, template, ticketTypes, category, contactEmail, contactPhone, status, bookingOpen, bannerImage } = req.body;
 
   if (!title || !venue || !venue.name || !venue.address || !startDate || !endDate || !category) {
     logger.warn('Validation failed: Missing required fields', { module: 'EVENT', operation: 'CREATE_VALIDATION', reqId });
@@ -131,6 +131,14 @@ export const createEvent = async (req, res) => {
     logger.info('Event QR uploaded successfully', { module: 'EVENT', reqId });
 
     createdEvent.eventQrUrl = eventQrUrl;
+
+    if (bannerImage) {
+      logger.info('Uploading event banner to Cloudinary', { module: 'EVENT', reqId });
+      const bannerUrl = await uploadBannerImage(bannerImage, eventCode);
+      createdEvent.bannerUrl = bannerUrl;
+      logger.info('Event banner uploaded successfully', { module: 'EVENT', reqId });
+    }
+
     await createdEvent.save();
 
     logger.info('Event creation completed', { module: 'EVENT', reqId, eventId: createdEvent._id });
@@ -162,6 +170,7 @@ export const createEvent = async (req, res) => {
         status: createdEvent.status,
         eventUrl: bookingUrl,
         eventQrUrl: createdEvent.eventQrUrl,
+        bannerUrl: createdEvent.bannerUrl,
         ticketTypes: responseTicketTypes,
         createdAt: createdEvent.createdAt,
       },
@@ -214,7 +223,7 @@ export const getPublicEvent = async (req, res) => {
       name: tt.name,
       description: tt.description,
       price: tt.price,
-      availableQuantity: tt.quantity - tt.soldQuantity
+      availableQuantity: (tt.quantity - tt.soldQuantity) > 0 ? 1 : 0
     }));
 
     return res.status(200).json({
@@ -232,6 +241,7 @@ export const getPublicEvent = async (req, res) => {
         template: event.template,
         bookingOpen: event.bookingOpen,
         status: event.status,
+        bannerUrl: event.bannerUrl,
         contactInfo: event.contactInfo,
         ticketTypes: formattedTickets,
       }
@@ -249,10 +259,13 @@ export const getEvents = async (req, res) => {
   logger.info('Fetch events request received', { module: 'EVENT', operation: 'FETCH_ALL', reqId, organizerId });
 
   try {
-    const events = await Event.find({ organizerId }).sort({ createdAt: -1 });
+    const events = await Event.find({ organizerId })
+      .select('title description venue.name startDate endDate status createdAt')
+      .sort({ createdAt: -1 });
 
     const eventsWithTickets = await Promise.all(events.map(async (event) => {
-      const ticketTypes = await TicketType.find({ eventId: event._id });
+      const ticketTypes = await TicketType.find({ eventId: event._id })
+        .select('name quantity soldQuantity');
       return {
         ...event.toObject(),
         ticketTypes
@@ -261,26 +274,18 @@ export const getEvents = async (req, res) => {
 
     const responseData = eventsWithTickets.map(e => ({
       id: e._id,
-      eventCode: e.eventCode,
       title: e.title,
       description: e.description,
-      venue: e.venue,
+      venue: {
+        name: e.venue?.name
+      },
       startDate: e.startDate,
       endDate: e.endDate,
-      template: e.template,
-      bookingOpen: e.bookingOpen,
       status: e.status,
-      eventUrl: e.eventUrl,
-      eventQrUrl: e.eventQrUrl,
       ticketTypes: e.ticketTypes.map(t => ({
-        id: t._id,
         name: t.name,
-        description: t.description,
-        price: t.price,
         quantity: t.quantity,
-        soldQuantity: t.soldQuantity,
-        availableQuantity: t.availableQuantity,
-        status: t.status
+        soldQuantity: t.soldQuantity
       })),
       createdAt: e.createdAt
     }));
@@ -327,7 +332,7 @@ export const updateEvent = async (req, res) => {
   const organizerId = req.user.userId || req.user.id;
   const eventId = req.params.id;
   
-  const { title, description, venue, startDate, endDate, template, category, contactEmail, contactPhone, status, bookingOpen, ticketTypes } = req.body;
+  const { title, description, venue, startDate, endDate, template, category, contactEmail, contactPhone, status, bookingOpen, ticketTypes, bannerImage, removeBanner } = req.body;
 
   try {
     const event = await Event.findOne({ _id: eventId, organizerId });
@@ -348,6 +353,15 @@ export const updateEvent = async (req, res) => {
     if (template) event.template = template;
     if (status) event.status = status;
     if (typeof bookingOpen === 'boolean') event.bookingOpen = bookingOpen;
+
+    if (bannerImage) {
+      logger.info('Uploading updated event banner to Cloudinary', { module: 'EVENT', reqId });
+      const bannerUrl = await uploadBannerImage(bannerImage, event.eventCode);
+      event.bannerUrl = bannerUrl;
+      logger.info('Updated Event banner uploaded successfully', { module: 'EVENT', reqId });
+    } else if (removeBanner) {
+      event.bannerUrl = '';
+    }
 
     await event.save();
 

@@ -41,6 +41,11 @@ export const EventsPage = () => {
               status: event.status.toUpperCase(),
               soldTickets: event.ticketTypes.reduce((acc, curr) => acc + curr.soldQuantity, 0),
               totalTickets: event.ticketTypes.reduce((acc, curr) => acc + curr.quantity, 0),
+              ticketCategories: event.ticketTypes.map(t => ({
+                name: t.name,
+                sold: t.soldQuantity,
+                total: t.quantity
+              })),
               attendees: 0,
               scanners: 0,
               createdAt: new Date(event.createdAt).toLocaleDateString('en-US', options)

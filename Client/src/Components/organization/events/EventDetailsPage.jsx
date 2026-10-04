@@ -164,7 +164,7 @@ export const EventDetailsPage = () => {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#1F2328]/10">
             <h2 className="text-lg font-bold text-[#1F2328] mb-4 border-b pb-3">Event Details</h2>
-            
+
             <div className="prose max-w-none text-[#1F2328]/80 text-sm mb-6 whitespace-pre-wrap">
               {event.description}
             </div>
@@ -257,6 +257,15 @@ export const EventDetailsPage = () => {
               )}
             </div>
           </div>
+
+          {event.bannerUrl && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#1F2328]/10 text-center">
+              <h3 className="text-sm font-bold text-[#1F2328] mb-4 text-left border-b pb-2">Event Banner</h3>
+              <div className="relative w-full aspect-[2/1] rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+                <img src={event.bannerUrl} alt="Event Banner" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          )}
 
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#1F2328]/10">
              <h3 className="text-sm font-bold text-[#1F2328] border-b pb-2 mb-4">Contact Person</h3>

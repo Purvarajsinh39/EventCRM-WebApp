@@ -11,8 +11,8 @@ import { logger } from "./utils/logger.js";
 const App = express();
 
 App.use(cors());
-App.use(express.json());
-App.use(express.urlencoded({ extended: true }));
+App.use(express.json({ limit: '10mb' }));
+App.use(express.urlencoded({ limit: '10mb', extended: true }));
 App.set("json spaces", 2);
 
 const PORT = process.env.PORT || 5000;

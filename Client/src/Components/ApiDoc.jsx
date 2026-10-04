@@ -505,6 +505,7 @@ const ApiDoc = () => {
                         status: "live",
                         bookingOpen: true,
                         template: "modern",
+                        bannerImage: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA...",
                         ticketTypes: [
                             {
                                 name: "General Admission",
@@ -544,6 +545,7 @@ const ApiDoc = () => {
                             status: "live",
                             eventUrl: "http://localhost:3000/book?event=64a2b1c3d4e5f60012345678",
                             eventQrUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-qr/qr_EVT-2026-1056.png",
+                            bannerUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-banner/banner_EVT-2026-1056.png",
                             ticketTypes: [
                                 {
                                     id: "64a2b1c3d4e5f60012345679",
@@ -574,30 +576,19 @@ const ApiDoc = () => {
                         data: [
                             {
                                 id: "64a2b1c3d4e5f60012345678",
-                                eventCode: "EVT-2026-1056",
                                 title: "Tech Fest 2026",
                                 description: "Annual technology event organized by Eventify.",
                                 venue: {
-                                    name: "LJ University",
-                                    address: "Ahmedabad, Gujarat"
+                                    name: "LJ University"
                                 },
                                 startDate: "2026-11-15T10:00:00.000Z",
                                 endDate: "2026-11-15T18:00:00.000Z",
-                                template: "modern",
-                                bookingOpen: false,
-                                status: "draft",
-                                eventUrl: "http://localhost:3000/book?event=64a2b1c3d4e5f60012345678",
-                                eventQrUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-qr/qr_EVT-2026-1056.png",
+                                status: "live",
                                 ticketTypes: [
                                     {
-                                        id: "64a2b1c3d4e5f60012345679",
                                         name: "General Admission",
-                                        description: "Standard event entry",
-                                        price: 199,
                                         quantity: 500,
-                                        soldQuantity: 0,
-                                        availableQuantity: 500,
-                                        status: "active"
+                                        soldQuantity: 0
                                     }
                                 ],
                                 createdAt: "2026-10-04T10:00:00.000Z"
@@ -634,6 +625,7 @@ const ApiDoc = () => {
                             endDate: "2026-11-15T18:00:00.000Z",
                             bookingOpen: true,
                             status: "live",
+                            bannerUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-banner/banner_EVT-2026-1056.png",
                             ticketTypes: [
                                 {
                                     _id: "64a2b1c3d4e5f60012345679",
@@ -669,6 +661,7 @@ const ApiDoc = () => {
                         endDate: "2026-11-15T18:00:00.000Z",
                         status: "live",
                         bookingOpen: true,
+                        bannerImage: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA...",
                         ticketTypes: [
                             {
                                 id: "64a2b1c3d4e5f60012345679",
@@ -696,7 +689,7 @@ const ApiDoc = () => {
                     title: 'Get Public Event',
                     method: 'GET',
                     endpoint: '/api/events/public/:eventId',
-                    description: 'Fetch public details of a specific event using its MongoDB ID, including its active ticket types. This endpoint does not require authentication.',
+                    description: 'Fetch public details of a specific event using its MongoDB ID, including its active ticket types. This endpoint does not require authentication. Note: For security, availableQuantity returns 1 (available) or 0 (sold out) to hide true inventory counts.',
                     requiresAuth: false,
                     request: null,
                     response: {
@@ -721,13 +714,14 @@ const ApiDoc = () => {
                             template: "modern",
                             bookingOpen: true,
                             status: "live",
+                            bannerUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-banner/banner_EVT-2026-1056.png",
                             ticketTypes: [
                                 {
                                     id: "64a2b1c3d4e5f60012345679",
                                     name: "General Admission",
                                     description: "Standard event entry",
                                     price: 199,
-                                    availableQuantity: 500
+                                    availableQuantity: 1
                                 }
                             ]
                         }

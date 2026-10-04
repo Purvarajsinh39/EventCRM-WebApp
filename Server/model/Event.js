@@ -46,6 +46,10 @@ const eventSchema = new mongoose.Schema(
       type: String,
       default: 'modern',
     },
+    bannerUrl: {
+      type: String,
+      default: null,
+    },
     eventQrUrl: {
       type: String,
       default: null,

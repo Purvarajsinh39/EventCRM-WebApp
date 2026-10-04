@@ -48,7 +48,9 @@ export const EditEventPage = () => {
           contactPhone: eventData.contactInfo?.phone || '',
           status: eventData.status,
           bookingOpen: eventData.bookingOpen,
-          eventQrUrl: eventData.eventQrUrl
+          eventQrUrl: eventData.eventQrUrl,
+          bannerUrl: eventData.bannerUrl || '',
+          bannerImage: null
         });
         setTicketTypes(eventData.ticketTypes);
       }
@@ -68,6 +70,21 @@ export const EditEventPage = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('Image size must be less than 2MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEvent(prev => ({ ...prev, bannerImage: reader.result }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleTicketChange = (index, field, value) => {
@@ -159,6 +176,8 @@ export const EditEventPage = () => {
         contactPhone: event.contactPhone,
         status: event.status,
         bookingOpen: event.bookingOpen,
+        bannerImage: event.bannerImage,
+        removeBanner: !event.bannerImage && !event.bannerUrl,
         ticketTypes: ticketTypes.map(t => ({
           id: t.isNew ? undefined : t._id,
           name: t.name,
@@ -435,12 +454,21 @@ export const EditEventPage = () => {
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Total Quantity</label>
-                    <input 
-                      type="number" value={ticket.quantity} onChange={(e) => handleTicketChange(index, 'quantity', e.target.value)}
-                      className="w-full px-2 py-1.5 border rounded-md text-sm" 
-                    />
+                  <div className="grid grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">Description (Optional)</label>
+                      <input 
+                        type="text" value={ticket.description || ''} onChange={(e) => handleTicketChange(index, 'description', e.target.value)}
+                        className="w-full px-2 py-1.5 border rounded-md text-sm" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">Total Quantity</label>
+                      <input 
+                        type="number" value={ticket.quantity} onChange={(e) => handleTicketChange(index, 'quantity', e.target.value)}
+                        className="w-full px-2 py-1.5 border rounded-md text-sm" 
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -460,6 +488,37 @@ export const EditEventPage = () => {
                </div>
              )}
              <p className="text-xs text-gray-500 mt-4">Public URL: <a href={`/book?event=${id}`} target="_blank" rel="noreferrer" className="text-[#F7A23B] hover:underline">/book?event={id}</a></p>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#1F2328]/10 text-center">
+             <h3 className="text-sm font-bold text-[#1F2328] mb-4 text-left border-b pb-2">Event Banner</h3>
+             <div className="flex flex-col gap-4">
+                 {(event.bannerImage || event.bannerUrl) ? (
+                   <div className="relative w-full aspect-[2/1] rounded-lg overflow-hidden border border-gray-200">
+                     <img src={event.bannerImage || event.bannerUrl} alt="Banner Preview" className="w-full h-full object-cover" />
+                     <button 
+                       type="button" 
+                       onClick={() => setEvent(prev => ({ ...prev, bannerImage: null, bannerUrl: '' }))}
+                       className="absolute top-2 right-2 bg-red-500 text-white w-6 h-6 flex items-center justify-center rounded-full text-sm font-bold hover:bg-red-600 shadow-sm"
+                     >
+                       ×
+                     </button>
+                   </div>
+                 ) : (
+                   <div className="w-full aspect-[2/1] bg-gray-50 border-2 border-dashed border-gray-200 rounded-lg flex items-center justify-center text-gray-400 text-sm">
+                     No Banner
+                   </div>
+                 )}
+                 <div className="text-left mt-1">
+                   <input 
+                     type="file" 
+                     accept="image/*" 
+                     onChange={handleImageChange} 
+                     className="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#F7A23B]/10 file:text-[#F7A23B] hover:file:bg-[#F7A23B]/20 transition-all cursor-pointer"
+                   />
+                   <p className="text-[11px] text-gray-400 mt-1">Recommended: 1200x600px. Max size: 2MB.</p>
+                 </div>
+             </div>
           </div>
 
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#1F2328]/10 space-y-4">
