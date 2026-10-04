@@ -60,7 +60,15 @@ export const ScannerLayout = () => {
         />
 
         <main className="flex-1 bg-[#FEF0D1]/20 pb-24 lg:pb-0 lg:overflow-y-auto">
-          <Outlet context={{ profile }} />
+          <React.Suspense fallback={
+            <div className="p-6 max-w-7xl mx-auto space-y-6 animate-pulse w-full">
+              <div className="h-8 w-48 bg-gray-200 rounded mb-2"></div>
+              <div className="h-4 w-64 bg-gray-200 rounded mb-8"></div>
+              <div className="h-64 bg-white rounded-xl border border-[#1F2328]/10 shadow-sm"></div>
+            </div>
+          }>
+            <Outlet context={{ profile }} />
+          </React.Suspense>
         </main>
       </div>
       
