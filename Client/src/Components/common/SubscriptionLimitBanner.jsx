@@ -28,7 +28,7 @@ export const SubscriptionLimitBanner = ({ isScanner = false }) => {
         {!isScanner && (
           <button
             onClick={() => navigate('/subscription')}
-            className="shrink-0 whitespace-nowrap px-4 py-2 bg-[#1F2328] text-white text-[13px] font-bold rounded-lg hover:bg-black transition-colors"
+            className="shrink-0 whitespace-nowrap px-4 py-2 bg-[#1F2328] hover:bg-[#3a414a] text-white text-[13px] font-bold rounded-xl shadow-md transition-all active:scale-95"
           >
             Buy More Events
           </button>
