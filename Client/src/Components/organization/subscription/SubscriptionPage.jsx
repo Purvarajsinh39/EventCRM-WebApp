@@ -156,7 +156,7 @@ export const SubscriptionPage = () => {
             <div className="p-6 bg-white">
               {!showConfirmation ? (
                 <>
-                  <p className="text-sm text-[#1F2328]/60 mb-5 text-center">Each additional event costs <strong>₹10</strong>.</p>
+                  <p className="text-sm text-[#1F2328]/60 mb-5 text-center">Each additional event costs <strong>₹{pricePerEvent}</strong>.</p>
                   
                   <div className="mb-6">
                     <label className="block text-sm font-medium text-[#1F2328] mb-2 text-center">How many events do you want to add?</label>
