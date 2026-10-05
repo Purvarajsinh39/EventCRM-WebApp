@@ -351,7 +351,7 @@ const ApiDoc = () => {
                     title: 'Get Active Scanners',
                     method: 'GET',
                     endpoint: '/api/organization/active-scanners',
-                    description: 'Fetch all active (approved) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    description: 'Fetch all active (approved) scanners belonging to the authenticated organization. Supports pagination (`page`, `limit`) and `search` (by name or email). Requires Authorization Bearer token.',
                     requiresAuth: true,
                     request: null,
                     response: {
@@ -373,7 +373,13 @@ const ApiDoc = () => {
                                 createdAt: "2026-10-01T10:00:00.000Z",
                                 updatedAt: "2026-10-02T10:00:00.000Z"
                             }
-                        ]
+                        ],
+                        pagination: {
+                            total: 10,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 1
+                        }
                     },
                     status: 200
                 },
@@ -382,7 +388,7 @@ const ApiDoc = () => {
                     title: 'Get Pending Scanners',
                     method: 'GET',
                     endpoint: '/api/organization/pending-scanners',
-                    description: 'Fetch all pending (unapproved) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    description: 'Fetch all pending (unapproved) scanners belonging to the authenticated organization. Supports pagination (`page`, `limit`) and `search` (by name or email). Requires Authorization Bearer token.',
                     requiresAuth: true,
                     request: null,
                     response: {
@@ -401,7 +407,13 @@ const ApiDoc = () => {
                                 isApproved: false,
                                 createdAt: "2026-10-01T10:00:00.000Z"
                             }
-                        ]
+                        ],
+                        pagination: {
+                            total: 5,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 1
+                        }
                     },
                     status: 200
                 },
@@ -424,7 +436,7 @@ const ApiDoc = () => {
                     title: 'Get Trashed Scanners',
                     method: 'GET',
                     endpoint: '/api/organization/trashed-scanners',
-                    description: 'Fetch all trashed (soft deleted) scanners belonging to the authenticated organization. Requires Authorization Bearer token.',
+                    description: 'Fetch all trashed (soft deleted) scanners belonging to the authenticated organization. Supports pagination (`page`, `limit`) and `search` (by name or email). Requires Authorization Bearer token.',
                     requiresAuth: true,
                     request: null,
                     response: {
@@ -442,7 +454,13 @@ const ApiDoc = () => {
                                 isEmailVerified: true,
                                 isApproved: true
                             }
-                        ]
+                        ],
+                        pagination: {
+                            total: 2,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 1
+                        }
                     },
                     status: 200
                 },
@@ -780,6 +798,83 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                { isSubHeader: true, id: 'sub-org-attendees', title: 'Attendees' },
+                {
+                    id: 'get-all-attendees',
+                    title: 'Get All Attendees',
+                    method: 'GET',
+                    endpoint: '/api/attendees',
+                    description: 'Fetch all attendees for the authenticated organizer. Supports pagination, search by name/email/ticketCode, and filtering by checkInStatus and ticketType.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64a2b1c3d4e5f60012345679",
+                                ticketCode: "TKT-2026-33BE4129",
+                                buyer: {
+                                    fullName: "John Doe",
+                                    email: "johndoe@example.com",
+                                    phone: "9876543210"
+                                },
+                                ticketTypeName: "General Admission",
+                                checkInStatus: "checked_in",
+                                checkedInAt: "2026-11-15T10:05:00.000Z"
+                            }
+                        ],
+                        stats: {
+                            total: 150,
+                            checkedIn: 120,
+                            notCheckedIn: 30
+                        },
+                        pagination: {
+                            total: 150,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 15
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-event-attendees',
+                    title: 'Get Event Attendees',
+                    method: 'GET',
+                    endpoint: '/api/attendees/event/:eventId',
+                    description: 'Fetch all attendees for a specific event. Supports pagination, search by name/email/ticketCode, and filtering by checkInStatus and ticketType.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64a2b1c3d4e5f60012345679",
+                                ticketCode: "TKT-2026-33BE4129",
+                                buyer: {
+                                    fullName: "John Doe",
+                                    email: "johndoe@example.com",
+                                    phone: "9876543210"
+                                },
+                                ticketTypeName: "General Admission",
+                                checkInStatus: "checked_in",
+                                checkedInAt: "2026-11-15T10:05:00.000Z"
+                            }
+                        ],
+                        stats: {
+                            total: 100,
+                            checkedIn: 85,
+                            notCheckedIn: 15
+                        },
+                        pagination: {
+                            total: 100,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 10
+                        }
+                    },
+                    status: 200
                 }
             ]
         },
@@ -845,6 +940,7 @@ const ApiDoc = () => {
                 }
             ]
         },
+
         {
             name: 'System',
             icon: <Server className="w-4 h-4 mr-2" />,
@@ -924,16 +1020,16 @@ const ApiDoc = () => {
     const generateCurl = (api, url) => {
         if (!api || !url) return '';
         let curl = `curl -X ${api.method} '${url}' \\\n  -H 'Content-Type: application/json'`;
-        
+
         if (api.requiresAuth) {
             curl += ` \\\n  -H 'Authorization: Bearer <token>'`;
         }
-        
+
         if (api.request && (api.method === 'POST' || api.method === 'PUT' || api.method === 'PATCH')) {
             const body = JSON.stringify(api.request);
             curl += ` \\\n  -d '${body}'`;
         }
-        
+
         return curl;
     };
 

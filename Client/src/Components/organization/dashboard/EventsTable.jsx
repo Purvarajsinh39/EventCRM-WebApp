@@ -40,7 +40,7 @@ export const EventsTable = ({ events }) => {
                     <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Edit Event">
                       <Edit className="w-4 h-4" />
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); /* Dummy for now */ }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
+                    <button onClick={(e) => { e.stopPropagation(); navigate(`/attendees?eventId=${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
                       <Users className="w-4 h-4" />
                     </button>
                   </div>
@@ -73,7 +73,7 @@ export const EventsTable = ({ events }) => {
                 <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Edit Event">
                   <Edit className="w-4 h-4" />
                 </button>
-                <button onClick={(e) => { e.stopPropagation(); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
+                <button onClick={(e) => { e.stopPropagation(); navigate(`/attendees?eventId=${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
                   <Users className="w-4 h-4" />
                 </button>
               </div>
