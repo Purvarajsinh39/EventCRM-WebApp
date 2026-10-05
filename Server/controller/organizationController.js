@@ -11,19 +11,38 @@ export const getActiveScanners = async (req, res) => {
 
     try {
         const { id, role } = req.user;
+        let { page = 1, limit = 10, search } = req.query;
+
+        page = parseInt(page);
+        limit = parseInt(limit);
+        const skip = (page - 1) * limit;
 
         if (role !== "organizer") {
             logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
             return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
         }
 
-        // Fetch all active scanners for this organizer
-        const activeScanners = await User.find({
+        let query = {
             role: "scanner",
             organizerId: id,
             isApproved: true,
             isDelete: false
-        }).select("-password").lean();
+        };
+
+        if (search) {
+            query['$or'] = [
+                { fullName: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const totalScanners = await User.countDocuments(query);
+        const activeScanners = await User.find(query)
+            .select("-password")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
 
         logger.info(`Successfully fetched ${activeScanners.length} active scanners`, logCtx);
         
@@ -42,7 +61,13 @@ export const getActiveScanners = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Active scanners fetched successfully.",
-            data: formattedScanners
+            data: formattedScanners,
+            pagination: {
+                total: totalScanners,
+                page,
+                limit,
+                totalPages: Math.ceil(totalScanners / limit)
+            }
         });
 
     } catch (error) {
@@ -58,18 +83,38 @@ export const getPendingScanners = async (req, res) => {
 
     try {
         const { id, role } = req.user;
+        let { page = 1, limit = 10, search } = req.query;
+
+        page = parseInt(page);
+        limit = parseInt(limit);
+        const skip = (page - 1) * limit;
 
         if (role !== "organizer") {
             logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
             return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
         }
 
-        const pendingScanners = await User.find({
+        let query = {
             role: "scanner",
             organizerId: id,
             isApproved: false,
             isDelete: false
-        }).select("-password").lean();
+        };
+
+        if (search) {
+            query['$or'] = [
+                { fullName: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const totalScanners = await User.countDocuments(query);
+        const pendingScanners = await User.find(query)
+            .select("-password")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
 
         logger.info(`Successfully fetched ${pendingScanners.length} pending scanners`, logCtx);
         
@@ -89,7 +134,13 @@ export const getPendingScanners = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Pending scanners fetched successfully.",
-            data: formattedScanners
+            data: formattedScanners,
+            pagination: {
+                total: totalScanners,
+                page,
+                limit,
+                totalPages: Math.ceil(totalScanners / limit)
+            }
         });
 
     } catch (error) {
@@ -151,17 +202,37 @@ export const getTrashedScanners = async (req, res) => {
 
     try {
         const { id, role } = req.user;
+        let { page = 1, limit = 10, search } = req.query;
+
+        page = parseInt(page);
+        limit = parseInt(limit);
+        const skip = (page - 1) * limit;
 
         if (role !== "organizer") {
             logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
             return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
         }
 
-        const trashedScanners = await User.find({
+        let query = {
             role: "scanner",
             organizerId: id,
             isDelete: true
-        }).select("-password").lean();
+        };
+
+        if (search) {
+            query['$or'] = [
+                { fullName: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const totalScanners = await User.countDocuments(query);
+        const trashedScanners = await User.find(query)
+            .select("-password")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
 
         logger.info(`Successfully fetched ${trashedScanners.length} trashed scanners`, logCtx);
         
@@ -180,7 +251,13 @@ export const getTrashedScanners = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Trashed scanners fetched successfully.",
-            data: formattedScanners
+            data: formattedScanners,
+            pagination: {
+                total: totalScanners,
+                page,
+                limit,
+                totalPages: Math.ceil(totalScanners / limit)
+            }
         });
 
     } catch (error) {

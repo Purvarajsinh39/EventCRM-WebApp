@@ -8,6 +8,7 @@ import organizationRoutes from "./route/organizationRoutes.js";
 import eventRoutes from "./route/eventRoutes.js";
 import subscriptionRoutes from "./route/subscriptionRoutes.js";
 import bookingRoutes from "./route/bookingRoutes.js";
+import attendeeRoutes from "./route/attendeeRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
@@ -47,6 +48,7 @@ App.use("/api/organization", organizationRoutes);
 App.use("/api/events", eventRoutes);
 App.use("/api/subscription", subscriptionRoutes);
 App.use("/api/bookings", bookingRoutes);
+App.use("/api/attendees", attendeeRoutes);
 
 connectDB()
     .then(() => {

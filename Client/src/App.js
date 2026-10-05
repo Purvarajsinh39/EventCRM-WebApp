@@ -47,7 +47,7 @@ function App() {
     const interceptor = axios.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response && error.response.status === 401) {
+        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
           // Clear token and redirect to login
           localStorage.removeItem('token');
           localStorage.removeItem('role');
