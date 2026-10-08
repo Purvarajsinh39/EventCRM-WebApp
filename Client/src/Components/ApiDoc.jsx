@@ -518,6 +518,114 @@ const ApiDoc = () => {
                     },
                     status: 200
                 },
+                {
+                    id: 'assign-event-to-scanner',
+                    title: 'Assign Event to Scanner',
+                    method: 'POST',
+                    endpoint: '/api/organization/assign-event',
+                    description: 'Assign a specific event to a scanner. The event and the scanner must both belong to the authenticated organizer. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: {
+                        eventId: "64b3c2d4e5f6g70012345680",
+                        scannerId: "64a2b1c3d4e5f60012345679"
+                    },
+                    response: {
+                        success: true,
+                        message: "Event assigned to scanner successfully.",
+                        data: {
+                            _id: "65a1b2c3d4e5f60012345678",
+                            eventId: "64b3c2d4e5f6g70012345680",
+                            scannerId: "64a2b1c3d4e5f60012345679",
+                            organizerId: "64a2b1c3d4e5f60012345678",
+                            assignedAt: "2026-10-08T08:30:00.000Z",
+                            status: 1,
+                            createdAt: "2026-10-08T08:30:00.000Z",
+                            updatedAt: "2026-10-08T08:30:00.000Z"
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'get-scanner-assignments',
+                    title: 'Get Scanner Assignments',
+                    method: 'GET',
+                    endpoint: '/api/organization/scanner/:id/assignments',
+                    description: 'Fetch all active and suspended event assignments for a specific scanner. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "65a1b2c3d4e5f60012345678",
+                                eventId: {
+                                    _id: "64b3c2d4e5f6g70012345680",
+                                    title: "Tech Fest 2026"
+                                },
+                                scannerId: "64a2b1c3d4e5f60012345679",
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                status: 1,
+                                createdAt: "2026-10-08T08:30:00.000Z",
+                                updatedAt: "2026-10-08T08:30:00.000Z"
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-event-assignments',
+                    title: 'Get Event Assignments',
+                    method: 'GET',
+                    endpoint: '/api/organization/event/:id/assignments',
+                    description: 'Fetch all active and suspended scanner assignments for a specific event (deleted scanners are automatically excluded). Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "65a1b2c3d4e5f60012345678",
+                                eventId: "64b3c2d4e5f6g70012345680",
+                                scannerId: {
+                                    _id: "64a2b1c3d4e5f60012345679",
+                                    fullName: "Jane Scanner",
+                                    email: "jane@techevents.com"
+                                },
+                                organizerId: "64a2b1c3d4e5f60012345678",
+                                status: 1,
+                                createdAt: "2026-10-08T08:30:00.000Z",
+                                updatedAt: "2026-10-08T08:30:00.000Z"
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'update-scanner-status',
+                    title: 'Update Scanner Status',
+                    method: 'PATCH',
+                    endpoint: '/api/organization/assign-event/:id/status',
+                    description: 'Update the status of an event scanner assignment (1 for active, 0 for not active). The assignment must belong to the authenticated organizer. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: {
+                        status: 1
+                    },
+                    response: {
+                        success: true,
+                        message: "Scanner status updated successfully.",
+                        data: {
+                            _id: "65a1b2c3d4e5f60012345678",
+                            eventId: "64b3c2d4e5f6g70012345680",
+                            scannerId: "64a2b1c3d4e5f60012345679",
+                            organizerId: "64a2b1c3d4e5f60012345678",
+                            assignedAt: "2026-10-08T08:30:00.000Z",
+                            status: 1,
+                            createdAt: "2026-10-08T08:30:00.000Z",
+                            updatedAt: "2026-10-08T08:45:00.000Z"
+                        }
+                    },
+                    status: 200
+                },
                 { isSubHeader: true, id: 'sub-org-events', title: 'Events' },
                 {
                     id: 'create-event',
@@ -1197,6 +1305,13 @@ const ApiDoc = () => {
                                 {copiedStates[`url-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
                             </button>
                         </div>
+
+                        {/* Description Area */}
+                        {currentApi.description && (
+                            <div className="text-sm text-gray-300 bg-[#252525] p-3 rounded border border-[#333333] shrink-0">
+                                {currentApi.description}
+                            </div>
+                        )}
 
                         {/* Request Area */}
                         <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0 relative">

@@ -306,12 +306,24 @@ export const getEvents = async (req, res) => {
       .select('title description venue.name startDate endDate status createdAt')
       .sort({ createdAt: -1 });
 
+    const EventScanner = (await import('../model/EventScanner.js')).default;
+    const User = (await import('../model/User.js')).default;
+    const activeScanners = await User.find({ organizerId, role: 'scanner', isDelete: false }).select('_id');
+    const activeScannerIds = activeScanners.map(s => s._id);
+
     const eventsWithTickets = await Promise.all(events.map(async (event) => {
       const ticketTypes = await TicketType.find({ eventId: event._id })
         .select('name quantity soldQuantity');
+      const scannerCount = await EventScanner.countDocuments({ 
+        eventId: event._id, 
+        organizerId, 
+        scannerId: { $in: activeScannerIds },
+        status: { $in: [0, 1] } 
+      });
       return {
         ...event.toObject(),
-        ticketTypes
+        ticketTypes,
+        scannerCount
       };
     }));
 
@@ -325,6 +337,7 @@ export const getEvents = async (req, res) => {
       startDate: e.startDate,
       endDate: e.endDate,
       status: e.status,
+      scannerCount: e.scannerCount,
       ticketTypes: e.ticketTypes.map(t => ({
         name: t.name,
         quantity: t.quantity,

@@ -47,7 +47,7 @@ export const EventsPage = () => {
                 total: t.quantity
               })),
               attendees: 0,
-              scanners: 0,
+              scanners: event.scannerCount || 0,
               createdAt: new Date(event.createdAt).toLocaleDateString('en-US', options)
             };
           });
