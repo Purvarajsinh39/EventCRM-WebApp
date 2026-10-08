@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Clock, MapPin, ArrowRight, Edit, Globe, Users } from 'lucide-react';
+import { Calendar, Clock, MapPin, ArrowRight, Edit, Globe, Users, Scan } from 'lucide-react';
 
 export const EventCard = ({ event }) => {
   const navigate = useNavigate();
@@ -89,6 +89,9 @@ export const EventCard = ({ event }) => {
         <div className="flex items-center gap-2">
           <button onClick={(e) => { e.stopPropagation(); navigate(`/attendees?eventId=${event.id}`); }} className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="View Attendance">
             <Users className="w-4 h-4" />
+          </button>
+          <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/scanners`); }} className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="Manage Scanners">
+            <Scan className="w-4 h-4" />
           </button>
           <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/edit`); }} className="p-1.5 rounded-lg text-[#1F2328]/40 hover:text-[#1F2328] hover:bg-[#1F2328]/5 transition-colors" title="Edit Event">
             <Edit className="w-4 h-4" />

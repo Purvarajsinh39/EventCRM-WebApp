@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ScanLine } from '../Icons';
-import { Trash2, CalendarPlus, RotateCcw } from 'lucide-react';
+import { Trash2, RotateCcw, CalendarPlus } from 'lucide-react';
 import { AssignEventModal, ConfirmActionModal } from './Modals';
 import toast from 'react-hot-toast';
 import { StatCard } from '../StatCard';
@@ -17,7 +17,6 @@ export const ScannersPage = () => {
   const [showTrashed, setShowTrashed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState('All Events');
-  const [statusFilter, setStatusFilter] = useState('All Status');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [assignEventModal, setAssignEventModal] = useState({ isOpen: false, scannerId: null, scannerName: '' });
@@ -69,10 +68,12 @@ export const ScannersPage = () => {
           email: s.email,
           phone: s.mobile,
           event: s.event || 'Unassigned',
+          assignmentId: s.assignmentId || null,
+          assignmentStatus: s.assignmentStatus || 0,
           scansToday: s.scansToday || 0,
           totalScans: s.totalScans || 0,
           lastScan: s.lastScan || 'Never',
-          status: 'Active',
+          status: s.assignmentStatus === 1 ? 'Active' : s.assignmentStatus === 0 ? 'Suspended' : 'Offline',
           isTrashed: false
         }));
         setActiveScanners(mappedScanners);
@@ -173,17 +174,29 @@ export const ScannersPage = () => {
     }
   };
 
-  const handleAssignEvent = (eventId) => {
-    setActiveScanners(prev => prev.map(s => s.id === assignEventModal.scannerId ? { ...s, event: eventId } : s));
-    setAssignEventModal({ isOpen: false, scannerId: null, scannerName: '' });
-    toast.success('Event assigned successfully.');
+  const handleAssignEvent = async (eventId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/organization/assign-event`, {
+        eventId,
+        scannerId: assignEventModal.scannerId
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        toast.success('Event assigned successfully.');
+        setAssignEventModal({ isOpen: false, scannerId: null, scannerName: '' });
+        fetchScanners();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to assign event');
+    }
   };
 
   // Filters
   const sourceScanners = showTrashed ? trashedScanners : activeScanners;
   const filteredScanners = sourceScanners.filter(s => {
     if (eventFilter !== 'All Events' && s.event !== eventFilter) return false;
-    if (statusFilter !== 'All Status' && s.status !== statusFilter) return false;
     if (searchQuery && !s.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
@@ -246,7 +259,7 @@ export const ScannersPage = () => {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <StatCard title="Pending Requests" value={pendingRequests.length} supporting="Awaiting approval" icon={ScanLine} />
-        <StatCard title="Active Scanners" value={activeScanners.filter(s => s.status === 'Active').length} supporting="Currently approved" icon={ScanLine} />
+        <StatCard title="Approved Scanners" value={activeScanners.length} supporting="Currently active" icon={ScanLine} />
         <StatCard title="Total Scans" value={totalScansAll.toLocaleString()} supporting="Across all scanners" icon={ScanLine} />
         <StatCard title="Today's Scans" value={todayScansAll.toLocaleString()} supporting="Tickets scanned today" icon={ScanLine} />
       </div>
@@ -334,18 +347,12 @@ export const ScannersPage = () => {
               />
               Show Trashed
             </label>
-            <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-white">
+            <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-white max-w-[150px]">
               <option value="All Events">All Events</option>
-              <option value="Tech Fest">Tech Fest</option>
-              <option value="Garba Night">Garba Night</option>
-              <option value="College Fest">College Fest</option>
-            </select>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-white">
-              <option value="All Status">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Offline">Offline</option>
-              <option value="Suspended">Suspended</option>
-              <option value="Trashed">Trashed</option>
+              {Array.from(new Set(sourceScanners.map(s => s.event).filter(e => e && e !== 'Unassigned'))).map(evtName => (
+                <option key={evtName} value={evtName}>{evtName}</option>
+              ))}
+              <option value="Unassigned">Unassigned</option>
             </select>
           </div>
         </div>
@@ -356,11 +363,10 @@ export const ScannersPage = () => {
             <thead className="bg-gray-50 border-b border-[#1F2328]/5">
               <tr>
                 <th className="px-6 py-3 font-medium text-[#1F2328]/60">Scanner</th>
-                <th className="px-6 py-3 font-medium text-[#1F2328]/60">Assigned Event</th>
+                <th className="px-6 py-3 font-medium text-[#1F2328]/60">Last Assigned Events</th>
                 <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-right">Scans Today</th>
                 <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-right">Total Scans</th>
                 <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-right">Last Scan</th>
-                <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-center">Status</th>
                 <th className="px-6 py-3 font-medium text-[#1F2328]/60 text-center">Actions</th>
               </tr>
             </thead>
@@ -376,9 +382,6 @@ export const ScannersPage = () => {
                   <td className="px-6 py-4 text-right font-medium">{scanner.totalScans}</td>
                   <td className="px-6 py-4 text-right text-xs text-[#1F2328]/60">{scanner.lastScan}</td>
                   <td className="px-6 py-4 text-center">
-                    <StatusBadge status={scanner.status} />
-                  </td>
-                  <td className="px-6 py-4 text-center">
                     <div className="flex justify-center items-center gap-2">
                       {scanner.isTrashed ? (
                         <button
@@ -391,9 +394,9 @@ export const ScannersPage = () => {
                       ) : (
                         <>
                           <button
-                            onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
+                            onClick={(e) => { e.stopPropagation(); navigate(`/scanners/${scanner.id}/events`); }}
                             className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
-                            title="Assign Event"
+                            title="Manage Events"
                           >
                             <CalendarPlus className="w-4 h-4" />
                           </button>
@@ -410,7 +413,7 @@ export const ScannersPage = () => {
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan="7" className="px-6 py-8 text-center text-[#1F2328]/50">No scanners found.</td></tr>
+                <tr><td colSpan="6" className="px-6 py-8 text-center text-[#1F2328]/50">No scanners found.</td></tr>
               )}
             </tbody>
           </table>
@@ -437,9 +440,9 @@ export const ScannersPage = () => {
                   ) : (
                     <>
                       <button
-                        onClick={(e) => { e.stopPropagation(); setAssignEventModal({ isOpen: true, scannerId: scanner.id, scannerName: scanner.name }); }}
+                        onClick={(e) => { e.stopPropagation(); navigate(`/scanners/${scanner.id}/events`); }}
                         className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10"
-                        title="Assign Event"
+                        title="Manage Events"
                       >
                         <CalendarPlus className="w-4 h-4" />
                       </button>
@@ -468,7 +471,6 @@ export const ScannersPage = () => {
                     <p className="font-semibold text-[#1F2328]">{scanner.totalScans}</p>
                   </div>
                 </div>
-                <StatusBadge status={scanner.status} />
               </div>
             </div>
           ))}
@@ -497,25 +499,5 @@ export const ScannersPage = () => {
   );
 };
 
-// Sub-components
-const StatusBadge = ({ status }) => {
-  const getStyles = () => {
-    switch (status.toLowerCase()) {
-      case 'active': return 'bg-green-100 text-green-700 border-green-200';
-      case 'offline': return 'bg-gray-100 text-gray-700 border-gray-200';
-      case 'suspended': return 'bg-red-100 text-red-700 border-red-200';
-      case 'pending': return 'bg-orange-100 text-orange-700 border-orange-200';
-      case 'trashed': return 'bg-red-100 text-red-700 border-red-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-200';
-    }
-  };
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase border ${getStyles()}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>
-      {status}
-    </span>
-  );
-};
 
 

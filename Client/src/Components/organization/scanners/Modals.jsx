@@ -1,10 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '../Icons';
 import { AlertCircle } from 'lucide-react';
+import axios from 'axios';
 
 export const AssignEventModal = ({ isOpen, onClose, scannerName, onAssign }) => {
   const [selectedEvent, setSelectedEvent] = useState('');
+  const [events, setEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchEvents();
+      setSelectedEvent('');
+    }
+  }, [isOpen]);
+
+  const fetchEvents = async () => {
+    try {
+      setLoadingEvents(true);
+      const token = localStorage.getItem('token');
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const res = await axios.get(`${baseUrl}/api/events`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        setEvents(res.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch events:", error);
+    } finally {
+      setLoadingEvents(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -35,19 +63,21 @@ export const AssignEventModal = ({ isOpen, onClose, scannerName, onAssign }) => 
               onChange={(e) => setSelectedEvent(e.target.value)}
               className="w-full px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B]" 
               required
+              disabled={loadingEvents}
             >
-              <option value="">Select Event...</option>
-              <option value="Tech Fest">Tech Fest</option>
-              <option value="Garba Night">Garba Night</option>
-              <option value="College Fest">College Fest</option>
-              <option value="Startup Meetup">Startup Meetup</option>
+              <option value="">{loadingEvents ? 'Loading events...' : 'Select Event...'}</option>
+              {events.map((evt) => (
+                <option key={evt.id || evt._id} value={evt.id || evt._id}>
+                  {evt.title}
+                </option>
+              ))}
             </select>
           </div>
           <div className="pt-4 flex gap-3">
             <button type="button" onClick={onClose} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-[#1F2328] rounded-lg font-medium text-sm">
               Cancel
             </button>
-            <button type="submit" className="flex-1 px-4 py-2 bg-[#F7A23B] hover:bg-[#e08f2a] text-[#1F2328] rounded-lg font-medium text-sm shadow-sm">
+            <button type="submit" disabled={loadingEvents || !selectedEvent} className="flex-1 px-4 py-2 bg-[#F7A23B] hover:bg-[#e08f2a] disabled:opacity-50 text-[#1F2328] rounded-lg font-medium text-sm shadow-sm">
               Assign Event
             </button>
           </div>

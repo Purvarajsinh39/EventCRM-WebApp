@@ -46,17 +46,40 @@ export const getActiveScanners = async (req, res) => {
 
         logger.info(`Successfully fetched ${activeScanners.length} active scanners`, logCtx);
         
-        const formattedScanners = activeScanners.map(scanner => ({
-            id: scanner._id,
-            fullName: scanner.fullName,
-            email: scanner.email,
-            mobile: scanner.mobile,
-            role: scanner.role,
-            orgCode: scanner.orgCode,
-            organizerId: scanner.organizerId,
-            isEmailVerified: scanner.isEmailVerified,
-            isApproved: scanner.isApproved
-        }));
+        const EventScanner = (await import("../model/EventScanner.js")).default;
+        const Event = (await import("../model/Event.js")).default;
+        
+        const scannerIds = activeScanners.map(s => s._id);
+        const assignments = await EventScanner.find({ scannerId: { $in: scannerIds }, status: { $in: [1, 0] } }).populate('eventId', 'title');
+        
+        const assignmentMap = {};
+        assignments.forEach(a => {
+            if (a.eventId) {
+                assignmentMap[a.scannerId.toString()] = {
+                    event: a.eventId.title,
+                    assignmentId: a._id,
+                    assignmentStatus: a.status
+                };
+            }
+        });
+
+        const formattedScanners = activeScanners.map(scanner => {
+            const assignmentInfo = assignmentMap[scanner._id.toString()] || {};
+            return {
+                id: scanner._id,
+                fullName: scanner.fullName,
+                email: scanner.email,
+                mobile: scanner.mobile,
+                role: scanner.role,
+                orgCode: scanner.orgCode,
+                organizerId: scanner.organizerId,
+                isEmailVerified: scanner.isEmailVerified,
+                isApproved: scanner.isApproved,
+                event: assignmentInfo.event || null,
+                assignmentId: assignmentInfo.assignmentId || null,
+                assignmentStatus: assignmentInfo.assignmentStatus || null
+            };
+        });
 
         return res.status(200).json({
             success: true,
@@ -386,5 +409,142 @@ export const getScannerDetails = async (req, res) => {
     } catch (error) {
         logger.error("Failed to fetch scanner details", { ...logCtx, error: error.message });
         return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+export const assignEventToScanner = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'ASSIGN_EVENT_SCANNER', reqId };
+    logger.info("Request received to assign event to scanner", logCtx);
+
+    try {
+        const { id, role } = req.user;
+        const { eventId, scannerId } = req.body;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        if (!eventId || !scannerId) {
+            return res.status(400).json({ success: false, message: "eventId and scannerId are required." });
+        }
+
+        // Verify that the event belongs to the organizer
+        const Event = (await import("../model/Event.js")).default;
+        const event = await Event.findOne({ _id: eventId, organizerId: id });
+        if (!event) {
+            logger.warn(`Event not found or not belonging to organizer. EventId: ${eventId}`, logCtx);
+            return res.status(404).json({ success: false, message: "Event not found or access denied." });
+        }
+
+        // Verify that the scanner belongs to the organizer
+        const scanner = await User.findOne({ _id: scannerId, role: "scanner", organizerId: id, isDelete: false });
+        if (!scanner) {
+            logger.warn(`Scanner not found or not belonging to organizer. ScannerId: ${scannerId}`, logCtx);
+            return res.status(404).json({ success: false, message: "Scanner not found or access denied." });
+        }
+
+        // Assign the event to the scanner
+        const EventScanner = (await import("../model/EventScanner.js")).default;
+        
+        // Check if already assigned
+        const existingAssignment = await EventScanner.findOne({ eventId, scannerId });
+        if (existingAssignment) {
+            if (existingAssignment.status === 0) {
+                existingAssignment.status = 1;
+                existingAssignment.assignedAt = new Date();
+                await existingAssignment.save();
+                logger.info(`Reassigned event ${eventId} to scanner ${scannerId}`, logCtx);
+                return res.status(200).json({ success: true, message: "Event reassigned to scanner successfully.", data: existingAssignment });
+            }
+            return res.status(400).json({ success: false, message: "Event is already assigned to this scanner." });
+        }
+
+        const newAssignment = new EventScanner({
+            eventId,
+            scannerId,
+            organizerId: id
+        });
+        
+        await newAssignment.save();
+
+        logger.info(`Successfully assigned event ${eventId} to scanner ${scannerId}`, logCtx);
+        return res.status(201).json({
+            success: true,
+            message: "Event assigned to scanner successfully.",
+            data: newAssignment
+        });
+
+    } catch (error) {
+        logger.error("Failed to assign event to scanner", { ...logCtx, error: error.message });
+        if (error.code === 11000) {
+            return res.status(400).json({ success: false, message: "Event is already assigned to this scanner." });
+        }
+        return res.status(500).json({ success: false, message: "Failed to assign event to scanner." });
+    }
+};
+
+export const updateEventScannerStatus = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'UPDATE_SCANNER_STATUS', reqId };
+    logger.info("Request received to update event scanner status", logCtx);
+
+    try {
+        const { id, role } = req.user;
+        const assignmentId = req.params.id;
+        const { status } = req.body;
+
+        if (role !== "organizer") {
+            logger.warn("Unauthorized access attempt: Not an organizer", logCtx);
+            return res.status(403).json({ success: false, message: "Unauthorized: Only organizers can access this." });
+        }
+
+        if (status !== 1 && status !== 0) {
+            return res.status(400).json({ success: false, message: "Invalid status. Must be 1 (active) or 0 (inactive)." });
+        }
+
+        const EventScanner = (await import("../model/EventScanner.js")).default;
+        const assignment = await EventScanner.findOne({ _id: assignmentId, organizerId: id });
+
+        if (!assignment) {
+            logger.warn(`Event scanner assignment not found or access denied. AssignmentId: ${assignmentId}`, logCtx);
+            return res.status(404).json({ success: false, message: "Assignment not found or access denied." });
+        }
+
+        assignment.status = status;
+        await assignment.save();
+
+        logger.info(`Successfully updated status to ${status} for assignment ${assignmentId}`, logCtx);
+        return res.status(200).json({
+            success: true,
+            message: "Scanner status updated successfully.",
+            data: assignment
+        });
+
+    } catch (error) {
+        logger.error("Failed to update event scanner status", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Failed to update status." });
+    }
+};
+
+export const getScannerAssignments = async (req, res) => {
+    try {
+        const EventScanner = (await import('../model/EventScanner.js')).default;
+        const assignments = await EventScanner.find({ scannerId: req.params.id, status: { $in: [1, 0] } }).populate('eventId', 'title');
+        res.status(200).json({ success: true, data: assignments });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Failed to fetch assignments.' });
+    }
+};
+
+export const getEventAssignments = async (req, res) => {
+    try {
+        const EventScanner = (await import('../model/EventScanner.js')).default;
+        let assignments = await EventScanner.find({ eventId: req.params.id, status: { $in: [1, 0] } }).populate('scannerId', 'fullName email _id isDelete');
+        assignments = assignments.filter(a => a.scannerId && !a.scannerId.isDelete);
+        res.status(200).json({ success: true, data: assignments });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Failed to fetch event assignments.' });
     }
 };

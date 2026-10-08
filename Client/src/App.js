@@ -25,9 +25,11 @@ const EventsPage = lazy(() => import('./Components/organization/events/EventsPag
 const EventDetailsPage = lazy(() => import('./Components/organization/events/EventDetailsPage').then(m => ({ default: m.EventDetailsPage })));
 const EditEventPage = lazy(() => import('./Components/organization/events/EditEventPage').then(m => ({ default: m.EditEventPage })));
 const CreateEventPage = lazy(() => import('./Components/organization/events/CreateEventPage').then(m => ({ default: m.CreateEventPage })));
+const EventScannersPage = lazy(() => import('./Components/organization/events/EventScannersPage').then(m => ({ default: m.EventScannersPage })));
 
 const ScannersPage = lazy(() => import('./Components/organization/scanners/ScannersPage').then(m => ({ default: m.ScannersPage })));
 const ScannerDetailsPage = lazy(() => import('./Components/organization/scanners/ScannerDetailsPage').then(m => ({ default: m.ScannerDetailsPage })));
+const ScannerEventsPage = lazy(() => import('./Components/organization/scanners/ScannerEventsPage').then(m => ({ default: m.ScannerEventsPage })));
 
 const AttendeesPage = lazy(() => import('./Components/organization/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
 const SettingsPage = lazy(() => import('./Components/organization/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
@@ -115,11 +117,13 @@ function App() {
             <Route path="/events/new" element={<CreateEventPage />} />
             <Route path="/events/:id" element={<EventDetailsPage />} />
             <Route path="/events/:id/edit" element={<EditEventPage />} />
+            <Route path="/events/:id/scanners" element={<EventScannersPage />} />
             <Route path="/attendees" element={<AttendeesPage />} />
             <Route path="/subscription" element={<SubscriptionPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/scanners" element={<ScannersPage />} />
             <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
+            <Route path="/scanners/:id/events" element={<ScannerEventsPage />} />
           </Route>
 
           <Route path="/api-docs" element={<ApiDoc />} />

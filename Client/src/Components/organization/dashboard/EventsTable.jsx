@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Edit, Eye, Users } from 'lucide-react';
+import { Edit, Eye, Users, Scan } from 'lucide-react';
 
 export const EventsTable = ({ events }) => {
   const navigate = useNavigate();
@@ -43,6 +43,9 @@ export const EventsTable = ({ events }) => {
                     <button onClick={(e) => { e.stopPropagation(); navigate(`/attendees?eventId=${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
                       <Users className="w-4 h-4" />
                     </button>
+                    <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/scanners`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Manage Scanners">
+                      <Scan className="w-4 h-4" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -75,6 +78,9 @@ export const EventsTable = ({ events }) => {
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); navigate(`/attendees?eventId=${event.id}`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="View Attendance">
                   <Users className="w-4 h-4" />
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); navigate(`/events/${event.id}/scanners`); }} className="p-1.5 bg-gray-50 hover:bg-gray-100 text-[#1F2328] rounded transition-colors border border-[#1F2328]/10" title="Manage Scanners">
+                  <Scan className="w-4 h-4" />
                 </button>
               </div>
             </div>
