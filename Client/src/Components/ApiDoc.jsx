@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan } from 'lucide-react';
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -345,6 +345,54 @@ const ApiDoc = () => {
             name: 'Organization',
             icon: <Building className="w-4 h-4 mr-2" />,
             endpoints: [
+                { isSubHeader: true, id: 'sub-org-announcements', title: 'Announcements' },
+                {
+                    id: 'create-announcement',
+                    title: 'Create Announcement',
+                    method: 'POST',
+                    endpoint: '/api/announcements',
+                    description: 'Create a new announcement for event scanners.',
+                    requiresAuth: true,
+                    request: {
+                        eventId: "64b3c2d4e5f6g70012345680",
+                        title: "Event Starts at 10 AM",
+                        message: "All scanners must report to the main entrance by 9:30 AM.",
+                        type: "event_update",
+                        priority: "high",
+                        recipientType: "event_scanners",
+                        sendEmail: true
+                    },
+                    response: {
+                        success: true,
+                        message: "Announcement created successfully",
+                        data: {
+                            _id: "64f0b3b3a3b3a3b3a3b3a3b3",
+                            title: "Event Starts at 10 AM",
+                            message: "All scanners must report to the main entrance by 9:30 AM."
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'get-event-announcements',
+                    title: 'Get Event Announcements',
+                    method: 'GET',
+                    endpoint: '/api/announcements/event/:eventId',
+                    description: 'Get all announcements for a specific event.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64f0b3b3a3b3a3b3a3b3a3b3",
+                                title: "Event Starts at 10 AM",
+                                message: "All scanners must report to the main entrance by 9:30 AM."
+                            }
+                        ]
+                    },
+                    status: 200
+                },
                 { isSubHeader: true, id: 'sub-org-scanners', title: 'Scanners' },
                 {
                     id: 'get-active-scanners',
@@ -1049,6 +1097,56 @@ const ApiDoc = () => {
             ]
         },
 
+        {
+            name: 'Scanner API',
+            icon: <Scan className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'get-scanner-announcements',
+                    title: 'Get My Announcements',
+                    method: 'GET',
+                    endpoint: '/api/announcements/scanner',
+                    description: 'Get all announcements sent to the logged-in scanner.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64f0b3b3a3b3a3b3a3b3a3b3",
+                                title: "Event Starts at 10 AM",
+                                message: "All scanners must report to the main entrance by 9:30 AM.",
+                                eventId: {
+                                    _id: "64b3c2d4e5f6g70012345680",
+                                    title: "Tech Conference 2026"
+                                }
+                            }
+                        ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-scanner-events',
+                    title: 'Get My Assigned Events',
+                    method: 'GET',
+                    endpoint: '/api/scanner/events',
+                    description: 'Get all events the logged-in scanner is assigned to.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                id: "64b3c2d4e5f6g70012345680",
+                                title: "Tech Conference 2026",
+                                venue: { name: "Main Hall" }
+                            }
+                        ]
+                    },
+                    status: 200
+                }
+            ]
+        },
         {
             name: 'System',
             icon: <Server className="w-4 h-4 mr-2" />,

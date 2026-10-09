@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
 import {
   LayoutDashboard,
   Calendar,
@@ -17,6 +17,7 @@ const navItems = [
   { name: 'Events', path: '/events', icon: Calendar },
   { name: 'Attendees', path: '/attendees', icon: Users },
   { name: 'Scanners', path: '/scanners', icon: ScanLine },
+  { name: 'Announcements', path: '/announcements', icon: Megaphone },
   { name: 'Subscription', path: '/subscription', icon: CreditCard },
 ];
 
