@@ -9,11 +9,13 @@ import {
   LogOut,
   Copy,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Calendar as CalendarIcon
 } from 'lucide-react';
 
 const navItems = [
   { name: 'Home', path: '/scanner-dashboard', icon: LayoutDashboard },
+  { name: 'My Events', path: '/scanner/events', icon: CalendarIcon },
   { name: 'Attendees', path: '/scanner/attendees', icon: Users },
   { name: 'Scanner', path: '/scanner/scan', icon: ScanLine },
   { name: 'Announcements', path: '/scanner/announcements', icon: Bell },

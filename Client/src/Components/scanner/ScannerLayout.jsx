@@ -46,7 +46,7 @@ export const ScannerLayout = () => {
     <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-outfit lg:pb-0">
       
       {/* Sidebar (Desktop fixed, Hidden on Mobile) */}
-      <div className="hidden lg:block">
+      <div className="hidden lg:block relative z-10 transition-all duration-300">
         <ScannerSidebar 
           isOpen={sidebarOpen} 
           closeSidebar={closeSidebar} 

@@ -20,6 +20,9 @@ const ScannerDashboard = lazy(() => import('./Components/scanner/dashboard/Scann
 const ScannerLayout = lazy(() => import('./Components/scanner/ScannerLayout').then(m => ({ default: m.ScannerLayout })));
 const ScannerWaitingPage = lazy(() => import('./Components/scanner/waiting/ScannerWaitingPage').then(m => ({ default: m.ScannerWaitingPage })));
 const ScannerSettings = lazy(() => import('./Components/scanner/settings/ScannerSettings').then(m => ({ default: m.ScannerSettings })));
+const MyScannerEventsPage = lazy(() => import('./Components/scanner/events/ScannerEventsPage').then(m => ({ default: m.ScannerEventsPage })));
+const ScannerEventDetailsPage = lazy(() => import('./Components/scanner/events/ScannerEventDetailsPage').then(m => ({ default: m.ScannerEventDetailsPage })));
+const ScannerAnnouncementsPage = lazy(() => import('./Components/scanner/announcements/ScannerAnnouncementsPage').then(m => ({ default: m.ScannerAnnouncementsPage })));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 const EventDetailsPage = lazy(() => import('./Components/organization/events/EventDetailsPage').then(m => ({ default: m.EventDetailsPage })));
@@ -34,6 +37,7 @@ const ScannerEventsPage = lazy(() => import('./Components/organization/scanners/
 const AttendeesPage = lazy(() => import('./Components/organization/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
 const SettingsPage = lazy(() => import('./Components/organization/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const SubscriptionPage = lazy(() => import('./Components/organization/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
+const AnnouncementsPage = lazy(() => import('./Components/organization/announcements/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })));
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
@@ -103,10 +107,12 @@ function App() {
           <Route path="/scanner-waiting" element={<AuthRoute allowedRoles={['scanner']}><ScannerWaitingPage /></AuthRoute>} />
           <Route element={<AuthRoute allowedRoles={['scanner']}><ScannerLayout /></AuthRoute>}>
             <Route path="/scanner-dashboard" element={<ScannerDashboard />} />
+            <Route path="/scanner/events" element={<MyScannerEventsPage />} />
+            <Route path="/scanner/events/:id" element={<ScannerEventDetailsPage />} />
             {/* Add placeholders for other scanner routes for now */}
             <Route path="/scanner/attendees" element={<div className="p-6">Attendees (Coming Soon)</div>} />
             <Route path="/scanner/scan" element={<div className="p-6">Scanner (Coming Soon)</div>} />
-            <Route path="/scanner/announcements" element={<div className="p-6">Announcements (Coming Soon)</div>} />
+            <Route path="/scanner/announcements" element={<ScannerAnnouncementsPage />} />
             <Route path="/scanner/settings" element={<ScannerSettings />} />
           </Route>
 
@@ -124,6 +130,7 @@ function App() {
             <Route path="/scanners" element={<ScannersPage />} />
             <Route path="/scanners/:id" element={<ScannerDetailsPage />} />
             <Route path="/scanners/:id/events" element={<ScannerEventsPage />} />
+            <Route path="/announcements" element={<AnnouncementsPage />} />
           </Route>
 
           <Route path="/api-docs" element={<ApiDoc />} />
