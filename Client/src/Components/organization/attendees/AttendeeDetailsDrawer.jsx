@@ -117,8 +117,8 @@ export const AttendeeDetailsDrawer = ({ isOpen, onClose, attendee }) => {
                   <span className="text-sm font-medium text-[#1F2328]">{attendee.checkedInAt ? new Date(attendee.checkedInAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : '—'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-[#1F2328]/60">Scanned By Scanner ID</span>
-                  <span className="text-sm font-medium text-[#1F2328]">{attendee.scannedBy || 'N/A'}</span>
+                  <span className="text-sm text-[#1F2328]/60">Scanned By</span>
+                  <span className="text-sm font-medium text-[#1F2328]">{attendee.checkedInBy?.fullName || 'N/A'}</span>
                 </div>
               </div>
             ) : (

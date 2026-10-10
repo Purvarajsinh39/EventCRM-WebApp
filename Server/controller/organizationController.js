@@ -63,8 +63,17 @@ export const getActiveScanners = async (req, res) => {
             }
         });
 
-        const formattedScanners = activeScanners.map(scanner => {
+        const formattedScanners = await Promise.all(activeScanners.map(async (scanner) => {
             const assignmentInfo = assignmentMap[scanner._id.toString()] || {};
+            
+            const Ticket = (await import("../model/Ticket.js")).default;
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            
+            const totalScans = await Ticket.countDocuments({ checkedInBy: scanner._id, checkInStatus: 'checked_in' });
+            const scansToday = await Ticket.countDocuments({ checkedInBy: scanner._id, checkInStatus: 'checked_in', checkedInAt: { $gte: todayStart } });
+            const lastScanTicket = await Ticket.findOne({ checkedInBy: scanner._id, checkInStatus: 'checked_in' }).sort({ checkedInAt: -1 }).lean();
+            
             return {
                 id: scanner._id,
                 fullName: scanner.fullName,
@@ -77,9 +86,12 @@ export const getActiveScanners = async (req, res) => {
                 isApproved: scanner.isApproved,
                 event: assignmentInfo.event || null,
                 assignmentId: assignmentInfo.assignmentId || null,
-                assignmentStatus: assignmentInfo.assignmentStatus || null
+                assignmentStatus: assignmentInfo.assignmentStatus || null,
+                totalScans,
+                scansToday,
+                lastScan: lastScanTicket ? lastScanTicket.checkedInAt : null
             };
-        });
+        }));
 
         return res.status(200).json({
             success: true,
@@ -400,6 +412,27 @@ export const getScannerDetails = async (req, res) => {
 
         logger.info(`Successfully fetched scanner details for: ${scannerId}`, logCtx);
         
+        const Ticket = (await import("../model/Ticket.js")).default;
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+
+        const ScanLog = (await import("../model/ScanLog.js")).default;
+
+        const totalScans = await Ticket.countDocuments({ checkedInBy: scannerId, checkInStatus: 'checked_in' });
+        const scansToday = await Ticket.countDocuments({ checkedInBy: scannerId, checkInStatus: 'checked_in', checkedInAt: { $gte: todayStart } });
+        const lastScanTicket = await Ticket.findOne({ checkedInBy: scannerId, checkInStatus: 'checked_in' }).sort({ checkedInAt: -1 }).lean();
+        
+        const recentScans = await ScanLog.find({ scannerId })
+            .populate('eventId', 'title')
+            .sort({ scannedAt: -1 })
+            .limit(5)
+            .lean();
+
+        scanner.totalScans = totalScans;
+        scanner.scansToday = scansToday;
+        scanner.lastScan = lastScanTicket ? lastScanTicket.checkedInAt : null;
+        scanner.recentScans = recentScans;
+
         return res.status(200).json({
             success: true,
             message: "Scanner details fetched successfully.",
@@ -409,6 +442,58 @@ export const getScannerDetails = async (req, res) => {
     } catch (error) {
         logger.error("Failed to fetch scanner details", { ...logCtx, error: error.message });
         return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+export const getScannerLogs = async (req, res) => {
+    const reqId = generateReqId();
+    const logCtx = { module: 'ORGANIZATION', operation: 'GET_SCANNER_LOGS', reqId };
+    
+    try {
+        const { id, role } = req.user;
+        const scannerId = req.params.id;
+        let { page = 1, limit = 5, eventId } = req.query;
+
+        page = parseInt(page);
+        limit = parseInt(limit);
+        const skip = (page - 1) * limit;
+
+        if (role !== "organizer") {
+            return res.status(403).json({ success: false, message: "Unauthorized." });
+        }
+
+        const User = (await import("../model/User.js")).default;
+        const scanner = await User.findOne({ _id: scannerId, role: "scanner", organizerId: id });
+        if (!scanner) return res.status(404).json({ success: false, message: "Scanner not found." });
+
+        const ScanLog = (await import("../model/ScanLog.js")).default;
+        
+        let query = { scannerId };
+        if (eventId && eventId !== 'All Events') {
+            query.eventId = eventId;
+        }
+
+        const totalScans = await ScanLog.countDocuments(query);
+        const recentScans = await ScanLog.find(query)
+            .populate('eventId', 'title')
+            .sort({ scannedAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
+
+        return res.status(200).json({
+            success: true,
+            data: recentScans,
+            pagination: {
+                total: totalScans,
+                page,
+                limit,
+                totalPages: Math.ceil(totalScans / limit)
+            }
+        });
+    } catch (error) {
+        logger.error("Failed to fetch scanner logs", { ...logCtx, error: error.message });
+        return res.status(500).json({ success: false, message: "Failed to fetch scanner logs." });
     }
 };
 

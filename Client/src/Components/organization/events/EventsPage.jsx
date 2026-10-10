@@ -46,7 +46,7 @@ export const EventsPage = () => {
                 sold: t.soldQuantity,
                 total: t.quantity
               })),
-              attendees: 0,
+              attendees: event.checkedInCount || 0,
               scanners: event.scannerCount || 0,
               createdAt: new Date(event.createdAt).toLocaleDateString('en-US', options)
             };

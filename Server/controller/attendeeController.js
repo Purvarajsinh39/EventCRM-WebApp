@@ -36,6 +36,7 @@ export const getAllAttendees = async (req, res) => {
 
         const attendees = await Ticket.find(query)
             .populate('eventId', 'title startDate')
+            .populate('checkedInBy', 'fullName')
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit);
@@ -96,6 +97,7 @@ export const getEventAttendees = async (req, res) => {
 
         const attendees = await Ticket.find(query)
             .populate('eventId', 'title startDate')
+            .populate('checkedInBy', 'fullName')
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit);

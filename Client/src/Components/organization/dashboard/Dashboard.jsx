@@ -44,6 +44,8 @@ export const Dashboard = () => {
               upcoming += 1;
             }
 
+            const eventAttendees = event.checkedInCount || 0;
+
             const options = { month: 'short', day: '2-digit', year: 'numeric' };
             
             return {
@@ -52,7 +54,7 @@ export const Dashboard = () => {
               date: new Date(event.startDate).toLocaleDateString('en-GB', options),
               venue: event.venue.name,
               tickets: soldTickets,
-              attendees: 0, // Placeholder until attendee module is built
+              attendees: eventAttendees,
               status: event.status.charAt(0).toUpperCase() + event.status.slice(1)
             };
           });
@@ -61,7 +63,7 @@ export const Dashboard = () => {
             totalEvents: events.length,
             upcomingEvents: upcoming,
             ticketsSold: totalSold,
-            attendees: 0 // Placeholder
+            attendees: formattedEvents.reduce((acc, curr) => acc + curr.attendees, 0)
           });
           
           // Show only top 5 recent events in dashboard table
