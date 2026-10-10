@@ -141,7 +141,7 @@ export const EventDetailsPage = () => {
         <div className="bg-white p-5 rounded-2xl border border-[#1F2328]/10 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-[#1F2328]/60 mb-1">Check-ins</p>
-            <h3 className="text-2xl font-bold text-[#1F2328]">{0} <span className="text-sm font-medium text-[#1F2328]/40">/ {ticketsSold}</span></h3>
+            <h3 className="text-2xl font-bold text-[#1F2328]">{event.checkedInCount || 0} <span className="text-sm font-medium text-[#1F2328]/40">/ {ticketsSold}</span></h3>
           </div>
           <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600">
             <Users className="w-6 h-6" />
@@ -205,6 +205,7 @@ export const EventDetailsPage = () => {
                     <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Ticket Name</th>
                     <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Price</th>
                     <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Sold</th>
+                    <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Scanned</th>
                     <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Inventory</th>
                     <th className="px-4 py-3 font-semibold text-[#1F2328]/60">Revenue</th>
                   </tr>
@@ -218,13 +219,14 @@ export const EventDetailsPage = () => {
                       </td>
                       <td className="px-4 py-3 font-medium">{ticket.price === 0 ? 'Free' : `₹${ticket.price}`}</td>
                       <td className="px-4 py-3 font-medium text-blue-600">{ticket.soldQuantity || 0}</td>
+                      <td className="px-4 py-3 font-medium text-[#F7A23B]">{ticket.checkedInCount || 0}</td>
                       <td className="px-4 py-3 font-medium text-[#1F2328]/70">{ticket.quantity}</td>
                       <td className="px-4 py-3 font-semibold text-green-600">₹{((ticket.soldQuantity || 0) * ticket.price).toLocaleString()}</td>
                     </tr>
                   ))}
                   {ticketTypes.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="px-4 py-8 text-center text-[#1F2328]/50">No ticket types found.</td>
+                      <td colSpan="6" className="px-4 py-8 text-center text-[#1F2328]/50">No ticket types found.</td>
                     </tr>
                   )}
                 </tbody>

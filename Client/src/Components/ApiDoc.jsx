@@ -407,7 +407,7 @@ const ApiDoc = () => {
                         message: "Active scanners fetched successfully.",
                         data: [
                             {
-                                _id: "64a2b1c3d4e5f60012345679",
+                                id: "64a2b1c3d4e5f60012345679",
                                 fullName: "Jane Scanner",
                                 email: "jane@techevents.com",
                                 mobile: "9876543210",
@@ -416,10 +416,12 @@ const ApiDoc = () => {
                                 organizerId: "64a2b1c3d4e5f60012345678",
                                 isEmailVerified: true,
                                 isApproved: true,
-                                isDelete: false,
-                                passwordResetTokenVersion: 0,
-                                createdAt: "2026-10-01T10:00:00.000Z",
-                                updatedAt: "2026-10-02T10:00:00.000Z"
+                                event: "Tech Fest 2026",
+                                assignmentId: "670a30000000000000000002",
+                                assignmentStatus: 1,
+                                totalScans: 120,
+                                scansToday: 45,
+                                lastScan: "2026-10-10T10:00:00.000Z"
                             }
                         ],
                         pagination: {
@@ -561,7 +563,55 @@ const ApiDoc = () => {
                             organizerId: "64a2b1c3d4e5f60012345678",
                             isEmailVerified: true,
                             isApproved: true,
-                            isDelete: false
+                            isDelete: false,
+                            totalScans: 120,
+                            scansToday: 45,
+                            lastScan: "2026-10-10T10:00:00.000Z",
+                            recentScans: [
+                                {
+                                    _id: "64a2b1c3d4e5f60012345688",
+                                    ticketCode: "TKT-2026-000101",
+                                    eventId: {
+                                        _id: "64a2b1c3d4e5f60012345678",
+                                        title: "Tech Fest 2026"
+                                    },
+                                    scanStatus: "success",
+                                    message: "Ticket validated successfully. Check-in completed.",
+                                    scannedAt: "2026-10-10T10:00:00.000Z"
+                                }
+                            ]
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-scanner-logs',
+                    title: 'Get Scanner Activity Logs',
+                    method: 'GET',
+                    endpoint: '/api/organization/scanner/:id/scans',
+                    description: 'Fetch paginated scanning activity logs for a specific scanner. Supports `page`, `limit` and `eventId` query parameters. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64a2b1c3d4e5f60012345688",
+                                ticketCode: "TKT-2026-000101",
+                                eventId: {
+                                    _id: "64a2b1c3d4e5f60012345678",
+                                    title: "Tech Fest 2026"
+                                },
+                                scanStatus: "success",
+                                message: "Ticket validated successfully. Check-in completed.",
+                                scannedAt: "2026-10-10T10:00:00.000Z"
+                            }
+                        ],
+                        pagination: {
+                            total: 120,
+                            page: 1,
+                            limit: 5,
+                            totalPages: 24
                         }
                     },
                     status: 200
@@ -776,6 +826,8 @@ const ApiDoc = () => {
                                 startDate: "2026-11-15T10:00:00.000Z",
                                 endDate: "2026-11-15T18:00:00.000Z",
                                 status: "live",
+                                scannerCount: 2,
+                                checkedInCount: 15,
                                 ticketTypes: [
                                     {
                                         name: "General Admission",
@@ -817,6 +869,8 @@ const ApiDoc = () => {
                             endDate: "2026-11-15T18:00:00.000Z",
                             bookingOpen: true,
                             status: "live",
+                            scannerCount: 2,
+                            checkedInCount: 15,
                             bannerUrl: "https://res.cloudinary.com/your_cloud_name/image/upload/v1/eventcrm/event-banner/banner_EVT-2026-1056.png",
                             ticketTypes: [
                                 {
@@ -825,6 +879,7 @@ const ApiDoc = () => {
                                     price: 199,
                                     quantity: 500,
                                     soldQuantity: 50,
+                                    checkedInCount: 15,
                                     availableQuantity: 450
                                 }
                             ]
@@ -1142,6 +1197,97 @@ const ApiDoc = () => {
                                 venue: { name: "Main Hall" }
                             }
                         ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'scan-ticket',
+                    title: 'Scan Ticket',
+                    method: 'POST',
+                    endpoint: '/api/scanner/scan-ticket',
+                    description: 'Verify a ticket QR code and mark it as checked-in by scanner. Validates if the scanner has access to the event and if the ticket is valid. If the ticket is invalid, it creates an invalid ScanLog entry.',
+                    requiresAuth: true,
+                    request: {
+                        ticketCode: "TKT-2026-000101"
+                    },
+                    response: {
+                        success: true,
+                        message: "Ticket validated successfully. Check-in completed.",
+                        data: {
+                            ticketCode: "TKT-2026-000101",
+                            eventId: "670a30000000000000000001",
+                            ticketTypeName: "General",
+                            attendeeName: "Rahul Patel",
+                            checkInStatus: "checked_in",
+                            checkedInAt: "2026-10-10T04:30:00.000Z"
+                        }
+                    },
+                    status: 200,
+                    errorResponses: [
+                        {
+                            status: 404,
+                            description: 'Invalid QR / Ticket not found',
+                            response: {
+                                success: false,
+                                message: "Ticket not found.",
+                                data: {
+                                    ticketCode: "FAKE-123",
+                                    scanStatus: "invalid"
+                                }
+                            }
+                        },
+                        {
+                            status: 400,
+                            description: 'Ticket already scanned',
+                            response: {
+                                success: false,
+                                message: "This ticket has already been scanned.",
+                                data: {
+                                    ticketCode: "TKT-2026-000101",
+                                    scanStatus: "already_scanned"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    id: 'get-scanner-attendees',
+                    title: 'Get Scanner Attendees (Scan Logs)',
+                    method: 'GET',
+                    endpoint: '/api/scanner/attendees',
+                    description: 'Fetch paginated attendees/scan logs for the currently logged-in scanner. Supports `page`, `limit`, `search` (by ticketCode), `eventId`, and `status` query parameters. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "64a2b1c3d4e5f60012345688",
+                                ticketCode: "TKT-2026-000101",
+                                eventId: {
+                                    _id: "64a2b1c3d4e5f60012345678",
+                                    title: "Tech Fest 2026"
+                                },
+                                ticketId: {
+                                    _id: "64a2b1c3d4e5f60012345999",
+                                    buyer: {
+                                        fullName: "Jane Doe",
+                                        email: "jane@example.com"
+                                    },
+                                    ticketTypeName: "General",
+                                    checkInStatus: "checked_in"
+                                },
+                                scanStatus: "success",
+                                message: "Ticket validated successfully. Check-in completed.",
+                                scannedAt: "2026-10-10T10:00:00.000Z"
+                            }
+                        ],
+                        pagination: {
+                            total: 50,
+                            page: 1,
+                            limit: 10,
+                            totalPages: 5
+                        }
                     },
                     status: 200
                 }

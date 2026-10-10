@@ -23,6 +23,8 @@ const ScannerSettings = lazy(() => import('./Components/scanner/settings/Scanner
 const MyScannerEventsPage = lazy(() => import('./Components/scanner/events/ScannerEventsPage').then(m => ({ default: m.ScannerEventsPage })));
 const ScannerEventDetailsPage = lazy(() => import('./Components/scanner/events/ScannerEventDetailsPage').then(m => ({ default: m.ScannerEventDetailsPage })));
 const ScannerAnnouncementsPage = lazy(() => import('./Components/scanner/announcements/ScannerAnnouncementsPage').then(m => ({ default: m.ScannerAnnouncementsPage })));
+const ScannerScanPage = lazy(() => import('./Components/scanner/scan/ScannerScanPage').then(m => ({ default: m.ScannerScanPage })));
+const ScannerAttendeesPage = lazy(() => import('./Components/scanner/attendees/ScannerAttendeesPage'));
 
 const EventsPage = lazy(() => import('./Components/organization/events/EventsPage').then(m => ({ default: m.EventsPage })));
 const EventDetailsPage = lazy(() => import('./Components/organization/events/EventDetailsPage').then(m => ({ default: m.EventDetailsPage })));
@@ -109,9 +111,8 @@ function App() {
             <Route path="/scanner-dashboard" element={<ScannerDashboard />} />
             <Route path="/scanner/events" element={<MyScannerEventsPage />} />
             <Route path="/scanner/events/:id" element={<ScannerEventDetailsPage />} />
-            {/* Add placeholders for other scanner routes for now */}
-            <Route path="/scanner/attendees" element={<div className="p-6">Attendees (Coming Soon)</div>} />
-            <Route path="/scanner/scan" element={<div className="p-6">Scanner (Coming Soon)</div>} />
+            <Route path="/scanner/attendees" element={<ScannerAttendeesPage />} />
+            <Route path="/scanner/scan" element={<ScannerScanPage />} />
             <Route path="/scanner/announcements" element={<ScannerAnnouncementsPage />} />
             <Route path="/scanner/settings" element={<ScannerSettings />} />
           </Route>

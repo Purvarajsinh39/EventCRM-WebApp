@@ -320,10 +320,13 @@ export const getEvents = async (req, res) => {
         scannerId: { $in: activeScannerIds },
         status: { $in: [0, 1] } 
       });
+      const Ticket = (await import('../model/Ticket.js')).default;
+      const checkedInCount = await Ticket.countDocuments({ eventId: event._id, checkInStatus: 'checked_in' });
       return {
         ...event.toObject(),
         ticketTypes,
-        scannerCount
+        scannerCount,
+        checkedInCount
       };
     }));
 
@@ -338,6 +341,7 @@ export const getEvents = async (req, res) => {
       endDate: e.endDate,
       status: e.status,
       scannerCount: e.scannerCount,
+      checkedInCount: e.checkedInCount,
       ticketTypes: e.ticketTypes.map(t => ({
         name: t.name,
         quantity: t.quantity,
@@ -370,11 +374,23 @@ export const getEventDetails = async (req, res) => {
 
     const ticketTypes = await TicketType.find({ eventId });
     
+    const Ticket = (await import('../model/Ticket.js')).default;
+    const checkedInCount = await Ticket.countDocuments({ eventId, checkInStatus: 'checked_in' });
+    
+    const ticketTypesWithStats = await Promise.all(ticketTypes.map(async (tt) => {
+      const checkedIn = await Ticket.countDocuments({ ticketTypeId: tt._id, checkInStatus: 'checked_in' });
+      return {
+        ...tt.toObject(),
+        checkedInCount: checkedIn
+      };
+    }));
+
     return res.status(200).json({
       success: true,
       data: {
         ...event.toObject(),
-        ticketTypes
+        ticketTypes: ticketTypesWithStats,
+        checkedInCount
       }
     });
   } catch (error) {

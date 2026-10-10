@@ -6,6 +6,7 @@ import { Trash2, RotateCcw, CalendarPlus } from 'lucide-react';
 import { AssignEventModal, ConfirmActionModal } from './Modals';
 import toast from 'react-hot-toast';
 import { StatCard } from '../StatCard';
+import { formatDistanceToNow } from 'date-fns';
 
 export const ScannersPage = () => {
   const navigate = useNavigate();
@@ -38,7 +39,7 @@ export const ScannersPage = () => {
           event: s.event || 'Unassigned',
           scansToday: s.scansToday || 0,
           totalScans: s.totalScans || 0,
-          lastScan: s.lastScan || 'Never',
+          lastScan: s.lastScan ? formatDistanceToNow(new Date(s.lastScan), { addSuffix: true }) : 'Never',
           status: 'Trashed',
           isTrashed: true
         }));
@@ -72,7 +73,7 @@ export const ScannersPage = () => {
           assignmentStatus: s.assignmentStatus || 0,
           scansToday: s.scansToday || 0,
           totalScans: s.totalScans || 0,
-          lastScan: s.lastScan || 'Never',
+          lastScan: s.lastScan ? formatDistanceToNow(new Date(s.lastScan), { addSuffix: true }) : 'Never',
           status: s.assignmentStatus === 1 ? 'Active' : s.assignmentStatus === 0 ? 'Suspended' : 'Offline',
           isTrashed: false
         }));
