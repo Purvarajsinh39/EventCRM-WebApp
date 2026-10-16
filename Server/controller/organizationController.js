@@ -626,7 +626,7 @@ export const getScannerAssignments = async (req, res) => {
 export const getEventAssignments = async (req, res) => {
     try {
         const EventScanner = (await import('../model/EventScanner.js')).default;
-        let assignments = await EventScanner.find({ eventId: req.params.id, status: { $in: [1, 0] } }).populate('scannerId', 'fullName email _id isDelete');
+        let assignments = await EventScanner.find({ eventId: req.params.id, status: { $in: [1, 0] } }).populate('scannerId', 'fullName email mobile _id isDelete');
         assignments = assignments.filter(a => a.scannerId && !a.scannerId.isDelete);
         res.status(200).json({ success: true, data: assignments });
     } catch (error) {

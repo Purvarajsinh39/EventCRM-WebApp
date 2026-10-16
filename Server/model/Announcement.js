@@ -56,6 +56,25 @@ const announcementSchema = new mongoose.Schema({
   emailSent: {
     type: Boolean,
     default: false
+  },
+  sendSms: {
+    type: Boolean,
+    default: false
+  },
+  smsStatus: {
+    type: String,
+    enum: ['not_requested', 'queued', 'partially_queued', 'failed', 'no_valid_recipients'],
+    default: 'not_requested'
+  },
+  smsStats: {
+    totalRequested: { type: Number, default: 0 },
+    validRecipients: { type: Number, default: 0 },
+    acceptedCount: { type: Number, default: 0 },
+    failedCount: { type: Number, default: 0 },
+    skippedCount: { type: Number, default: 0 }
+  },
+  smsSentAt: {
+    type: Date
   }
 }, {
   timestamps: true
