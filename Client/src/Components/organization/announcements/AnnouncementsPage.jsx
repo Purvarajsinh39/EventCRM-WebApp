@@ -16,7 +16,8 @@ import {
   Clock,
   Radio,
   Eye,
-  X
+  X,
+  Smartphone
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -35,7 +36,8 @@ export const AnnouncementsPage = () => {
     recipientType: 'all_attendees', // 'all_attendees' | 'specific_attendees' | 'event_scanners' | 'specific_scanners'
     scannerIds: [],
     attendeeIds: [],
-    sendEmail: true // Delivers direct email to attendee / scanner inboxes
+    sendEmail: true, // Delivers direct email to attendee / scanner inboxes
+    sendSms: false   // Optional SMS through Textbee (default unchecked)
   });
   
   const [assignedScanners, setAssignedScanners] = useState([]);
@@ -45,6 +47,7 @@ export const AnnouncementsPage = () => {
   
   // UI Enhancements: Preview Drawer / Modal & Filter for feed
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewTab, setPreviewTab] = useState('email'); // 'email' | 'sms'
   const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'attendees' | 'scanners'
   
   const [loading, setLoading] = useState(true);
@@ -277,15 +280,16 @@ export const AnnouncementsPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      if (res.data.success) {
-        toast.success(res.data.message || 'Announcement broadcasted successfully!');
+        if (res.data.success) {
+        toast.success(res.data.message || 'Announcement broadcasted successfully!', { duration: 5000 });
         setFormData(prev => ({
           ...prev,
           title: '',
           message: '',
           priority: 'medium',
           scannerIds: [],
-          attendeeIds: []
+          attendeeIds: [],
+          sendSms: false
         }));
         setShowPreviewModal(false);
         fetchAnnouncements(selectedEventId); // Refresh feed
@@ -304,6 +308,7 @@ export const AnnouncementsPage = () => {
     return (
       a.fullName.toLowerCase().includes(q) ||
       a.email.toLowerCase().includes(q) ||
+      (a.phone && a.phone.toLowerCase().includes(q)) ||
       a.ticketTypes.some(type => type.toLowerCase().includes(q))
     );
   });
@@ -708,7 +713,15 @@ export const AnnouncementsPage = () => {
                               />
                               <div className="truncate">
                                 <p className="text-xs font-bold text-[#1F2328] truncate">{attendee.fullName}</p>
-                                <p className="text-[11px] text-gray-500 truncate">{attendee.email}</p>
+                                <div className="flex items-center gap-2 text-[11px] text-gray-500 truncate mt-0.5">
+                                  <span className="truncate">{attendee.email}</span>
+                                  {attendee.phone && (
+                                    <>
+                                      <span className="text-gray-300">•</span>
+                                      <span className="font-mono text-gray-600 truncate">{attendee.phone}</span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -780,8 +793,16 @@ export const AnnouncementsPage = () => {
                                 className="w-4 h-4 text-[#F7A23B] border-gray-300 rounded focus:ring-[#F7A23B]"
                               />
                               <div className="truncate">
-                                <p className="text-xs font-bold text-[#1F2328]">{assignment.scannerId?.fullName}</p>
-                                <p className="text-[11px] text-gray-500">{assignment.scannerId?.email}</p>
+                                <p className="text-xs font-bold text-[#1F2328] truncate">{assignment.scannerId?.fullName}</p>
+                                <div className="flex items-center gap-2 text-[11px] text-gray-500 truncate mt-0.5">
+                                  <span className="truncate">{assignment.scannerId?.email}</span>
+                                  {assignment.scannerId?.mobile && (
+                                    <>
+                                      <span className="text-gray-300">•</span>
+                                      <span className="font-mono text-gray-600 truncate">{assignment.scannerId.mobile}</span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
                             <span className="text-[10px] font-semibold px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-200">
@@ -850,73 +871,69 @@ export const AnnouncementsPage = () => {
                 )}
               </div>
 
-              {/* Priority & Email Delivery Grid */}
-              {targetAudience === 'scanners' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328]/70 mb-1.5">Urgency Level</label>
-                    <div className="relative">
-                      <select
-                        value={formData.priority}
-                        onChange={e => setFormData({ ...formData, priority: e.target.value })}
-                        className="w-full h-[46px] appearance-none px-4 py-2.5 rounded-2xl border border-[#1F2328]/10 bg-white focus:outline-none focus:border-[#F7A23B] transition-colors text-xs font-bold"
-                      >
-                        <option value="low">Standard Priority (Info Update)</option>
-                        <option value="medium">Important (Notable Instruction)</option>
-                        <option value="high">Urgent Alert (Immediate Attention)</option>
-                      </select>
-                      <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1F2328]/50 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328]/70 mb-1.5">Delivery Channel</label>
-                    <label className="flex items-center gap-3 px-3.5 h-[46px] rounded-2xl border border-gray-200 bg-gray-50/60 cursor-pointer w-full hover:bg-gray-50 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={formData.sendEmail}
-                        onChange={e => setFormData({ ...formData, sendEmail: e.target.checked })}
-                        className="w-4 h-4 text-[#F7A23B] border-gray-300 rounded focus:ring-[#F7A23B] shrink-0"
-                      />
-                      <div className="text-xs truncate">
-                        <p className="font-bold text-[#1F2328] flex items-center gap-1.5 truncate">
-                          <Mail className="w-3.5 h-3.5 text-[#F7A23B] shrink-0" /> Send Direct Email
-                        </p>
-                        <p className="text-[10px] text-gray-500 truncate">Sends copy to scanner's email</p>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center">
-                  <label className="flex items-center gap-3 p-3.5 rounded-2xl border border-gray-200 bg-gray-50/60 cursor-pointer w-full hover:bg-gray-50 transition-colors">
+              {/* Delivery Channels (Email & Optional SMS via Textbee) */}
+              <div className="space-y-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328]/70">Delivery Channels</label>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Email Channel */}
+                  <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-gray-200 bg-gray-50/60 cursor-pointer hover:bg-gray-50 transition-colors">
                     <input
                       type="checkbox"
                       checked={formData.sendEmail}
                       onChange={e => setFormData({ ...formData, sendEmail: e.target.checked })}
-                      className="w-4 h-4 text-[#F7A23B] border-gray-300 rounded focus:ring-[#F7A23B]"
+                      className="w-4 h-4 mt-0.5 text-[#F7A23B] border-gray-300 rounded focus:ring-[#F7A23B] shrink-0"
                     />
                     <div className="text-xs">
                       <p className="font-bold text-[#1F2328] flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-[#F7A23B]" /> Email Inbox Delivery
+                        <Mail className="w-3.5 h-3.5 text-[#F7A23B]" /> Send via Email
                       </p>
-                      <p className="text-[10px] text-gray-500">Delivers email broadcast to attendee's registered email inbox</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        {targetAudience === 'attendees'
+                          ? "Delivers branded email to registered attendee inboxes"
+                          : "Sends notification copy to scanner's email"}
+                      </p>
+                    </div>
+                  </label>
+
+                  {/* Optional Textbee SMS Channel */}
+                  <label className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                    formData.sendSms 
+                      ? 'border-[#F7A23B] bg-[#FEF0D1]/20 ring-1 ring-[#F7A23B]/50' 
+                      : 'border-gray-200 bg-gray-50/60 hover:bg-gray-50'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={formData.sendSms}
+                      onChange={e => setFormData({ ...formData, sendSms: e.target.checked })}
+                      className="w-4 h-4 mt-0.5 text-[#F7A23B] border-gray-300 rounded focus:ring-[#F7A23B] shrink-0"
+                    />
+                    <div className="text-xs">
+                      <p className="font-bold text-[#1F2328] flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-[#F7A23B]" /> Also send this announcement via SMS
+                      </p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        Dispatches text message to eligible phone numbers via Textbee
+                      </p>
                     </div>
                   </label>
                 </div>
-              )}
+              </div>
 
               {/* Actions: Preview & Send Button Bar */}
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                 <button
                   type="button"
                   onClick={() => {
-                    if (validateForm()) setShowPreviewModal(true);
+                    if (validateForm()) {
+                      setPreviewTab(formData.sendSms && !formData.sendEmail ? 'sms' : 'email');
+                      setShowPreviewModal(true);
+                    }
                   }}
                   className="w-full sm:w-auto px-5 py-3.5 rounded-2xl border border-[#1F2328]/15 hover:bg-gray-50 text-[#1F2328] font-bold text-xs transition-colors flex items-center justify-center gap-2"
                 >
                   <Eye className="w-4 h-4 text-gray-600" />
-                  Preview Email
+                  Preview Message
                 </button>
 
                 <button
@@ -1049,12 +1066,35 @@ export const AnnouncementsPage = () => {
                           </span>
                         </div>
 
-                        {ann.emailSent && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">
-                            <Mail className="w-3 h-3" />
-                            Email Dispatched
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {ann.emailSent && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">
+                              <Mail className="w-3 h-3" />
+                              Email Dispatched
+                            </span>
+                          )}
+
+                          {ann.sendSms && (
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${
+                              ann.smsStatus === 'queued'
+                                ? 'text-blue-700 bg-blue-50 border-blue-200'
+                                : ann.smsStatus === 'partially_queued'
+                                  ? 'text-amber-700 bg-amber-50 border-amber-200'
+                                  : 'text-rose-700 bg-rose-50 border-rose-200'
+                            }`} title={
+                              ann.smsStats 
+                                ? `SMS: ${ann.smsStats.acceptedCount || 0} queued, ${ann.smsStats.failedCount || 0} failed, ${ann.smsStats.skippedCount || 0} skipped`
+                                : undefined
+                            }>
+                              <Smartphone className="w-3 h-3" />
+                              {ann.smsStatus === 'queued' 
+                                ? `SMS Queued (${ann.smsStats?.acceptedCount || ann.recipientCount || 1})`
+                                : ann.smsStatus === 'partially_queued'
+                                  ? `SMS Partial (${ann.smsStats?.acceptedCount}/${ann.smsStats?.totalRequested})`
+                                  : 'SMS Failed'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1077,14 +1117,36 @@ export const AnnouncementsPage = () => {
           
           {/* Modal Card */}
           <div className="relative z-10 bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden animate-auth-fade-in border border-[#1F2328]/10">
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#1F2328]/5 bg-gray-50/50">
-              <h3 className="text-base font-bold text-[#1F2328] flex items-center gap-2.5 tracking-tight">
-                <div className="p-2 bg-[#FEF0D1] rounded-xl text-[#F7A23B]">
-                  <Mail className="w-5 h-5" strokeWidth={2.5} />
-                </div>
-                Email Inbox Preview
-              </h3>
+            {/* Header with Email / SMS Switcher Tabs */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#1F2328]/5 bg-gray-50/70">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('email')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    previewTab === 'email'
+                      ? 'bg-white text-[#1F2328] shadow-xs border border-gray-200'
+                      : 'text-gray-500 hover:text-[#1F2328]'
+                  }`}
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#F7A23B]" />
+                  Email Preview
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('sms')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    previewTab === 'sms'
+                      ? 'bg-white text-[#1F2328] shadow-xs border border-gray-200'
+                      : 'text-gray-500 hover:text-[#1F2328]'
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-[#F7A23B]" />
+                  SMS Preview
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setShowPreviewModal(false)}
@@ -1094,42 +1156,87 @@ export const AnnouncementsPage = () => {
               </button>
             </div>
 
-            {/* Email Preview Container */}
-            <div className="p-5 sm:p-6 bg-[#0D1117] text-[#E6EDF3] font-sans">
-              <div className="max-w-md mx-auto bg-[#161B22] border border-[#30363D] rounded-2xl overflow-hidden shadow-xl">
-                <div className="bg-[#1F2328] p-4 text-center border-b border-[#30363D]">
-                  <h1 className="text-[#F7A23B] font-bold text-xl tracking-tight m-0 font-outfit">EventCRM</h1>
-                </div>
-                <div className="p-5 sm:p-6 space-y-4">
-                  {targetAudience === 'scanners' ? (
-                    <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-                      formData.priority === 'high' 
-                        ? 'bg-red-500/20 text-red-400 border-red-500/40' 
-                        : formData.priority === 'medium'
-                          ? 'bg-[#F7A23B]/20 text-[#F7A23B] border-[#F7A23B]/40'
-                          : 'bg-blue-500/20 text-blue-400 border-blue-500/40'
-                    }`}>
-                      {formData.priority.toUpperCase()} DISPATCH
-                    </span>
-                  ) : (
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-[#FEF0D1]/20 text-[#F7A23B] border-[#F7A23B]/40">
-                      EVENT ANNOUNCEMENT
-                    </span>
-                  )}
-
-                  <h2 className="text-white text-base sm:text-lg font-bold m-0 leading-snug">{formData.title || 'Announcement Title'}</h2>
-                  <p className="text-gray-400 text-xs">For Event: <strong className="text-white">{selectedEvent?.title}</strong></p>
-
-                  <div className="bg-[#1F2328] p-4 rounded-xl border border-[#30363D] text-sm text-gray-200 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto custom-scrollbar">
-                    {formData.message || 'Announcement message content...'}
+            {/* Preview Container: Email or SMS */}
+            {previewTab === 'email' ? (
+              <div className="p-5 sm:p-6 bg-[#0D1117] text-[#E6EDF3] font-sans">
+                <div className="max-w-md mx-auto bg-[#161B22] border border-[#30363D] rounded-2xl overflow-hidden shadow-xl">
+                  <div className="bg-[#1F2328] p-4 text-center border-b border-[#30363D]">
+                    <h1 className="text-[#F7A23B] font-bold text-xl tracking-tight m-0 font-outfit">EventCRM</h1>
                   </div>
+                  <div className="p-5 sm:p-6 space-y-4">
+                    {targetAudience === 'scanners' ? (
+                      <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+                        formData.priority === 'high' 
+                          ? 'bg-red-500/20 text-red-400 border-red-500/40' 
+                          : formData.priority === 'medium'
+                            ? 'bg-[#F7A23B]/20 text-[#F7A23B] border-[#F7A23B]/40'
+                            : 'bg-blue-500/20 text-blue-400 border-blue-500/40'
+                      }`}>
+                        {formData.priority.toUpperCase()} DISPATCH
+                      </span>
+                    ) : (
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-[#FEF0D1]/20 text-[#F7A23B] border-[#F7A23B]/40">
+                        EVENT ANNOUNCEMENT
+                      </span>
+                    )}
 
-                  <p className="text-gray-400 text-[11px] pt-2 border-t border-[#30363D]">
-                    This update was dispatched by the event organizer for verified ticket holders.
-                  </p>
+                    <h2 className="text-white text-base sm:text-lg font-bold m-0 leading-snug">{formData.title || 'Announcement Title'}</h2>
+                    <p className="text-gray-400 text-xs">For Event: <strong className="text-white">{selectedEvent?.title}</strong></p>
+
+                    <div className="bg-[#1F2328] p-4 rounded-xl border border-[#30363D] text-sm text-gray-200 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto custom-scrollbar">
+                      {formData.message || 'Announcement message content...'}
+                    </div>
+
+                    <p className="text-gray-400 text-[11px] pt-2 border-t border-[#30363D]">
+                      This update was dispatched by the event organizer for verified ticket holders.
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              /* SMS Mobile Device Preview */
+              <div className="p-5 sm:p-6 bg-gradient-to-b from-gray-100 to-gray-200 flex justify-center">
+                <div className="w-full max-w-sm bg-white rounded-[32px] p-3 shadow-xl border-4 border-gray-800 space-y-3">
+                  {/* Phone Notch & Header */}
+                  <div className="flex justify-between items-center px-4 pt-1 text-[11px] font-semibold text-gray-500 border-b border-gray-100 pb-2">
+                    <span className="font-mono">9:41 AM</span>
+                    <div className="w-16 h-4 bg-gray-800 rounded-full"></div>
+                    <div className="flex items-center gap-1">
+                      <span>5G</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+
+                  {/* SMS Chat Header */}
+                  <div className="text-center pb-1">
+                    <div className="w-10 h-10 bg-[#FEF0D1] text-[#F7A23B] rounded-full flex items-center justify-center mx-auto mb-1 border border-[#F7A23B]/20 font-bold text-xs">
+                      EC
+                    </div>
+                    <p className="text-xs font-bold text-[#1F2328]">EventCRM Alerts</p>
+                    <p className="text-[10px] text-gray-400">Text Message • Textbee Gateway</p>
+                  </div>
+
+                  {/* Message Bubble */}
+                  <div className="space-y-1 py-2">
+                    <div className="bg-[#F2F4F7] text-[#1F2328] text-xs leading-relaxed p-3.5 rounded-2xl rounded-tl-sm border border-gray-200/80 shadow-xs whitespace-pre-wrap font-sans">
+                      <span className="font-bold text-[#F7A23B] block mb-1">
+                        [EventCRM - {selectedEvent?.title || 'Event'}]
+                      </span>
+                      <strong className="block mb-1 text-[#1F2328]">{formData.title || 'Headline'}</strong>
+                      {formData.message || 'Announcement message content...'}
+                    </div>
+                    <div className="text-[10px] text-gray-400 text-right pr-1">
+                      Now • Delivered
+                    </div>
+                  </div>
+
+                  {/* SMS Disclaimer / Footer */}
+                  <div className="text-center pt-2 border-t border-gray-100 text-[10px] text-gray-400">
+                    Character Count: <strong>{`[EventCRM - ${selectedEvent?.title || 'Event'}]\n${formData.title || ''}\n${formData.message || ''}`.length}</strong> chars
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Footer */}
             <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-t border-[#1F2328]/5">

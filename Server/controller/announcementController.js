@@ -4,6 +4,8 @@ import User from '../model/User.js';
 import Event from '../model/Event.js';
 import Ticket from '../model/Ticket.js';
 import { sendAnnouncementEmail } from '../services/emailService.js';
+import { sendTextbeeSMS } from '../services/smsService.js';
+import { logger } from '../utils/logger.js';
 
 // Organizer creates announcement
 export const createAnnouncement = async (req, res) => {
@@ -19,7 +21,8 @@ export const createAnnouncement = async (req, res) => {
             recipientType,
             scannerIds,
             attendeeIds,
-            sendEmail = true // Default to true for attendees as requested
+            sendEmail = true, // Default to true for attendees as requested
+            sendSms = false   // Optional SMS through Textbee (default unchecked/false)
         } = req.body;
         
         // Basic validation
@@ -35,6 +38,7 @@ export const createAnnouncement = async (req, res) => {
         let targetScannerIds = [];
         let targetAttendeeIds = [];
         let recipientEmails = [];
+        let recipientPhones = [];
 
         if (targetAudience === 'attendees') {
             if (recipientType === 'all_attendees') {
@@ -43,15 +47,18 @@ export const createAnnouncement = async (req, res) => {
                     eventId,
                     organizerId,
                     ticketStatus: { $in: ['valid', 'used'] }
-                }).select('_id buyer.email buyer.fullName');
+                }).select('_id buyer.email buyer.fullName buyer.phone');
 
                 targetAttendeeIds = tickets.map(t => t._id);
                 // Deduplicate emails in case an attendee bought multiple tickets
                 const emailSet = new Set();
+                const phoneSet = new Set();
                 tickets.forEach(t => {
                     if (t.buyer?.email) emailSet.add(t.buyer.email.trim().toLowerCase());
+                    if (t.buyer?.phone) phoneSet.add(t.buyer.phone.trim());
                 });
                 recipientEmails = Array.from(emailSet);
+                recipientPhones = Array.from(phoneSet);
 
                 if (targetAttendeeIds.length === 0) {
                     return res.status(400).json({
@@ -71,14 +78,17 @@ export const createAnnouncement = async (req, res) => {
                     _id: { $in: attendeeIds },
                     eventId,
                     organizerId
-                }).select('_id buyer.email buyer.fullName');
+                }).select('_id buyer.email buyer.fullName buyer.phone');
 
                 targetAttendeeIds = tickets.map(t => t._id);
                 const emailSet = new Set();
+                const phoneSet = new Set();
                 tickets.forEach(t => {
                     if (t.buyer?.email) emailSet.add(t.buyer.email.trim().toLowerCase());
+                    if (t.buyer?.phone) phoneSet.add(t.buyer.phone.trim());
                 });
                 recipientEmails = Array.from(emailSet);
+                recipientPhones = Array.from(phoneSet);
             }
         } else {
             // Target audience: scanners
@@ -89,9 +99,10 @@ export const createAnnouncement = async (req, res) => {
                 targetScannerIds = assignments.map(a => a.scannerId);
             }
 
-            if (sendEmail && targetScannerIds.length > 0) {
+            if ((sendEmail || sendSms) && targetScannerIds.length > 0) {
                 const scanners = await User.find({ _id: { $in: targetScannerIds }, isDelete: false });
                 recipientEmails = scanners.map(s => s.email).filter(Boolean);
+                recipientPhones = scanners.map(s => s.mobile).filter(Boolean);
             }
         }
 
@@ -108,7 +119,16 @@ export const createAnnouncement = async (req, res) => {
             attendeeIds: targetAttendeeIds,
             attendeeEmails: recipientEmails,
             recipientCount: targetAudience === 'attendees' ? recipientEmails.length : targetScannerIds.length,
-            emailSent: Boolean(sendEmail && recipientEmails.length > 0)
+            emailSent: Boolean(sendEmail && recipientEmails.length > 0),
+            sendSms: Boolean(sendSms),
+            smsStatus: sendSms ? 'queued' : 'not_requested',
+            smsStats: {
+                totalRequested: sendSms ? recipientPhones.length : 0,
+                validRecipients: 0,
+                acceptedCount: 0,
+                failedCount: 0,
+                skippedCount: 0
+            }
         });
 
         await announcement.save();
@@ -127,12 +147,68 @@ export const createAnnouncement = async (req, res) => {
             });
         }
 
+        // Send SMS via Textbee if requested
+        let smsDispatchResult = null;
+        if (sendSms) {
+            const smsMessage = `[EventCRM - ${event.title}]\n${title}\n${message}`;
+
+            try {
+                smsDispatchResult = await sendTextbeeSMS(recipientPhones, smsMessage);
+
+                announcement.smsStatus = smsDispatchResult.status;
+                announcement.smsStats = {
+                    totalRequested: smsDispatchResult.totalRequested,
+                    validRecipients: smsDispatchResult.validRecipientsCount || 0,
+                    acceptedCount: smsDispatchResult.acceptedCount,
+                    failedCount: smsDispatchResult.failedCount,
+                    skippedCount: smsDispatchResult.skippedCount
+                };
+                announcement.smsSentAt = new Date();
+                await announcement.save();
+
+                logger.info('SMS dispatch completed for announcement', {
+                    module: 'ANNOUNCEMENT',
+                    announcementId: announcement._id,
+                    smsStatus: announcement.smsStatus,
+                    accepted: smsDispatchResult.acceptedCount,
+                    failed: smsDispatchResult.failedCount,
+                    skipped: smsDispatchResult.skippedCount
+                });
+            } catch (smsErr) {
+                logger.error('SMS dispatch error for announcement', {
+                    module: 'ANNOUNCEMENT',
+                    announcementId: announcement._id,
+                    error: smsErr.message
+                });
+                announcement.smsStatus = 'failed';
+                await announcement.save();
+            }
+        }
+
+        // Build accurate user-facing message
+        let responseMessage = targetAudience === 'attendees'
+            ? `Announcement broadcasted to ${recipientEmails.length} attendee(s).`
+            : `Announcement dispatched to ${targetScannerIds.length} scanner(s).`;
+
+        if (sendSms) {
+            if (smsDispatchResult?.status === 'queued') {
+                responseMessage += ` SMS queued for ${smsDispatchResult.acceptedCount} recipient(s).`;
+            } else if (smsDispatchResult?.status === 'partially_queued') {
+                responseMessage += ` SMS queued for ${smsDispatchResult.acceptedCount} recipient(s); ${smsDispatchResult.failedCount} failed.`;
+            } else if (smsDispatchResult?.status === 'all_invalid_numbers') {
+                responseMessage += ` SMS could not be queued (no valid phone numbers found).`;
+            } else if (smsDispatchResult?.status === 'not_configured') {
+                responseMessage += ` SMS not sent (TEXTBEE_API_KEY is not configured on server).`;
+            } else {
+                responseMessage += ` SMS could not be queued.`;
+            }
+        }
+
         res.status(201).json({
             success: true,
-            message: targetAudience === 'attendees'
-                ? `Announcement broadcasted to ${recipientEmails.length} attendee email(s) successfully.`
-                : 'Announcement created successfully for scanners.',
-            data: announcement
+            message: responseMessage,
+            data: announcement,
+            smsResult: smsDispatchResult
         });
     } catch (error) {
         console.error('Create announcement error:', error);

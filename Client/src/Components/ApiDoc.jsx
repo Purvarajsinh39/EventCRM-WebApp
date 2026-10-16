@@ -1479,7 +1479,7 @@ const ApiDoc = () => {
                     title: 'Create Announcement / Broadcast',
                     method: 'POST',
                     endpoint: '/api/announcements',
-                    description: 'Broadcast announcement to event attendees (deduplicated by buyer email so buyers with multiple tickets receive only 1 email) or assigned gate scanners. Emails are delivered via Brevo SMTP API.',
+                    description: 'Broadcast announcement to event attendees or gate staff with optional SMS delivery via Textbee API and email via Brevo SMTP. Recipients are automatically deduplicated by buyer contact info so attendees who purchased multiple tickets receive exactly 1 email and 1 SMS.',
                     headers: {
                         Authorization: "Bearer <organizer_token>"
                     },
@@ -1491,11 +1491,12 @@ const ApiDoc = () => {
                         targetAudience: "attendees",
                         recipientType: "all_attendees",
                         attendeeIds: [],
-                        sendEmail: true
+                        sendEmail: true,
+                        sendSms: true
                     },
                     response: {
                         success: true,
-                        message: "Announcement broadcasted to 1 attendee email(s) successfully.",
+                        message: "Announcement broadcasted to 1 attendee(s). SMS queued for 1 recipient(s).",
                         data: {
                             _id: "651a2b3c4d5e6f7a8b9c0d1e",
                             eventId: "650c1f1e2f1a2b3c4d5e6f7a",
@@ -1509,7 +1510,26 @@ const ApiDoc = () => {
                             recipientCount: 1,
                             attendeeEmails: ["attendee@example.com"],
                             emailSent: true,
+                            sendSms: true,
+                            smsStatus: "queued",
+                            smsStats: {
+                                totalRequested: 1,
+                                validRecipients: 1,
+                                acceptedCount: 1,
+                                failedCount: 0,
+                                skippedCount: 0
+                            },
+                            smsSentAt: "2026-10-16T10:00:00.000Z",
                             createdAt: "2026-10-16T10:00:00.000Z"
+                        },
+                        smsResult: {
+                            success: true,
+                            status: "queued",
+                            acceptedCount: 1,
+                            failedCount: 0,
+                            skippedCount: 0,
+                            totalRequested: 1,
+                            validRecipientsCount: 1
                         }
                     },
                     status: 201
