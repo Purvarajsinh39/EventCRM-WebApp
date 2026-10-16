@@ -1190,13 +1190,61 @@ const ApiDoc = () => {
                     request: null,
                     response: {
                         success: true,
+                        count: 1,
                         data: [
                             {
-                                id: "64b3c2d4e5f6g70012345680",
-                                title: "Tech Conference 2026",
-                                venue: { name: "Main Hall" }
+                                _id: "670a30000000000000000002",
+                                scannerId: "64a2b1c3d4e5f60012345679",
+                                eventId: {
+                                    _id: "64b3c2d4e5f6g70012345680",
+                                    title: "Tech Conference 2026",
+                                    startDate: "2026-11-15T10:00:00.000Z",
+                                    endDate: "2026-11-15T18:00:00.000Z",
+                                    venue: { name: "Main Hall", address: "Ahmedabad, Gujarat" },
+                                    status: "live"
+                                },
+                                organizerId: {
+                                    _id: "64a2b1c3d4e5f60012345678",
+                                    name: "Tech Events Inc",
+                                    email: "john@techevents.com"
+                                },
+                                status: 1,
+                                assignedAt: "2026-10-10T08:00:00.000Z"
                             }
                         ]
+                    },
+                    status: 200
+                },
+                {
+                    id: 'get-scanner-event-by-id',
+                    title: 'Get Assigned Event By ID',
+                    method: 'GET',
+                    endpoint: '/api/scanner/events/:eventId',
+                    description: 'Get detailed information and assignment state for a specific assigned event. Requires Authorization Bearer token.',
+                    requiresAuth: true,
+                    request: null,
+                    response: {
+                        success: true,
+                        data: {
+                            _id: "670a30000000000000000002",
+                            scannerId: "64a2b1c3d4e5f60012345679",
+                            eventId: {
+                                _id: "64b3c2d4e5f6g70012345680",
+                                title: "Tech Conference 2026",
+                                description: "Annual tech keynote and partner sessions.",
+                                startDate: "2026-11-15T10:00:00.000Z",
+                                endDate: "2026-11-15T18:00:00.000Z",
+                                venue: { name: "Main Hall", address: "Ahmedabad, Gujarat" },
+                                status: "live"
+                            },
+                            organizerId: {
+                                _id: "64a2b1c3d4e5f60012345678",
+                                name: "Tech Events Inc",
+                                email: "john@techevents.com"
+                            },
+                            status: 1,
+                            assignedAt: "2026-10-10T08:00:00.000Z"
+                        }
                     },
                     status: 200
                 },
