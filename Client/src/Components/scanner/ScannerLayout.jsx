@@ -72,10 +72,26 @@ export const ScannerLayout = () => {
             <SubscriptionLimitBanner isScanner={true} />
           )}
           <React.Suspense fallback={
-            <div className="p-6 max-w-7xl mx-auto space-y-6 animate-pulse w-full">
-              <div className="h-8 w-48 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 w-64 bg-gray-200 rounded mb-8"></div>
-              <div className="h-64 bg-white rounded-xl border border-[#1F2328]/10 shadow-sm"></div>
+            <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-pulse w-full font-outfit">
+              {/* Hero Banner Skeleton */}
+              <div className="h-44 bg-[#1F2328]/10 rounded-2xl w-full"></div>
+              {/* 4 KPI Cards Skeleton */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="h-32 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm p-5 space-y-3">
+                    <div className="h-4 w-24 bg-gray-200 rounded"></div>
+                    <div className="h-8 w-16 bg-gray-200 rounded"></div>
+                    <div className="h-4 w-28 bg-gray-100 rounded"></div>
+                  </div>
+                ))}
+              </div>
+              {/* Content Grid Skeleton */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="h-64 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm lg:col-span-2"></div>
+                <div className="h-64 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm"></div>
+              </div>
+              {/* Table Skeleton */}
+              <div className="h-72 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm"></div>
             </div>
           }>
             <Outlet context={{ profile, refreshProfile: fetchProfile }} />
