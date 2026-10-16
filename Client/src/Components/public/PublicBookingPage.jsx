@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Calendar, MapPin, AlertCircle, Ticket as TicketIcon, Lock, X, Plus, Minus } from 'lucide-react';
+import { loadRazorpayScript } from '../../utils/razorpay';
 
 const PublicBookingPage = () => {
   const [searchParams] = useSearchParams();
@@ -17,6 +18,7 @@ const PublicBookingPage = () => {
   const [formErrors, setFormErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [bookingFailed, setBookingFailed] = useState(null);
   const [submitError, setSubmitError] = useState(null);
 
   useEffect(() => {
@@ -51,6 +53,26 @@ const PublicBookingPage = () => {
     fetchEvent();
   }, [eventId]);
 
+  // Auto-redirect countdown effect for booking failure/success
+  useEffect(() => {
+    let timer = null;
+    if (bookingFailed && bookingFailed.countdown > 0) {
+      timer = setInterval(() => {
+        setBookingFailed((prev) => {
+          if (!prev || prev.countdown <= 1) {
+            clearInterval(timer);
+            setSelectedTicket(null);
+            return null;
+          }
+          return { ...prev, countdown: prev.countdown - 1 };
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [bookingFailed]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (formErrors[e.target.name]) {
@@ -79,32 +101,125 @@ const PublicBookingPage = () => {
 
     setSubmitError(null);
     setIsSubmitting(true);
+
     try {
       const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-      const response = await axios.post(`${baseUrl}/api/bookings`, {
+      const orderPayload = {
         eventId: event.id || event._id,
         ticketTypeId: selectedTicket.id || selectedTicket._id,
-        fullName: formData.name,
-        email: formData.email,
-        phone: formData.phone,
+        fullName: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
         quantity: quantity
-      });
-      
-      if (response.data.success) {
-        setBookingSuccess(response.data.data);
-      } else {
-        setSubmitError(response.data.message || 'Failed to process booking.');
+      };
+
+      // 1. Create order on backend (atomically reserves inventory or fulfills free tickets)
+      const res = await axios.post(`${baseUrl}/api/bookings/create-order`, orderPayload);
+
+      if (!res.data.success) {
+        setSubmitError(res.data.message || 'Failed to initiate booking.');
+        setIsSubmitting(false);
+        return;
       }
+
+      // If tickets are free, the backend confirmed directly
+      if (res.data.isFree) {
+        setBookingSuccess(res.data.data);
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. Paid tickets: Load Razorpay Checkout
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded) {
+        setSubmitError('Failed to load payment gateway. Please check your internet connection and try again.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const { orderId, bookingId, amount, currency, keyId, ticketTypeName, eventTitle } = res.data.data;
+
+      const options = {
+        key: keyId,
+        amount: amount,
+        currency: currency || 'INR',
+        name: 'EventCRM',
+        description: `${quantity} × ${ticketTypeName} - ${eventTitle}`,
+        order_id: orderId,
+        prefill: {
+          name: formData.name,
+          email: formData.email,
+          contact: formData.phone
+        },
+        theme: {
+          color: '#1F2328'
+        },
+        modal: {
+          ondismiss: async function () {
+            setIsSubmitting(false);
+            setSubmitError('Payment was cancelled. Your reservation was released.');
+            // Notify backend to immediately release held inventory
+            try {
+              await axios.post(`${baseUrl}/api/bookings/cancel-order`, { bookingId, razorpayOrderId: orderId });
+            } catch (ignore) {}
+          }
+        },
+        handler: async function (response) {
+          try {
+            // 3. Verify signature and confirm booking on backend
+            const verifyRes = await axios.post(`${baseUrl}/api/bookings/verify-payment`, {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              bookingId
+            });
+
+            if (verifyRes.data.success) {
+              setBookingSuccess(verifyRes.data.data);
+            } else {
+              setSubmitError(verifyRes.data.message || 'Payment verification failed.');
+            }
+          } catch (verifyErr) {
+            setSubmitError(verifyErr.response?.data?.message || 'Payment verification failed. Please contact support.');
+          } finally {
+            setIsSubmitting(false);
+          }
+        }
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', async function (resp) {
+        const errorMsg = resp.error?.description || resp.error?.reason || 'Your payment was declined by the bank.';
+        try {
+          if (typeof rzp.close === 'function') {
+            rzp.close();
+          }
+        } catch (e) {}
+
+        // Fallback: forcefully remove Razorpay checkout modal iframe from DOM if still open
+        try {
+          const rzpContainers = document.querySelectorAll('.razorpay-container, iframe[src*="razorpay"]');
+          rzpContainers.forEach(el => el.remove());
+        } catch (e) {}
+
+        setSelectedTicket(null);
+        setIsSubmitting(false);
+        setBookingFailed({
+          message: errorMsg,
+          countdown: 5
+        });
+        try {
+          await axios.post(`${baseUrl}/api/bookings/cancel-order`, { bookingId, razorpayOrderId: orderId });
+        } catch (ignore) {}
+      });
+      rzp.open();
+
     } catch (err) {
       if (err.response) {
         setSubmitError(err.response.data.message || 'Booking failed.');
-        if (err.response.data.code === 'INSUFFICIENT_TICKET_AVAILABILITY') {
-          // We no longer reload here, allowing the user to simply adjust the quantity
-        }
       } else {
         setSubmitError('Unable to process booking. Please check your connection.');
       }
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -177,6 +292,36 @@ const PublicBookingPage = () => {
           <button
             onClick={() => window.location.reload()}
             className="bg-[#F7A23B] text-white px-6 py-2 rounded-lg font-medium hover:bg-[#e08e2f] transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (bookingFailed) {
+    return (
+      <div className="min-h-screen bg-[#FFF9F0] flex flex-col items-center justify-center p-4 font-outfit">
+        <div className="bg-white p-8 sm:p-12 rounded-[24px] shadow-xl max-w-lg w-full text-center border-t-8 border-[#EF4444]">
+          <div className="w-20 h-20 bg-[#FEF2F2] text-[#EF4444] rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-[#FEE2E2]">
+            <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </div>
+          <h2 className="text-3xl font-bold text-[#1F2328] mb-2">Payment Failed</h2>
+          <p className="text-[#1F2328]/70 font-medium mb-6 text-[15px]">
+            {bookingFailed.message}
+          </p>
+          <div className="bg-[#FEF2F2]/50 border border-red-100 rounded-2xl p-4 mb-8 text-sm text-[#991B1B]">
+            Your ticket reservation has been released. You have not been charged.
+          </div>
+          <p className="text-xs text-gray-400 font-medium mb-5">
+            Returning to event page in <strong className="text-[#1F2328] text-sm">{bookingFailed.countdown}s</strong>...
+          </p>
+          <button
+            onClick={() => setBookingFailed(null)}
+            className="w-full bg-[#1F2328] text-white px-6 py-4 rounded-xl font-bold hover:bg-opacity-90 transition-colors shadow-md active:scale-95"
           >
             Try Again
           </button>
@@ -599,10 +744,10 @@ const PublicBookingPage = () => {
                     <span className="font-bold text-2xl text-[#1F2328]">{selectedTicket.price === 0 ? 'Free' : `₹${selectedTicket.price * quantity}`}</span>
                   </div>
                   <button type="submit" disabled={isSubmitting} className={`w-full text-white py-4 rounded-xl font-bold text-[16px] transition-all flex items-center justify-center gap-2 group shadow-md ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#1F2328] hover:bg-opacity-90 active:scale-95'}`}>
-                    {isSubmitting ? 'Processing Booking...' : 'Confirm Booking'}
+                    {isSubmitting ? 'Processing Payment...' : selectedTicket.price === 0 ? 'Confirm Free Booking' : `Pay ₹${selectedTicket.price * quantity} & Book Ticket`}
                     {!isSubmitting && <span className="group-hover:translate-x-1 transition-transform">→</span>}
                   </button>
-                  <p className="text-center text-[11px] text-gray-400 mt-4 font-medium leading-tight">This booking is for development purposes.</p>
+                  <p className="text-center text-[11px] text-gray-400 mt-4 font-medium leading-tight">Secured by Razorpay • Instant QR tickets emailed upon confirmation.</p>
                 </div>
               </form>
             </div>

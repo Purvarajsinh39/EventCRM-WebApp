@@ -65,6 +65,18 @@ const bookingSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  razorpayOrderId: {
+    type: String,
+    default: null,
+  },
+  razorpaySignature: {
+    type: String,
+    default: null,
+  },
+  expiresAt: {
+    type: Date,
+    default: null,
+  },
   bookingStatus: {
     type: String,
     enum: ['confirmed', 'pending', 'cancelled', 'refunded'],

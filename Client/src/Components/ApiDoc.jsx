@@ -991,35 +991,56 @@ const ApiDoc = () => {
                 },
                 { isSubHeader: true, id: 'sub-org-subscription', title: 'Subscription' },
                 {
-                    id: 'purchase-subscription',
-                    title: 'Purchase Subscription',
+                    id: 'create-subscription-order',
+                    title: 'Create Subscription Order',
                     method: 'POST',
-                    endpoint: '/api/subscription/purchase',
-                    description: 'Purchase additional event capacity for an organizer account. Requires Authorization Bearer token.',
+                    endpoint: '/api/subscription/create-order',
+                    description: 'Creates a Razorpay order for purchasing additional event capacity for an organizer account. Requires Authorization Bearer token.',
                     requiresAuth: true,
                     request: {
                         additionalEvents: 5
                     },
                     response: {
                         success: true,
-                        message: "Subscription capacity added successfully.",
+                        message: "Order created successfully.",
                         data: {
-                            subscription: {
-                                freeEventLimit: 1,
-                                paidEventLimit: 5,
-                                totalEventLimit: 6,
-                                usedEventCount: 1,
-                                remainingEventCount: 5,
-                                status: "active"
-                            },
-                            purchase: {
-                                id: "64a2b1c3d4e5f60012345688",
-                                organizerId: "64a2b1c3d4e5f60012345678",
-                                additionalEventsPurchased: 5,
-                                pricePerEvent: 10,
-                                amount: 50,
-                                paymentStatus: "not_required"
-                            }
+                            orderId: "order_QwertYuiOp1234",
+                            purchaseId: "64a2b1c3d4e5f60012345688",
+                            amount: 5000,
+                            currency: "INR",
+                            keyId: "rzp_test_YourKeyId",
+                            additionalEvents: 5,
+                            pricePerEvent: 10,
+                            totalAmount: 50
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'verify-subscription-payment',
+                    title: 'Verify Subscription Payment',
+                    method: 'POST',
+                    endpoint: '/api/subscription/verify-payment',
+                    description: 'Cryptographically verifies the Razorpay payment signature, idempotently increases the organizer\'s event capacity, generates a payment invoice PDF, and emails it to the organizer.',
+                    requiresAuth: true,
+                    request: {
+                        razorpay_order_id: "order_QwertYuiOp1234",
+                        razorpay_payment_id: "pay_QwertYuiOp5678",
+                        razorpay_signature: "9b3c4d5e6f...",
+                        purchaseId: "64a2b1c3d4e5f60012345688"
+                    },
+                    response: {
+                        success: true,
+                        message: "Payment verified and subscription capacity updated successfully!",
+                        data: {
+                            purchaseId: "64a2b1c3d4e5f60012345688",
+                            additionalEvents: 5,
+                            freeEventLimit: 1,
+                            paidEventLimit: 5,
+                            totalEventLimit: 6,
+                            usedEventCount: 1,
+                            remainingEventCount: 5,
+                            status: "active"
                         }
                     },
                     status: 200
@@ -1108,11 +1129,11 @@ const ApiDoc = () => {
             icon: <Ticket className="w-4 h-4 mr-2" />,
             endpoints: [
                 {
-                    id: 'create-booking',
-                    title: 'Create Booking (Public)',
+                    id: 'create-booking-order',
+                    title: 'Create Booking Order (Public)',
                     method: 'POST',
-                    endpoint: '/api/bookings',
-                    description: 'Creates a new ticket booking for an event and generates a ticket PDF with QR code. This endpoint is public (no authentication required). The PDF is sent to the buyer\'s email.',
+                    endpoint: '/api/bookings/create-order',
+                    description: 'Creates a booking order, atomically reserves ticket availability, and returns a Razorpay order ID. For free events (₹0), automatically fulfills and confirms the booking.',
                     requiresAuth: false,
                     request: {
                         eventId: "64a2b1c3d4e5f60012345678",
@@ -1124,21 +1145,115 @@ const ApiDoc = () => {
                     },
                     response: {
                         success: true,
-                        message: "Booking successful! Your tickets have been emailed.",
+                        isFree: false,
+                        message: "Order created successfully.",
                         data: {
-                            id: "64c3d4e5f6a2b10012345680",
+                            orderId: "order_Book12345678",
+                            bookingId: "64c3d4e5f6a2b10012345680",
                             bookingCode: "BK-2026-66CC01",
-                            quantity: 2,
+                            amount: 39800,
+                            currency: "INR",
+                            keyId: "rzp_test_YourKeyId",
                             totalAmount: 398,
+                            unitPrice: 199,
+                            quantity: 2,
+                            ticketTypeName: "General Admission",
+                            eventTitle: "Annual Tech Conference"
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'verify-booking-payment',
+                    title: 'Verify Booking Payment (Public)',
+                    method: 'POST',
+                    endpoint: '/api/bookings/verify-payment',
+                    description: 'Verifies the cryptographic signature from Razorpay Checkout, confirms the booking, generates unique ticket QR codes, creates an official payment invoice PDF, and emails both the tickets and the invoice PDF to the buyer.',
+                    requiresAuth: false,
+                    request: {
+                        razorpay_order_id: "order_Book12345678",
+                        razorpay_payment_id: "pay_Book87654321",
+                        razorpay_signature: "7c8d9e0f...",
+                        bookingId: "64c3d4e5f6a2b10012345680"
+                    },
+                    response: {
+                        success: true,
+                        message: "Booking confirmed successfully. Your tickets have been sent to your email.",
+                        data: {
+                            bookingId: "64c3d4e5f6a2b10012345680",
+                            bookingCode: "BK-2026-66CC01",
+                            eventId: "64a2b1c3d4e5f60012345678",
+                            eventTitle: "Annual Tech Conference",
+                            ticketType: "General Admission",
+                            quantity: 2,
+                            unitPrice: 199,
+                            totalAmount: 398,
+                            email: "johndoe@example.com",
                             emailStatus: "sent",
-                            buyer: {
-                                fullName: "John Doe",
-                                email: "johndoe@example.com",
-                                phone: "9876543210"
+                            tickets: [
+                                { ticketCode: "TKT-2026-A1B2C3D4", qrData: "TKT-2026-A1B2C3D4" },
+                                { ticketCode: "TKT-2026-E5F6G7H8", qrData: "TKT-2026-E5F6G7H8" }
+                            ]
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'cancel-booking-order',
+                    title: 'Cancel Booking Order (Public)',
+                    method: 'POST',
+                    endpoint: '/api/bookings/cancel-order',
+                    description: 'Releases held ticket inventory when a buyer cancels or dismisses the Razorpay payment modal.',
+                    requiresAuth: false,
+                    request: {
+                        bookingId: "64c3d4e5f6a2b10012345680",
+                        razorpayOrderId: "order_Book12345678"
+                    },
+                    response: {
+                        success: true,
+                        message: "Booking order cancelled and inventory released."
+                    },
+                    status: 200
+                },
+                {
+                    id: 'retry-ticket-email',
+                    title: 'Retry Ticket & Invoice Email',
+                    method: 'POST',
+                    endpoint: '/api/bookings/retry-email/:bookingId',
+                    description: 'Safe recovery endpoint to re-generate and resend the ticket PDF and invoice PDF for confirmed, paid bookings without charging the buyer again or duplicating tickets.',
+                    requiresAuth: false,
+                    request: null,
+                    response: {
+                        success: true,
+                        message: "Ticket and invoice email re-sent successfully."
+                    },
+                    status: 200
+                },
+                {
+                    id: 'payment-webhook',
+                    title: 'Razorpay Webhook',
+                    method: 'POST',
+                    endpoint: '/api/payment/webhook',
+                    description: 'Receives signed webhook notifications from Razorpay (payment.captured, order.paid, payment.failed). Raw request body verified against RAZORPAY_WEBHOOK_SECRET. Fulfills purchases idempotently.',
+                    requiresAuth: false,
+                    request: {
+                        event: "payment.captured",
+                        payload: {
+                            payment: {
+                                entity: {
+                                    id: "pay_Book87654321",
+                                    order_id: "order_Book12345678",
+                                    status: "captured",
+                                    amount: 39800
+                                }
                             }
                         }
                     },
-                    status: 201
+                    response: {
+                        status: "ok",
+                        fulfilled: "booking"
+                    },
+                    status: 200
                 },
                 {
                     id: 'check-in-ticket',
