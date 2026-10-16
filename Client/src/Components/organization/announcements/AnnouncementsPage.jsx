@@ -49,6 +49,7 @@ export const AnnouncementsPage = () => {
   
   const [loading, setLoading] = useState(true);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
+  const [loadingFeed, setLoadingFeed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -144,6 +145,7 @@ export const AnnouncementsPage = () => {
   };
 
   const fetchAnnouncements = async (eventId) => {
+    setLoadingFeed(true);
     try {
       const res = await axios.get(`${baseUrl}/api/announcements/event/${eventId}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -153,6 +155,8 @@ export const AnnouncementsPage = () => {
       }
     } catch (err) {
       console.error('Error fetching announcements:', err);
+    } finally {
+      setLoadingFeed(false);
     }
   };
 
@@ -321,11 +325,63 @@ export const AnnouncementsPage = () => {
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-pulse font-outfit">
-        <div className="h-44 bg-gradient-to-r from-gray-200 to-gray-300 rounded-3xl"></div>
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse font-outfit">
+        {/* Header Skeleton */}
+        <div className="space-y-2">
+          <div className="h-8 w-72 bg-gray-200 rounded-xl"></div>
+          <div className="h-4 w-96 max-w-full bg-gray-100 rounded-lg"></div>
+        </div>
+
+        {/* Event Bar Skeleton */}
+        <div className="h-16 bg-white rounded-3xl border border-gray-100 p-4 flex items-center justify-between shadow-2xs">
+          <div className="h-6 w-56 bg-gray-200 rounded-lg"></div>
+          <div className="flex gap-3">
+            <div className="h-6 w-28 bg-gray-100 rounded-lg"></div>
+            <div className="h-6 w-28 bg-gray-100 rounded-lg"></div>
+          </div>
+        </div>
+
+        {/* 2-Column Grid Skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 h-[650px] bg-white border border-gray-100 rounded-3xl shadow-sm"></div>
-          <div className="lg:col-span-5 h-[650px] bg-white border border-gray-100 rounded-3xl shadow-sm"></div>
+          <div className="lg:col-span-7 h-[680px] bg-white border border-gray-100 rounded-3xl p-6 space-y-6 shadow-2xs">
+            <div className="h-12 bg-gray-100 rounded-2xl w-full"></div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="h-24 bg-gray-50 rounded-2xl border border-gray-100"></div>
+              <div className="h-24 bg-gray-50 rounded-2xl border border-gray-100"></div>
+            </div>
+            <div className="space-y-2">
+              <div className="h-4 w-28 bg-gray-200 rounded"></div>
+              <div className="h-11 bg-gray-50 rounded-2xl border border-gray-100"></div>
+            </div>
+            <div className="space-y-2">
+              <div className="h-4 w-36 bg-gray-200 rounded"></div>
+              <div className="h-28 bg-gray-50 rounded-2xl border border-gray-100"></div>
+            </div>
+            <div className="h-12 bg-gray-200 rounded-2xl w-full"></div>
+          </div>
+
+          <div className="lg:col-span-5 h-[680px] bg-white border border-gray-100 rounded-3xl p-6 space-y-4 shadow-2xs">
+            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+              <div className="h-6 w-36 bg-gray-200 rounded-lg"></div>
+              <div className="h-6 w-20 bg-gray-100 rounded-full"></div>
+            </div>
+            <div className="flex gap-2">
+              <div className="h-8 w-16 bg-gray-100 rounded-xl"></div>
+              <div className="h-8 w-24 bg-gray-100 rounded-xl"></div>
+              <div className="h-8 w-24 bg-gray-100 rounded-xl"></div>
+            </div>
+            <div className="space-y-3 pt-2">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-24 bg-gray-50 rounded-2xl border border-gray-100 p-4 space-y-2">
+                  <div className="flex justify-between">
+                    <div className="h-4 w-28 bg-gray-200 rounded"></div>
+                    <div className="h-3 w-12 bg-gray-100 rounded"></div>
+                  </div>
+                  <div className="h-3 w-48 bg-gray-100 rounded"></div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -608,7 +664,22 @@ export const AnnouncementsPage = () => {
                   </div>
 
                   <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
-                    {filteredAttendees.length === 0 ? (
+                    {loadingRecipients ? (
+                      <div className="space-y-2 p-1">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="h-14 bg-white/60 animate-pulse rounded-xl border border-gray-100 flex items-center justify-between p-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                              <div className="space-y-1.5">
+                                <div className="h-3.5 w-28 bg-gray-200 rounded"></div>
+                                <div className="h-2.5 w-36 bg-gray-100 rounded"></div>
+                              </div>
+                            </div>
+                            <div className="h-5 w-16 bg-gray-100 rounded"></div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : filteredAttendees.length === 0 ? (
                       <div className="text-xs text-gray-500 py-6 text-center space-y-1">
                         <Users className="w-6 h-6 text-gray-300 mx-auto" />
                         <p className="font-semibold">
@@ -670,7 +741,22 @@ export const AnnouncementsPage = () => {
                     Select Scanners ({formData.scannerIds.length} chosen of {assignedScanners.length})
                   </p>
                   <div className="max-h-52 overflow-y-auto custom-scrollbar space-y-1.5">
-                    {assignedScanners.length === 0 ? (
+                    {loadingRecipients ? (
+                      <div className="space-y-2 p-1">
+                        {[...Array(3)].map((_, i) => (
+                          <div key={i} className="h-14 bg-white/60 animate-pulse rounded-xl border border-gray-100 flex items-center justify-between p-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                              <div className="space-y-1.5">
+                                <div className="h-3.5 w-24 bg-gray-200 rounded"></div>
+                                <div className="h-2.5 w-32 bg-gray-100 rounded"></div>
+                              </div>
+                            </div>
+                            <div className="h-5 w-14 bg-gray-100 rounded"></div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : assignedScanners.length === 0 ? (
                       <p className="text-xs text-gray-500 italic py-4 text-center">No scanners assigned to this event.</p>
                     ) : (
                       assignedScanners.map(assignment => {
@@ -885,7 +971,24 @@ export const AnnouncementsPage = () => {
             </div>
             
             <div className="flex-1 overflow-y-auto p-5 custom-scrollbar bg-[#F8F9FA] space-y-4">
-              {displayedAnnouncements.length === 0 ? (
+              {loadingFeed ? (
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="bg-white p-5 rounded-2xl border border-gray-100 animate-pulse space-y-3">
+                      <div className="flex justify-between items-center">
+                        <div className="h-4 w-28 bg-gray-200 rounded-md"></div>
+                        <div className="h-3 w-16 bg-gray-100 rounded"></div>
+                      </div>
+                      <div className="h-4 w-44 bg-gray-200 rounded"></div>
+                      <div className="h-14 bg-gray-50 rounded-xl border border-gray-100"></div>
+                      <div className="flex justify-between items-center pt-1 border-t border-gray-100">
+                        <div className="h-3 w-32 bg-gray-100 rounded"></div>
+                        <div className="h-3 w-20 bg-gray-100 rounded"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : displayedAnnouncements.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-8">
                   <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-xs border border-gray-100 mb-3">
                     <Megaphone className="w-8 h-8 text-gray-300" />
