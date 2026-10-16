@@ -30,6 +30,14 @@ const subscriptionPurchaseSchema = new mongoose.Schema({
   paymentId: {
     type: String,
     default: null
+  },
+  razorpayOrderId: {
+    type: String,
+    default: null
+  },
+  razorpaySignature: {
+    type: String,
+    default: null
   }
 }, {
   timestamps: true

@@ -11,12 +11,20 @@ import bookingRoutes from "./route/bookingRoutes.js";
 import attendeeRoutes from "./route/attendeeRoutes.js";
 import scannerRoutes from "./route/scannerRoutes.js";
 import announcementRoutes from "./route/announcementRoutes.js";
+import paymentRoutes from "./route/paymentRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
 
 App.use(cors());
-App.use(express.json({ limit: '10mb' }));
+
+// Capture raw body for webhook signature verification while parsing JSON
+App.use(express.json({
+    limit: '10mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf;
+    }
+}));
 App.use(express.urlencoded({ limit: '10mb', extended: true }));
 App.set("json spaces", 2);
 
@@ -53,6 +61,7 @@ App.use("/api/bookings", bookingRoutes);
 App.use("/api/attendees", attendeeRoutes);
 App.use("/api/scanner", scannerRoutes);
 App.use("/api/announcements", announcementRoutes);
+App.use("/api/payment", paymentRoutes);
 
 connectDB()
     .then(() => {

@@ -5,6 +5,7 @@ import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
 import { LogoutModal } from './LogoutModal';
 import { SubscriptionLimitBanner } from '../common/SubscriptionLimitBanner';
+import { PageSkeleton } from '../common/SkeletonLoader';
 
 export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -69,29 +70,7 @@ export const DashboardLayout = () => {
           {profile?.subscription?.remainingEventCount === 0 && (
             <SubscriptionLimitBanner isScanner={false} />
           )}
-          <React.Suspense fallback={
-            <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-pulse w-full font-outfit">
-              {/* Header Hero Skeleton */}
-              <div className="h-44 bg-[#1F2328]/10 rounded-2xl w-full"></div>
-              {/* Cards Skeleton */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-32 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm p-5 space-y-3">
-                    <div className="h-4 w-24 bg-gray-200 rounded"></div>
-                    <div className="h-8 w-16 bg-gray-200 rounded"></div>
-                    <div className="h-4 w-28 bg-gray-100 rounded"></div>
-                  </div>
-                ))}
-              </div>
-              {/* Middle Row Skeleton */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="h-64 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm"></div>
-                <div className="h-64 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm lg:col-span-2"></div>
-              </div>
-              {/* Table Skeleton */}
-              <div className="h-72 bg-white rounded-2xl border border-[#1F2328]/10 shadow-sm"></div>
-            </div>
-          }>
+          <React.Suspense fallback={<PageSkeleton />}>
             <Outlet context={{ profile, refreshProfile: fetchProfile }} />
           </React.Suspense>
         </main>
