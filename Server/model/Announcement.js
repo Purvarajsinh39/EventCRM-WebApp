@@ -28,15 +28,31 @@ const announcementSchema = new mongoose.Schema({
     enum: ['low', 'medium', 'high'],
     default: 'medium'
   },
+  targetAudience: {
+    type: String,
+    enum: ['scanners', 'attendees'],
+    default: 'scanners'
+  },
   recipientType: {
     type: String,
-    enum: ['event_scanners', 'specific_scanners'],
+    enum: ['event_scanners', 'specific_scanners', 'all_attendees', 'specific_attendees'],
     required: true
   },
   scannerIds: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   }],
+  attendeeIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Ticket'
+  }],
+  attendeeEmails: [{
+    type: String
+  }],
+  recipientCount: {
+    type: Number,
+    default: 0
+  },
   emailSent: {
     type: Boolean,
     default: false

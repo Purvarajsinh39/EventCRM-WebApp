@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Search, ChevronLeft, ChevronRight, CheckCircle, XCircle, Users, BarChart } from '../Icons';
+import { Megaphone } from 'lucide-react';
 import { AttendeeDetailsDrawer } from './AttendeeDetailsDrawer';
 import { StatCard } from '../StatCard';
 import toast from 'react-hot-toast';
 
 export const AttendeesPage = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialEventId = searchParams.get('eventId') || 'All';
 
@@ -109,9 +111,18 @@ export const AttendeesPage = () => {
     <div className="p-4 lg:p-8 max-w-[1400px] mx-auto space-y-8 pb-20 font-outfit">
       
       {/* Header */}
-      <div>
-        <h2 className="text-2xl lg:text-3xl font-bold text-[#1F2328]">Attendees</h2>
-        <p className="text-[#1F2328]/70 mt-1">Track registered attendees, ticket status and QR check-ins.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl lg:text-3xl font-bold text-[#1F2328]">Attendees</h2>
+          <p className="text-[#1F2328]/70 mt-1">Track registered attendees, ticket status and QR check-ins.</p>
+        </div>
+        <button
+          onClick={() => navigate(eventFilter !== 'All' ? `/announcements?eventId=${eventFilter}` : '/announcements')}
+          className="px-5 py-2.5 bg-[#1F2328] hover:bg-black text-white font-bold text-sm rounded-xl transition-all shadow-sm flex items-center gap-2 self-start sm:self-auto"
+        >
+          <Megaphone className="w-4 h-4 text-[#F7A23B]" />
+          Broadcast Announcement
+        </button>
       </div>
 
       {/* Summary Cards */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone } from 'lucide-react';
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -351,24 +351,32 @@ const ApiDoc = () => {
                     title: 'Create Announcement',
                     method: 'POST',
                     endpoint: '/api/announcements',
-                    description: 'Create a new announcement for event scanners.',
+                    description: 'Create and broadcast an announcement for attendees (all ticket holders or specific attendees via email) or event gate scanners. Automatically delivers emails using Brevo to the registration emails entered by attendees.',
                     requiresAuth: true,
                     request: {
                         eventId: "64b3c2d4e5f6g70012345680",
-                        title: "Event Starts at 10 AM",
-                        message: "All scanners must report to the main entrance by 9:30 AM.",
+                        title: "Gate 2 Opening Delay & Free Refreshments",
+                        message: "Dear attendee, please note that Gate 2 will open 15 minutes later. Grab your welcome beverage at Pavilion A.",
                         type: "event_update",
                         priority: "high",
-                        recipientType: "event_scanners",
+                        targetAudience: "attendees",
+                        recipientType: "all_attendees",
+                        attendeeIds: [],
                         sendEmail: true
                     },
                     response: {
                         success: true,
-                        message: "Announcement created successfully",
+                        message: "Announcement broadcasted to 120 attendee email(s) successfully.",
                         data: {
                             _id: "64f0b3b3a3b3a3b3a3b3a3b3",
-                            title: "Event Starts at 10 AM",
-                            message: "All scanners must report to the main entrance by 9:30 AM."
+                            eventId: "64b3c2d4e5f6g70012345680",
+                            title: "Gate 2 Opening Delay & Free Refreshments",
+                            message: "Dear attendee, please note that Gate 2 will open 15 minutes later...",
+                            targetAudience: "attendees",
+                            recipientType: "all_attendees",
+                            recipientCount: 120,
+                            emailSent: true,
+                            priority: "high"
                         }
                     },
                     status: 201
@@ -378,7 +386,7 @@ const ApiDoc = () => {
                     title: 'Get Event Announcements',
                     method: 'GET',
                     endpoint: '/api/announcements/event/:eventId',
-                    description: 'Get all announcements for a specific event.',
+                    description: 'Get all broadcast announcements sent for a specific event (both attendee and scanner feeds), with populated recipient details.',
                     requiresAuth: true,
                     request: null,
                     response: {
@@ -386,8 +394,14 @@ const ApiDoc = () => {
                         data: [
                             {
                                 _id: "64f0b3b3a3b3a3b3a3b3a3b3",
-                                title: "Event Starts at 10 AM",
-                                message: "All scanners must report to the main entrance by 9:30 AM."
+                                title: "Gate 2 Opening Delay & Free Refreshments",
+                                message: "Dear attendee, please note that Gate 2 will open 15 minutes later...",
+                                targetAudience: "attendees",
+                                recipientType: "all_attendees",
+                                recipientCount: 120,
+                                emailSent: true,
+                                priority: "high",
+                                createdAt: "2026-10-16T10:00:00.000Z"
                             }
                         ]
                     },
@@ -1336,6 +1350,81 @@ const ApiDoc = () => {
                             limit: 10,
                             totalPages: 5
                         }
+                    },
+                    status: 200
+                }
+            ]
+        },
+        {
+            name: 'Announcements',
+            icon: <Megaphone className="w-4 h-4 mr-2" />,
+            endpoints: [
+                {
+                    id: 'create-announcement',
+                    title: 'Create Announcement / Broadcast',
+                    method: 'POST',
+                    endpoint: '/api/announcements',
+                    description: 'Broadcast announcement to event attendees (deduplicated by buyer email so buyers with multiple tickets receive only 1 email) or assigned gate scanners. Emails are delivered via Brevo SMTP API.',
+                    headers: {
+                        Authorization: "Bearer <organizer_token>"
+                    },
+                    request: {
+                        eventId: "650c1f1e2f1a2b3c4d5e6f7a",
+                        title: "Important Entrance Gate Update",
+                        message: "Gate 4 is open for fast-track entry. Please have your digital QR codes ready.",
+                        priority: "high",
+                        targetAudience: "attendees",
+                        recipientType: "all_attendees",
+                        attendeeIds: [],
+                        sendEmail: true
+                    },
+                    response: {
+                        success: true,
+                        message: "Announcement broadcasted to 1 attendee email(s) successfully.",
+                        data: {
+                            _id: "651a2b3c4d5e6f7a8b9c0d1e",
+                            eventId: "650c1f1e2f1a2b3c4d5e6f7a",
+                            organizerId: "64a2b1c3d4e5f60012345678",
+                            title: "Important Entrance Gate Update",
+                            message: "Gate 4 is open for fast-track entry. Please have your digital QR codes ready.",
+                            type: "event_update",
+                            priority: "high",
+                            targetAudience: "attendees",
+                            recipientType: "all_attendees",
+                            recipientCount: 1,
+                            attendeeEmails: ["attendee@example.com"],
+                            emailSent: true,
+                            createdAt: "2026-10-16T10:00:00.000Z"
+                        }
+                    },
+                    status: 201
+                },
+                {
+                    id: 'get-event-announcements',
+                    title: 'Get Event Announcements',
+                    method: 'GET',
+                    endpoint: '/api/announcements/event/:eventId',
+                    description: 'Fetch all announcements created for a particular event by the organizer.',
+                    headers: {
+                        Authorization: "Bearer <organizer_token>"
+                    },
+                    request: null,
+                    response: {
+                        success: true,
+                        data: [
+                            {
+                                _id: "651a2b3c4d5e6f7a8b9c0d1e",
+                                eventId: "650c1f1e2f1a2b3c4d5e6f7a",
+                                title: "Important Entrance Gate Update",
+                                message: "Gate 4 is open for fast-track entry. Please have your digital QR codes ready.",
+                                priority: "high",
+                                targetAudience: "attendees",
+                                recipientType: "all_attendees",
+                                recipientCount: 1,
+                                emailSent: true,
+                                createdAt: "2026-10-16T10:00:00.000Z"
+                            }
+                        ]
                     },
                     status: 200
                 }
