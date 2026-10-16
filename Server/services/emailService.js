@@ -152,13 +152,17 @@ export const sendTicketEmail = async (email, buyerName, eventTitle, bookingCode,
     }
 };
 
-export const sendAnnouncementEmail = async (emails, title, messageText, eventTitle, priority) => {
+export const sendAnnouncementEmail = async (emails, title, messageText, eventTitle, priority, audienceType = 'scanners') => {
     try {
         if (!emails || emails.length === 0) return;
         
         const subject = priority === 'high' ? `URGENT: ${title} - ${eventTitle}` : `${title} - ${eventTitle}`;
         const priorityLabel = priority === 'high' ? 'Urgent' : priority === 'medium' ? 'Important' : 'Standard';
         const priorityColor = priority === 'high' ? '#EF4444' : priority === 'medium' ? '#F7A23B' : '#3B82F6';
+
+        const footerNote = audienceType === 'attendees'
+            ? 'This update was sent by the event organizer for ticket holders of this event.'
+            : 'Please check your scanner app dashboard for operational details.';
 
         const htmlTemplate = `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0D1117; padding: 40px 20px; color: #E6EDF3; line-height: 1.6;">
@@ -176,7 +180,7 @@ export const sendAnnouncementEmail = async (emails, title, messageText, eventTit
                     
                     <div style="background-color: #1F2328; padding: 24px; border-radius: 8px; margin-bottom: 32px; border: 1px solid #30363D; color: #E6EDF3; font-size: 16px; white-space: pre-wrap;">${messageText}</div>
                     
-                    <p style="color: #A1AAB3; font-size: 14px; margin-bottom: 0;">Please check your scanner app dashboard for more details.</p>
+                    <p style="color: #A1AAB3; font-size: 14px; margin-bottom: 0;">${footerNote}</p>
                 </div>
                 <div style="background-color: #0D1117; padding: 20px 32px; text-align: center; border-top: 1px solid #30363D;">
                     <p style="color: #8B949E; font-size: 13px; margin: 0;">
@@ -188,7 +192,7 @@ export const sendAnnouncementEmail = async (emails, title, messageText, eventTit
         `;
 
         const { logger: localLogger } = await import('../utils/logger.js');
-        localLogger.info("Announcement email sending started", { module: 'EMAIL_SERVICE', recipientCount: emails.length });
+        localLogger.info("Announcement email sending started", { module: 'EMAIL_SERVICE', recipientCount: emails.length, audienceType });
         
         const toList = emails.map(email => ({ email }));
 
