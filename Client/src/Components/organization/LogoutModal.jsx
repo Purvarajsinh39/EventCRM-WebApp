@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, X } from 'lucide-react';
 
@@ -13,16 +14,17 @@ export const LogoutModal = ({ isOpen, onClose }) => {
     navigate('/login');
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-[#1F2328]/40 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-[#1F2328]/50 backdrop-blur-md transition-opacity"
         onClick={onClose}
       />
       
       {/* Modal Card */}
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-auth-fade-in border border-[#1F2328]/10">
+      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-auth-fade-in border border-[#1F2328]/10 z-10">
+
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#1F2328]/5 bg-gray-50/50">
@@ -63,6 +65,8 @@ export const LogoutModal = ({ isOpen, onClose }) => {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
+

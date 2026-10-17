@@ -103,16 +103,20 @@ export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile, isLoadin
                 title={isCollapsed ? item.name : undefined}
                 onClick={() => { if(window.innerWidth < 1024) closeSidebar() }}
                 className={({ isActive }) => `
-                  flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                  relative flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-all
                   ${isCollapsed ? 'justify-center px-0 mx-2' : 'px-3'}
                   ${isActive 
-                    ? `bg-[#FEF0D1] text-[#1F2328] ${!isCollapsed ? 'relative before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:bg-[#F7A23B] before:rounded-r-full' : ''}` 
+                    ? 'bg-[#FEF0D1] text-[#1F2328] font-semibold' 
                     : 'text-[#1F2328]/70 hover:bg-[#1F2328]/5 hover:text-[#1F2328]'}
                 `}
               >
                 {({ isActive }) => (
                   <>
-                    <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#F7A23B]' : 'text-inherit'}`} />
+                    {/* Active vertical pill indicator */}
+                    {isActive && !isCollapsed && (
+                      <span className="absolute left-1 top-2 bottom-2 w-1 bg-[#F7A23B] rounded-full" />
+                    )}
+                    <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#F7A23B]' : 'text-inherit'} ${isActive && !isCollapsed ? 'ml-1.5' : ''}`} />
                     {!isCollapsed && <span className="truncate">{item.name}</span>}
                   </>
                 )}
@@ -127,20 +131,24 @@ export const Sidebar = ({ isOpen, closeSidebar, onLogoutClick, profile, isLoadin
             title={isCollapsed ? "Settings" : undefined}
             onClick={() => { if(window.innerWidth < 1024) closeSidebar() }}
             className={({ isActive }) => `
-              flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+              relative flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-all
               ${isCollapsed ? 'justify-center px-0 mx-2' : 'px-3'}
               ${isActive 
-                ? 'bg-[#FEF0D1] text-[#1F2328]' 
+                ? 'bg-[#FEF0D1] text-[#1F2328] font-semibold' 
                 : 'text-[#1F2328]/70 hover:bg-[#1F2328]/5 hover:text-[#1F2328]'}
             `}
           >
             {({ isActive }) => (
               <>
-                <Settings className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#F7A23B]' : 'text-inherit'}`} />
+                {isActive && !isCollapsed && (
+                  <span className="absolute left-1 top-2 bottom-2 w-1 bg-[#F7A23B] rounded-full" />
+                )}
+                <Settings className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#F7A23B]' : 'text-inherit'} ${isActive && !isCollapsed ? 'ml-1.5' : ''}`} />
                 {!isCollapsed && <span>Settings</span>}
               </>
             )}
           </NavLink>
+
         </nav>
 
         {/* Footer Area */}

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ChevronLeft, Save, Plus, Ticket } from 'lucide-react';
+import { ChevronLeft, Save, Plus, Ticket, Sparkles, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AiOverwriteConfirmModal } from './AiOverwriteConfirmModal';
+
 
 export const EditEventPage = () => {
   const { id } = useParams();
@@ -11,7 +13,67 @@ export const EditEventPage = () => {
   const [ticketTypes, setTicketTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
+  const [showAiConfirmModal, setShowAiConfirmModal] = useState(false);
   const [error, setError] = useState(null);
+
+  const handleAiClick = () => {
+    if (isAiGenerating || isSaving || !event) return;
+
+    if (!event.title || event.title.trim().length < 2) {
+      toast.error('Please enter an event title first.');
+      const titleElem = document.getElementsByName('title')[0];
+      if (titleElem) titleElem.focus();
+      return;
+    }
+
+    if (event.description && event.description.trim().length > 0) {
+      setShowAiConfirmModal(true);
+      return;
+    }
+
+    executeAiGeneration();
+  };
+
+  const executeAiGeneration = async () => {
+    setIsAiGenerating(true);
+    const toastId = toast.loading('Generating event description with AI...');
+
+
+    try {
+      const token = localStorage.getItem('token');
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+      const payload = {
+        eventName: event.title.trim(),
+        category: event.category === 'Other' ? (event.customCategory || 'Other') : event.category,
+        venueName: event.venueName?.trim() || '',
+        venueAddress: event.venueAddress?.trim() || '',
+        startDate: event.startDate ? event.startDate.split('T')[0] : '',
+        endDate: event.endDate ? event.endDate.split('T')[0] : '',
+        ticketTypes: ticketTypes.map(t => ({
+          name: t.name,
+          price: t.price
+        }))
+      };
+
+      const response = await axios.post(`${baseUrl}/api/ai/generate-event-description`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (response.data?.success && response.data?.data?.description) {
+        setEvent(prev => ({ ...prev, description: response.data.data.description }));
+        toast.success('Description generated successfully!', { id: toastId });
+      } else {
+        toast.error('Received an empty response from AI service.', { id: toastId });
+      }
+    } catch (err) {
+      const serverMsg = err.response?.data?.message || 'Failed to generate description. Please try again.';
+      toast.error(serverMsg, { id: toastId });
+    } finally {
+      setIsAiGenerating(false);
+    }
+  };
   
   useEffect(() => {
     const fetchEventDetails = async () => {
@@ -313,7 +375,28 @@ export const EditEventPage = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#1F2328]/70 mb-1">Description</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-sm font-medium text-[#1F2328]/70">Description</label>
+                  <button
+                    type="button"
+                    onClick={handleAiClick}
+                    disabled={isAiGenerating || isSaving}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg bg-[#FEF0D1] text-[#1F2328] hover:bg-[#F7A23B]/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-[#F7A23B]/30 shadow-xs"
+                    title="Generate description with AI based on entered event details"
+                  >
+                    {isAiGenerating ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F7A23B]" />
+                        <span>Generating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5 text-[#F7A23B]" />
+                        <span>Generate with AI</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <textarea 
                   name="description" value={event.description} onChange={handleEventChange} rows="3"
                   className="w-full px-3 py-2 border border-[#1F2328]/10 rounded-lg text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#F7A23B]" 
@@ -546,6 +629,14 @@ export const EditEventPage = () => {
         </div>
 
       </div>
+
+      {/* AI Overwrite Confirmation Modal */}
+      <AiOverwriteConfirmModal
+        isOpen={showAiConfirmModal}
+        onClose={() => setShowAiConfirmModal(false)}
+        onConfirm={executeAiGeneration}
+      />
     </div>
   );
 };
+
