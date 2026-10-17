@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles } from 'lucide-react';
+
+
 
 const environments = [
     { name: 'Development', url: 'http://localhost:5000' },
@@ -13,6 +15,30 @@ const ApiDoc = () => {
     const [filterQuery, setFilterQuery] = useState('');
     const [activeEnv, setActiveEnv] = useState(environments[0]);
     const [envDropdownOpen, setEnvDropdownOpen] = useState(false);
+    const [aiEnvStatus, setAiEnvStatus] = useState({ loading: true, data: null, error: null });
+    const [envTab, setEnvTab] = useState('ai'); // 'ai' | 'server'
+
+    // Fetch live AI provider environment status from backend
+    useEffect(() => {
+        let isMounted = true;
+        const fetchAiStatus = async () => {
+            try {
+                const res = await fetch(`${activeEnv.url}/api/ai/status`);
+                if (res.ok) {
+                    const json = await res.json();
+                    if (isMounted) setAiEnvStatus({ loading: false, data: json?.data, error: null });
+                } else {
+                    if (isMounted) setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
+                }
+            } catch (err) {
+                if (isMounted) setAiEnvStatus({ loading: false, data: null, error: 'Offline / Unreachable' });
+            }
+        };
+
+        fetchAiStatus();
+        return () => { isMounted = false; };
+    }, [activeEnv.url]);
+
 
     const apiGroups = [
         {
@@ -1566,6 +1592,54 @@ const ApiDoc = () => {
             ]
         },
         {
+            name: 'AI Integration',
+            icon: <Sparkles className="w-4 h-4 mr-2" />,
+            endpoints: [
+
+                {
+                    id: 'ai-generate-event-description',
+                    title: 'Generate Event Description',
+                    method: 'POST',
+                    endpoint: '/api/ai/generate-event-description',
+                    requiresAuth: true,
+                    description: 'Generates a strictly factual, professional event description. The backend automatically routes the request to whichever AI provider is active in Server/.env (Local Qwen3, ngrok Qwen3, or Gemini API) without needing any frontend changes or exposing API keys.',
+                    request: {
+                        eventName: "Tech Fest 2026",
+                        category: "Technology",
+                        venueName: "LJ University",
+                        venueAddress: "Ahmedabad, Gujarat",
+                        startDate: "2026-12-15",
+                        endDate: "2026-12-15",
+                        startTime: "10:00",
+                        endTime: "18:00",
+                        targetAudience: "College Students",
+                        ticketTypes: [
+                            {
+                                name: "General",
+                                price: 100
+                            },
+                            {
+                                name: "VIP",
+                                price: 300
+                            }
+                        ]
+                    },
+                    response: {
+                        success: true,
+                        data: {
+                            description: "Tech Fest 2026 is an upcoming Technology event taking place on December 15, 2026, from 10:00 to 18:00 at LJ University in Ahmedabad, Gujarat. Designed for college students, the event offers General and VIP entry options."
+                        },
+                        _notes: {
+                            active_provider_control: "Managed via backend .env: USE_LOCAL_LLM, USE_NGROK_LLM, or USE_AI_API (exactly one must be true)",
+                            security: "All provider endpoints and API keys remain strictly server-side"
+                        }
+                    },
+                    status: 200
+                }
+            ]
+        },
+
+        {
             name: 'System',
             icon: <Server className="w-4 h-4 mr-2" />,
             endpoints: [
@@ -1585,6 +1659,7 @@ const ApiDoc = () => {
             ]
         }
     ];
+
 
     const toggleGroup = (groupName) => {
         setOpenGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
@@ -1753,6 +1828,161 @@ const ApiDoc = () => {
                         );
                     })}
                 </div>
+
+                {/* Bottom Left Environment Status Card with Tabs */}
+                <div className="p-2.5 border-t border-[#333333] bg-[#202020] shrink-0 text-xs">
+                    {/* Header with Title and Tabs */}
+                    <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-1 bg-[#151515] p-0.5 rounded border border-[#2d2d2d]">
+                            <button
+                                onClick={() => setEnvTab('ai')}
+                                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${envTab === 'ai'
+                                        ? 'bg-[#333333] text-purple-300 shadow-sm'
+                                        : 'text-gray-400 hover:text-gray-200'
+                                    }`}
+                            >
+                                AI Config
+                            </button>
+                            <button
+                                onClick={() => setEnvTab('server')}
+                                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${envTab === 'server'
+                                        ? 'bg-[#333333] text-orange-400 shadow-sm'
+                                        : 'text-gray-400 hover:text-gray-200'
+                                    }`}
+                            >
+                                Server .env
+                            </button>
+                        </div>
+
+                        <span className="flex h-2 w-2 relative" title={`Status: ${aiEnvStatus.data?.status || 'unknown'}`}>
+                            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${aiEnvStatus.data?.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'
+                                }`}></span>
+                            <span className={`relative inline-flex rounded-full h-2 w-2 ${aiEnvStatus.data?.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'
+                                }`}></span>
+                        </span>
+                    </div>
+
+                    {/* Tab 1: AI Configuration Details */}
+                    {envTab === 'ai' && (
+                        <div>
+                            {/* Active Provider Pill */}
+                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex items-center justify-between">
+                                <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
+                                <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
+                                    {aiEnvStatus.loading
+                                        ? 'Checking...'
+                                        : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
+                                    }
+                                </span>
+                            </div>
+
+                            {/* AI Flags Breakdown */}
+                            <div className="bg-[#181818] rounded border border-[#2d2d2d] p-1.5 space-y-1 font-mono text-[10px]">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-400 truncate">USE_LOCAL_LLM</span>
+                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_LOCAL_LLM
+                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                            : 'bg-[#222222] text-gray-500'
+                                        }`}>
+                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_LOCAL_LLM) : '...'}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-400 truncate">USE_NGROK_LLM</span>
+                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_NGROK_LLM
+                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                            : 'bg-[#222222] text-gray-500'
+                                        }`}>
+                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_NGROK_LLM) : '...'}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-400 truncate">USE_AI_API</span>
+                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_AI_API
+                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                            : 'bg-[#222222] text-gray-500'
+                                        }`}>
+                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_AI_API) : '...'}
+                                    </span>
+                                </div>
+
+                                {aiEnvStatus.data?.details?.model && (
+                                    <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between text-[9px]">
+                                        <span className="text-gray-500">MODEL</span>
+                                        <span className="text-purple-300 truncate max-w-[125px]" title={aiEnvStatus.data.details.model}>
+                                            {aiEnvStatus.data.details.model}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Tab 2: Server .env Config (OTP, Static OTP, Frontend URL, Services) */}
+                    {envTab === 'server' && (
+                        <div className="bg-[#181818] rounded border border-[#2d2d2d] p-1.5 space-y-1 font-mono text-[10px]">
+                            {/* OTP Config */}
+                            <div className="flex items-center justify-between">
+                                <span className="text-gray-400">STATIC_OTP</span>
+                                <span className="px-1.5 py-0.2 bg-amber-950/60 text-amber-300 border border-amber-800/50 rounded font-bold text-[10px]">
+                                    {aiEnvStatus.data?.serverEnv?.otp?.staticOtp || '135790'}
+                                </span>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                                <span className="text-gray-400">OTP_RANDOM</span>
+                                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.serverEnv?.otp?.random
+                                        ? 'bg-emerald-950/80 text-emerald-400'
+                                        : 'bg-[#222222] text-gray-400'
+                                    }`}>
+                                    {aiEnvStatus.data ? String(aiEnvStatus.data.serverEnv.otp.random) : 'false'}
+                                </span>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                                <span className="text-gray-400">OTP_EXPIRES</span>
+                                <span className="text-gray-300">
+                                    {aiEnvStatus.data?.serverEnv?.otp?.expiresMinutes || '1'} min
+                                </span>
+                            </div>
+
+                            {/* Backend Port & Frontend URL */}
+                            <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between">
+                                <span className="text-gray-400">PORT</span>
+                                <span className="text-blue-400 font-semibold">{aiEnvStatus.data?.serverEnv?.port || '5000'}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                                <span className="text-gray-400">FRONTEND</span>
+                                <span className="text-gray-300 truncate max-w-[110px]" title={aiEnvStatus.data?.serverEnv?.frontendUrl || ''}>
+                                    {aiEnvStatus.data?.serverEnv?.frontendUrl ? new URL(aiEnvStatus.data.serverEnv.frontendUrl).host : '3000'}
+                                </span>
+                            </div>
+
+                            {/* SMS Gateway (Textbee) */}
+                            <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between">
+                                <span className="text-gray-400">SMS (Textbee)</span>
+                                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                                    aiEnvStatus.data?.serverEnv?.services?.textbeeConfigured
+                                        ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                        : 'bg-[#222222] text-gray-500'
+                                }`}>
+                                    {aiEnvStatus.data?.serverEnv?.services?.textbeeConfigured ? 'Ready' : 'Not set'}
+                                </span>
+                            </div>
+
+                            {/* Services Check */}
+                            <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between text-[9px]">
+                                <span className="text-gray-500">SERVICES</span>
+                                <span className="text-emerald-400 flex items-center gap-1">
+                                    <span>Email</span> • <span>SMS</span> • <span>Razorpay</span>
+                                </span>
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Main Workspace */}
@@ -1765,32 +1995,36 @@ const ApiDoc = () => {
                         <span className="truncate pr-4">{currentApi?.title}</span>
                     </div>
 
-                    {/* Environment Selector Dropdown */}
-                    <div className="relative mr-4 mb-1">
-                        <button
-                            onClick={() => setEnvDropdownOpen(!envDropdownOpen)}
-                            className="flex items-center text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
-                        >
-                            <Globe className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-                            {activeEnv.name} Environment
-                            <ChevronDown className="w-3 h-3 ml-1" />
-                        </button>
+                    {/* Right Toolbar: Environment Selector */}
+                    <div className="flex items-center gap-3 mr-4 mb-1">
+                        {/* Environment Selector Dropdown */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setEnvDropdownOpen(!envDropdownOpen)}
+                                className="flex items-center text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
+                            >
+                                <Globe className="w-3.5 h-3.5 mr-1.5 opacity-70" />
+                                {activeEnv.name} Environment
+                                <ChevronDown className="w-3 h-3 ml-1" />
+                            </button>
 
-                        {envDropdownOpen && (
-                            <div className="absolute right-0 top-full mt-1 w-56 bg-[#252525] border border-[#333333] rounded-md shadow-xl z-50 overflow-hidden">
-                                {environments.map(env => (
-                                    <button
-                                        key={env.name}
-                                        onClick={() => { setActiveEnv(env); setEnvDropdownOpen(false); }}
-                                        className={`w-full text-left px-4 py-2 text-xs flex flex-col hover:bg-[#333333] ${activeEnv.name === env.name ? 'bg-[#333333]' : ''}`}
-                                    >
-                                        <span className="font-semibold text-gray-200 mb-0.5">{env.name}</span>
-                                        <span className="text-gray-500 font-mono truncate">{env.url}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                            {envDropdownOpen && (
+                                <div className="absolute right-0 top-full mt-1 w-56 bg-[#252525] border border-[#333333] rounded-md shadow-xl z-50 overflow-hidden">
+                                    {environments.map(env => (
+                                        <button
+                                            key={env.name}
+                                            onClick={() => { setActiveEnv(env); setEnvDropdownOpen(false); }}
+                                            className={`w-full text-left px-4 py-2 text-xs flex flex-col hover:bg-[#333333] ${activeEnv.name === env.name ? 'bg-[#333333]' : ''}`}
+                                        >
+                                            <span className="font-semibold text-gray-200 mb-0.5">{env.name}</span>
+                                            <span className="text-gray-500 font-mono truncate">{env.url}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
+
                 </div>
 
                 {currentApi ? (
