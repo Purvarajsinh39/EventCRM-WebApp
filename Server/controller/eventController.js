@@ -303,7 +303,7 @@ export const getEvents = async (req, res) => {
 
   try {
     const events = await Event.find({ organizerId })
-      .select('title description venue.name startDate endDate status createdAt')
+      .select('title description category venue.name startDate endDate status createdAt')
       .sort({ createdAt: -1 });
 
     const EventScanner = (await import('../model/EventScanner.js')).default;
@@ -334,6 +334,7 @@ export const getEvents = async (req, res) => {
       id: e._id,
       title: e.title,
       description: e.description,
+      category: e.category,
       venue: {
         name: e.venue?.name
       },

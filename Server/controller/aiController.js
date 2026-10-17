@@ -1,0 +1,107 @@
+import { generateEventDescription } from '../services/ai/aiService.js';
+import { logger } from '../utils/logger.js';
+import crypto from 'crypto';
+
+/**
+ * Controller to handle AI description generation requests.
+ * Only authenticated organizers can access.
+ */
+export const handleGenerateDescription = async (req, res) => {
+  const reqId = crypto.randomUUID();
+  const userId = req.user?.id || req.user?._id;
+  const role = req.user?.role;
+
+  logger.info('Generate event description endpoint invoked', {
+    module: 'AI',
+    operation: 'GENERATE_DESC_REQ',
+    reqId,
+    userId,
+    role
+  });
+
+  if (role !== 'organizer') {
+    logger.warn('Unauthorized role attempted to access AI generation', {
+      module: 'AI',
+      operation: 'AUTH_FORBIDDEN',
+      reqId,
+      userId,
+      role
+    });
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: Only organizers can generate event descriptions with AI.'
+    });
+  }
+
+  const {
+    eventName,
+    category,
+    venueName,
+    venueAddress,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+    targetAudience,
+    ticketTypes
+  } = req.body || {};
+
+  // Basic validation
+  if (!eventName || typeof eventName !== 'string' || eventName.trim().length < 2) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide a valid event name (minimum 2 characters) before generating description.'
+    });
+  }
+
+  // Prevent excessively long inputs
+  const sanitizedDetails = {
+    eventName: eventName.slice(0, 150),
+    category: typeof category === 'string' ? category.slice(0, 50) : '',
+    venueName: typeof venueName === 'string' ? venueName.slice(0, 100) : '',
+    venueAddress: typeof venueAddress === 'string' ? venueAddress.slice(0, 200) : '',
+    startDate: typeof startDate === 'string' ? startDate.slice(0, 30) : '',
+    endDate: typeof endDate === 'string' ? endDate.slice(0, 30) : '',
+    startTime: typeof startTime === 'string' ? startTime.slice(0, 20) : '',
+    endTime: typeof endTime === 'string' ? endTime.slice(0, 20) : '',
+    targetAudience: typeof targetAudience === 'string' ? targetAudience.slice(0, 100) : '',
+    ticketTypes: Array.isArray(ticketTypes)
+      ? ticketTypes.slice(0, 10).map(t => ({
+          name: typeof t?.name === 'string' ? t.name.slice(0, 50) : '',
+          price: t?.price !== undefined ? Number(t.price) : undefined
+        }))
+      : []
+  };
+
+  try {
+    const description = await generateEventDescription(sanitizedDetails);
+
+    logger.info('Event description generated successfully', {
+      module: 'AI',
+      operation: 'GENERATE_DESC_SUCCESS',
+      reqId,
+      userId
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        description
+      }
+    });
+  } catch (error) {
+    logger.error('Failed to generate description', {
+      module: 'AI',
+      operation: 'GENERATE_DESC_FAIL',
+      reqId,
+      userId,
+      errorMessage: error.message
+    });
+
+    const statusCode = error.status || 500;
+    return res.status(statusCode).json({
+      success: false,
+      message: error.message || 'Failed to generate event description.'
+    });
+  }
+};

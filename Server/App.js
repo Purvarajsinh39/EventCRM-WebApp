@@ -12,6 +12,7 @@ import attendeeRoutes from "./route/attendeeRoutes.js";
 import scannerRoutes from "./route/scannerRoutes.js";
 import announcementRoutes from "./route/announcementRoutes.js";
 import paymentRoutes from "./route/paymentRoutes.js";
+import aiRoutes from "./route/aiRoutes.js";
 import { logger } from "./utils/logger.js";
 
 const App = express();
@@ -62,6 +63,7 @@ App.use("/api/attendees", attendeeRoutes);
 App.use("/api/scanner", scannerRoutes);
 App.use("/api/announcements", announcementRoutes);
 App.use("/api/payment", paymentRoutes);
+App.use("/api/ai", aiRoutes);
 
 connectDB()
     .then(() => {
