@@ -105,3 +105,20 @@ export const handleGenerateDescription = async (req, res) => {
     });
   }
 };
+
+/**
+ * Controller to return the current active AI provider status from backend .env
+ */
+export const handleGetAiStatus = async (req, res) => {
+  try {
+    const { getAiStatusSummary } = await import('../services/ai/providerConfig.js');
+    const summary = getAiStatusSummary();
+    return res.status(200).json(summary);
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to fetch AI environment status.'
+    });
+  }
+};
+
