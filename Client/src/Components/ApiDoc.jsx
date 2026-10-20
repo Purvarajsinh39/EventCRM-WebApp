@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X } from 'lucide-react';
 
 
 
@@ -17,6 +17,7 @@ const ApiDoc = () => {
     const [envDropdownOpen, setEnvDropdownOpen] = useState(false);
     const [aiEnvStatus, setAiEnvStatus] = useState({ loading: true, data: null, error: null });
     const [envTab, setEnvTab] = useState('ai'); // 'ai' | 'server'
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     // Fetch live AI provider environment status from backend
     useEffect(() => {
@@ -1744,13 +1745,33 @@ const ApiDoc = () => {
     };
 
     return (
-        <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white">
+        <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white relative">
+
+            {/* Mobile Sidebar Backdrop */}
+            {sidebarOpen && (
+                <div 
+                    onClick={() => setSidebarOpen(false)}
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden transition-opacity"
+                    aria-hidden="true"
+                />
+            )}
 
             {/* Sidebar */}
-            <div className="w-72 bg-[#282828] border-r border-[#333333] flex flex-col flex-shrink-0 h-full select-none">
+            <div className={`
+                w-72 bg-[#282828] border-r border-[#333333] flex flex-col flex-shrink-0 h-full select-none
+                fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out md:static md:translate-x-0
+                ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}
+            `}>
                 {/* Header */}
-                <div className="p-4 border-b border-[#333333] flex items-center">
+                <div className="p-4 border-b border-[#333333] flex items-center justify-between">
                     <h2 className="font-bold text-lg text-gray-200 tracking-wider">API-DOCS</h2>
+                    <button
+                        onClick={() => setSidebarOpen(false)}
+                        className="md:hidden p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-white transition-colors"
+                        aria-label="Close sidebar"
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
                 </div>
 
                 {/* Search Bar Area */}
@@ -1810,7 +1831,10 @@ const ApiDoc = () => {
                                             return (
                                                 <button
                                                     key={api.id}
-                                                    onClick={() => setActiveEndpoint(api.id)}
+                                                    onClick={() => {
+                                                        setActiveEndpoint(api.id);
+                                                        setSidebarOpen(false);
+                                                    }}
                                                     className={`flex items-center w-full text-left px-2 py-1.5 my-0.5 text-xs rounded transition-colors ${isActive ? 'bg-[#1a1a1a] text-white font-medium' : 'text-gray-300 hover:bg-[#333333]'
                                                         }`}
                                                 >
@@ -1986,26 +2010,39 @@ const ApiDoc = () => {
             </div>
 
             {/* Main Workspace */}
-            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden">
+            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden min-w-0">
 
                 {/* Tabs Bar & Environment Selector */}
-                <div className="flex border-b border-[#333333] bg-[#2b2b2b] pt-1 px-2 h-[35px] shrink-0 justify-between items-center relative">
-                    <div className="flex items-center px-4 py-1.5 bg-[#1e1e1e] text-sm text-gray-200 border-t-2 border-[#FF6C37] rounded-t-md font-medium min-w-[150px]">
-                        <span className={`font-bold mr-2 text-[10px] ${getMethodColor(currentApi?.method)}`}>{currentApi?.method}</span>
-                        <span className="truncate pr-4">{currentApi?.title}</span>
+                <div className="flex border-b border-[#333333] bg-[#2b2b2b] px-2 h-[38px] shrink-0 justify-between items-center relative">
+                    <div className="flex items-center overflow-hidden mr-2">
+                        {/* Hamburger button for mobile/tablet */}
+                        <button
+                            onClick={() => setSidebarOpen(true)}
+                            className="md:hidden mr-2 p-1.5 rounded hover:bg-[#383838] text-gray-300 hover:text-white transition-colors shrink-0"
+                            title="Toggle Collections"
+                            aria-label="Open sidebar"
+                        >
+                            <Menu className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center px-2.5 sm:px-4 py-1.5 bg-[#1e1e1e] text-xs sm:text-sm text-gray-200 border-t-2 border-[#FF6C37] rounded-t-md font-medium truncate">
+                            <span className={`font-bold mr-1.5 sm:mr-2 text-[10px] shrink-0 ${getMethodColor(currentApi?.method)}`}>{currentApi?.method}</span>
+                            <span className="truncate">{currentApi?.title}</span>
+                        </div>
                     </div>
 
                     {/* Right Toolbar: Environment Selector */}
-                    <div className="flex items-center gap-3 mr-4 mb-1">
+                    <div className="flex items-center gap-2 shrink-0">
                         {/* Environment Selector Dropdown */}
                         <div className="relative">
                             <button
                                 onClick={() => setEnvDropdownOpen(!envDropdownOpen)}
-                                className="flex items-center text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
+                                className="flex items-center text-[11px] sm:text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
                             >
-                                <Globe className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-                                {activeEnv.name} Environment
-                                <ChevronDown className="w-3 h-3 ml-1" />
+                                <Globe className="w-3.5 h-3.5 mr-1 sm:mr-1.5 opacity-70 shrink-0" />
+                                <span className="hidden sm:inline">{activeEnv.name} Environment</span>
+                                <span className="sm:hidden">{activeEnv.name}</span>
+                                <ChevronDown className="w-3 h-3 ml-1 shrink-0" />
                             </button>
 
                             {envDropdownOpen && (
@@ -2028,52 +2065,55 @@ const ApiDoc = () => {
                 </div>
 
                 {currentApi ? (
-                    <div className="flex-1 flex flex-col p-4 overflow-hidden gap-4">
+                    <div className="flex-1 flex flex-col p-2.5 sm:p-4 overflow-y-auto sm:overflow-hidden gap-3 sm:gap-4 min-h-0">
 
                         {/* URL Bar */}
-                        <div className="flex h-10 shrink-0 shadow-sm border border-[#333333] rounded bg-[#2b2b2b]">
-                            <div className="flex items-center px-4 border-r border-[#333333] bg-[#2b2b2b] rounded-l text-sm font-semibold select-none">
+                        <div className="flex flex-col sm:flex-row sm:h-10 shrink-0 shadow-sm border border-[#333333] rounded bg-[#2b2b2b] overflow-hidden">
+                            <div className="flex items-center justify-between sm:justify-start px-3 py-1.5 sm:py-0 border-b sm:border-b-0 sm:border-r border-[#333333] bg-[#2b2b2b] text-xs sm:text-sm font-semibold select-none">
                                 <span className={getMethodColor(currentApi.method)}>{currentApi.method}</span>
-                                <ChevronDown className="w-3 h-3 ml-2 text-gray-400" />
+                                <span className="text-[11px] text-gray-500 font-mono sm:hidden truncate ml-2">HTTP</span>
                             </div>
-                            <div className="flex-1 px-4 py-2 font-mono text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
+                            <div className="flex-1 px-3 py-1.5 sm:py-2 font-mono text-xs sm:text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
                                 {fullEndpointUrl}
                             </div>
-                            <button
-                                onClick={() => handleCopy(`curl-${currentApi.id}`, generateCurl(currentApi, fullEndpointUrl))}
-                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors flex items-center justify-center border-l border-[#444]"
-                                title="Copy as cURL"
-                            >
-                                {copiedStates[`curl-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Terminal className="w-4 h-4" />}
-                                <span className="ml-2 text-xs font-medium hidden sm:inline">cURL</span>
-                            </button>
-                            <button
-                                onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
-                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors rounded-r flex items-center justify-center border-l border-[#444]"
-                                title="Copy Endpoint"
-                            >
-                                {copiedStates[`url-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
-                            </button>
+                            <div className="flex items-center border-t sm:border-t-0 sm:border-l border-[#333333] divide-x divide-[#333333] bg-[#2b2b2b]">
+                                <button
+                                    onClick={() => handleCopy(`curl-${currentApi.id}`, generateCurl(currentApi, fullEndpointUrl))}
+                                    className="flex-1 sm:flex-none bg-[#2b2b2b] hover:bg-[#444444] text-gray-300 hover:text-white px-3 py-1.5 sm:py-0 h-full transition-colors flex items-center justify-center"
+                                    title="Copy as cURL"
+                                >
+                                    {copiedStates[`curl-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Terminal className="w-3.5 h-3.5" />}
+                                    <span className="ml-1.5 text-xs font-medium">cURL</span>
+                                </button>
+                                <button
+                                    onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
+                                    className="flex-1 sm:flex-none bg-[#2b2b2b] hover:bg-[#444444] text-gray-300 hover:text-white px-3 py-1.5 sm:py-0 h-full transition-colors flex items-center justify-center"
+                                    title="Copy Endpoint"
+                                >
+                                    {copiedStates[`url-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
+                                    <span className="ml-1.5 text-xs font-medium sm:hidden">URL</span>
+                                </button>
+                            </div>
                         </div>
 
                         {/* Description Area */}
                         {currentApi.description && (
-                            <div className="text-sm text-gray-300 bg-[#252525] p-3 rounded border border-[#333333] shrink-0">
+                            <div className="text-xs sm:text-sm text-gray-300 bg-[#252525] p-2.5 sm:p-3 rounded border border-[#333333] shrink-0">
                                 {currentApi.description}
                             </div>
                         )}
 
                         {/* Request Area */}
-                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0 relative">
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-[160px] sm:min-h-0 relative">
                             {/* Request Tabs */}
-                            <div className="flex justify-between border-b border-[#333333] px-4 pt-1 bg-[#252525]">
-                                <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                            <div className="flex justify-between border-b border-[#333333] px-3 sm:px-4 pt-1 bg-[#252525]">
+                                <button className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
                                     Body
                                 </button>
                                 {currentApi.request && (
                                     <button
                                         onClick={() => handleCopy(`req-${currentApi.id}`, currentApi.request)}
-                                        className="mb-1 p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors z-10 flex items-center gap-1 text-xs"
+                                        className="mb-1 p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors z-10 flex items-center gap-1 text-xs"
                                         title="Copy Request"
                                     >
                                         {copiedStates[`req-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -2085,43 +2125,43 @@ const ApiDoc = () => {
                             <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar relative">
                                 {currentApi.requiresAuth && (
                                     <div className="mb-2">
-                                        <div className="text-xs font-semibold text-gray-400 mb-1 ml-2">Headers</div>
-                                        <pre className="text-sm font-mono text-[#ce9178] p-2 bg-[#252525] rounded border border-[#333]">
+                                        <div className="text-[11px] sm:text-xs font-semibold text-gray-400 mb-1 ml-2">Headers</div>
+                                        <pre className="text-xs sm:text-sm font-mono text-[#ce9178] p-2 bg-[#252525] rounded border border-[#333] overflow-x-auto">
                                             <code>{`{\n  "Authorization": "Bearer <token>"\n}`}</code>
                                         </pre>
-                                        <div className="text-xs font-semibold text-gray-400 mt-4 mb-1 ml-2">Body</div>
+                                        <div className="text-[11px] sm:text-xs font-semibold text-gray-400 mt-3 sm:mt-4 mb-1 ml-2">Body</div>
                                     </div>
                                 )}
                                 {currentApi.request ? (
-                                    <pre className="text-sm font-mono text-gray-300 p-2">
+                                    <pre className="text-xs sm:text-sm font-mono text-gray-300 p-2 overflow-x-auto">
                                         <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.request) }}></code>
                                     </pre>
                                 ) : (
-                                    <div className="text-[#888888] text-sm italic p-4 text-center mt-4">This request does not have a body</div>
+                                    <div className="text-[#888888] text-xs sm:text-sm italic p-4 text-center mt-4">This request does not have a body</div>
                                 )}
                             </div>
                         </div>
 
                         {/* Drag Handle Area (Visual only) */}
-                        <div className="h-1 bg-[#333333] cursor-row-resize hover:bg-[#FF6C37] transition-colors rounded"></div>
+                        <div className="h-1 bg-[#333333] cursor-row-resize hover:bg-[#FF6C37] transition-colors rounded shrink-0 hidden sm:block"></div>
 
                         {/* Response Area */}
-                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0">
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-[160px] sm:min-h-0">
                             {/* Response Header/Tabs */}
-                            <div className="flex items-center justify-between border-b border-[#333333] bg-[#252525] pr-4">
-                                <div className="flex pt-1 px-4">
-                                    <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                            <div className="flex items-center justify-between border-b border-[#333333] bg-[#252525] px-3 sm:pr-4 sm:px-0">
+                                <div className="flex pt-1 sm:px-4">
+                                    <button className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
                                         Body
                                     </button>
                                 </div>
 
-                                <div className="flex items-center space-x-4 text-xs font-mono">
+                                <div className="flex items-center space-x-2 sm:space-x-4 text-xs font-mono">
                                     <button
                                         onClick={() => handleCopy(`res-${currentApi.id}`, currentApi.response)}
-                                        className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors flex items-center mr-2"
+                                        className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors flex items-center mr-1 sm:mr-2"
                                         title="Copy Response"
                                     >
-                                        {copiedStates[`res-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
+                                        {copiedStates[`res-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
                                     </button>
                                     <div className="flex items-center">
                                         <span className="text-[#888888] mr-1">Status:</span>
@@ -2132,7 +2172,7 @@ const ApiDoc = () => {
 
                             {/* Response Content */}
                             <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar">
-                                <pre className="text-sm font-mono text-gray-300 p-2">
+                                <pre className="text-xs sm:text-sm font-mono text-gray-300 p-2 overflow-x-auto">
                                     <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.response) }}></code>
                                 </pre>
                             </div>
