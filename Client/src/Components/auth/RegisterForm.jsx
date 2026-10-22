@@ -332,8 +332,26 @@ const RegisterForm = () => {
                   <svg className="absolute w-3 h-3 text-[#1F2328] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 )}
               </div>
-              <span className="text-sm text-[#A1AAB3] group-hover:text-white transition-colors select-none">
-                I agree to the Terms of Service and Privacy Policy.
+              <span className="text-sm text-[#A1AAB3] select-none leading-snug">
+                I agree to the{' '}
+                <Link 
+                  to="/terms" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-[#F7A23B] hover:underline font-semibold"
+                >
+                  Terms of Service
+                </Link>
+                {' '}and{' '}
+                <Link 
+                  to="/privacy" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-[#F7A23B] hover:underline font-semibold"
+                >
+                  Privacy Policy
+                </Link>
+                .
               </span>
             </label>
             {errors.agreed && <p className="text-red-500 text-xs mt-1 ml-6">{errors.agreed}</p>}
