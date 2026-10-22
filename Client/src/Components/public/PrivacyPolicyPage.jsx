@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
-import { Shield, Sparkles } from 'lucide-react';
+import { Shield } from 'lucide-react';
 
 const PrivacyPolicyPage = () => {
   useEffect(() => {
