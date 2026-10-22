@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X, Cpu, Link2, AlertCircle, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X, Cpu, Link2, AlertCircle, RefreshCw, Download } from 'lucide-react';
 
 
 
@@ -1899,14 +1899,28 @@ const ApiDoc = () => {
             `}>
                 {/* Header */}
                 <div className="p-4 border-b border-[#333333] flex items-center justify-between">
-                    <h2 className="font-bold text-lg text-gray-200 tracking-wider">API-DOCS</h2>
-                    <button
-                        onClick={() => setSidebarOpen(false)}
-                        className="md:hidden p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-white transition-colors"
-                        aria-label="Close sidebar"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <h2 className="font-bold text-lg text-gray-200 tracking-wider">API-DOCS</h2>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <a
+                            href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM%20Documentation.docx"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-[11px] font-medium text-blue-400 hover:text-blue-300 bg-[#252525] hover:bg-[#2e2e2e] border border-blue-900/50 px-2 py-1 rounded transition-colors"
+                            title="Download Project Documentation (.docx)"
+                        >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Docs</span>
+                        </a>
+                        <button
+                            onClick={() => setSidebarOpen(false)}
+                            className="md:hidden p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-white transition-colors"
+                            aria-label="Close sidebar"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Search Bar Area */}
@@ -2191,6 +2205,21 @@ const ApiDoc = () => {
 
                     {/* Right Toolbar: Environment Selector & AI Engine Switcher */}
                     <div className="flex items-center gap-2 shrink-0">
+                        {/* Download Documentation Button */}
+                        <a
+                            href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM%20Documentation.docx"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-blue-500/60 px-2.5 py-1 rounded transition-all group"
+                            title="Download EventCRM Documentation (.docx) from GitHub"
+                        >
+                            <Download className="w-3.5 h-3.5 text-blue-400 group-hover:text-blue-300" />
+                            <span className="hidden sm:inline font-medium">Docs</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-blue-950/60 text-blue-300 border border-blue-800/40 font-bold hidden md:inline">
+                                .DOCX
+                            </span>
+                        </a>
+
                         {/* AI Engine & Model Configuration quick button */}
                         <button
                             onClick={() => setAiModalOpen(true)}
