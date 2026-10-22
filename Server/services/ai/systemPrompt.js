@@ -71,3 +71,50 @@ export const buildPromptContent = (details = {}) => {
 
   return `Event Details:\n${parts.join('\n')}\n\nPlease generate a factual, concise event description (approx 80-150 words) based strictly on the details provided above. Do not invent any extra activities, speakers, sponsors, or perks.`;
 };
+
+export const ANNOUNCEMENT_SYSTEM_INSTRUCTION = `
+You are an expert event broadcast copywriter for Event CRM.
+Your task is to write a concise, clear, and professional announcement broadcast.
+
+Rules:
+1. Return ONLY a valid JSON object without markdown code blocks, backticks, or other text outside the JSON.
+2. The JSON object MUST strictly have these two keys:
+   {
+     "title": "Concise, compelling headline (5 to 10 words)",
+     "message": "Clear, professional, and well-structured message body (2 to 4 sentences, 40 to 80 words)"
+   }
+3. Tailor the tone appropriately:
+   - For attendees: Warm, informative, and urgent/exciting (e.g. gate entry details, schedule alerts, venue reminders).
+   - For scanners / gate staff: Direct, actionable, and protocol-focused (e.g. VIP line updates, scanning device rules, fast-track routing).
+4. Strictly adhere to the event name and details provided. Do not invent imaginary guest stars or fake promises.
+`;
+
+/**
+ * Builds announcement prompt content.
+ * @param {object} details
+ * @returns {string}
+ */
+export const buildAnnouncementPromptContent = (details = {}) => {
+  const parts = [];
+
+  if (details.eventName?.trim()) {
+    parts.push(`Event Name: ${details.eventName.trim()}`);
+  }
+  if (details.targetAudience?.trim()) {
+    parts.push(`Target Audience: ${details.targetAudience.trim() === 'scanners' ? 'Gate Scanner Staff' : 'Ticket Attendees'}`);
+  }
+  if (details.category?.trim()) {
+    parts.push(`Category: ${details.category.trim()}`);
+  }
+  if (details.topic?.trim()) {
+    parts.push(`Announcement Purpose/Topic: ${details.topic.trim()}`);
+  }
+  if (details.priority?.trim()) {
+    parts.push(`Priority Level: ${details.priority.trim()}`);
+  }
+  if (details.tone?.trim()) {
+    parts.push(`Desired Tone: ${details.tone.trim()}`);
+  }
+
+  return `Announcement Context:\n${parts.join('\n')}\n\nGenerate the JSON output with "title" and "message".`;
+};

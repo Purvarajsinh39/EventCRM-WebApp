@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X, Cpu, Link2, AlertCircle, RefreshCw } from 'lucide-react';
 
 
 
@@ -17,27 +17,80 @@ const ApiDoc = () => {
     const [envDropdownOpen, setEnvDropdownOpen] = useState(false);
     const [aiEnvStatus, setAiEnvStatus] = useState({ loading: true, data: null, error: null });
     const [envTab, setEnvTab] = useState('ai'); // 'ai' | 'server'
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [aiModalOpen, setAiModalOpen] = useState(false);
+    const [selectedProvider, setSelectedProvider] = useState('gemini');
+    const [ngrokUrl, setNgrokUrl] = useState('');
+    const [isSavingAiConfig, setIsSavingAiConfig] = useState(false);
+    const [saveFeedback, setSaveFeedback] = useState(null);
 
     // Fetch live AI provider environment status from backend
-    useEffect(() => {
-        let isMounted = true;
-        const fetchAiStatus = async () => {
-            try {
-                const res = await fetch(`${activeEnv.url}/api/ai/status`);
-                if (res.ok) {
-                    const json = await res.json();
-                    if (isMounted) setAiEnvStatus({ loading: false, data: json?.data, error: null });
-                } else {
-                    if (isMounted) setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
+    const fetchAiStatus = useCallback(async () => {
+        try {
+            const res = await fetch(`${activeEnv.url}/api/ai/status`);
+            if (res.ok) {
+                const json = await res.json();
+                setAiEnvStatus({ loading: false, data: json?.data, error: null });
+                if (json?.data?.dynamicConfig?.provider) {
+                    setSelectedProvider(json.data.dynamicConfig.provider);
+                    setNgrokUrl(json.data.dynamicConfig.ngrokBaseUrl || '');
+                } else if (json?.data?.flags) {
+                    if (json.data.flags.USE_NGROK_LLM) setSelectedProvider('ngrok');
+                    else if (json.data.flags.USE_LOCAL_LLM) setSelectedProvider('local');
+                    else if (json.data.flags.USE_AI_API) setSelectedProvider('gemini');
+                    setNgrokUrl(json.data.details?.baseUrl || '');
                 }
-            } catch (err) {
-                if (isMounted) setAiEnvStatus({ loading: false, data: null, error: 'Offline / Unreachable' });
+            } else {
+                setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
             }
-        };
-
-        fetchAiStatus();
-        return () => { isMounted = false; };
+        } catch (err) {
+            setAiEnvStatus({ loading: false, data: null, error: 'Offline / Unreachable' });
+        }
     }, [activeEnv.url]);
+
+    useEffect(() => {
+        fetchAiStatus();
+    }, [fetchAiStatus]);
+
+    const handleApplyAiConfig = async (e) => {
+        e.preventDefault();
+        if (selectedProvider === 'ngrok' && !ngrokUrl.trim()) {
+            setSaveFeedback({ type: 'error', message: 'Please enter a valid ngrok tunnel URL (e.g. https://xxxx.ngrok-free.app/v1)' });
+            return;
+        }
+
+        setIsSavingAiConfig(true);
+        setSaveFeedback(null);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${activeEnv.url}/api/ai/config`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify({
+                    provider: selectedProvider,
+                    ngrokBaseUrl: ngrokUrl.trim()
+                })
+            });
+
+            const json = await res.json();
+            if (res.ok && json.success) {
+                setSaveFeedback({ type: 'success', message: json.message || `Switched to [${selectedProvider}]!` });
+                await fetchAiStatus();
+                setTimeout(() => {
+                    setSaveFeedback(null);
+                }, 4000);
+            } else {
+                setSaveFeedback({ type: 'error', message: json.message || 'Failed to update AI provider' });
+            }
+        } catch (err) {
+            setSaveFeedback({ type: 'error', message: err.message || 'Network error updating AI provider' });
+        } finally {
+            setIsSavingAiConfig(false);
+        }
+    };
 
 
     const apiGroups = [
@@ -1635,6 +1688,89 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                {
+                    id: 'ai-generate-announcement',
+                    title: 'Generate Announcement',
+                    method: 'POST',
+                    endpoint: '/api/ai/generate-announcement',
+                    requiresAuth: true,
+                    description: 'Drafts targeted, high-impact broadcast headlines and messages tailored for either ticket attendees or gate scanner personnel. Generates structured JSON output with title and message.',
+                    request: {
+                        eventName: "Tech Fest 2026",
+                        targetAudience: "attendees", // "attendees" | "scanners"
+                        category: "Technology",
+                        topic: "Gate 4 Express Entry Opened & Schedule Reminder",
+                        priority: "high", // "low" | "medium" | "high"
+                        tone: "urgent" // "professional" | "urgent" | "exciting" | "instructional"
+                    },
+                    response: {
+                        success: true,
+                        data: {
+                            title: "Gate 4 Express Entrance Opened",
+                            message: "Tech Fest 2026 attendees: Gate 4 express turnstiles are now open to expedite entrance. Please have your digital QR pass ready on your device for immediate scanning."
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'ai-status',
+                    title: 'Get AI Provider Status',
+                    method: 'GET',
+                    endpoint: '/api/ai/status',
+                    requiresAuth: false,
+                    description: 'Returns the live AI provider health, configured model, active deployment flags, and whether the provider is dynamically controlled via MongoDB or server .env.',
+                    request: null,
+                    response: {
+                        success: true,
+                        data: {
+                            status: "active",
+                            activeProvider: "Gemini API",
+                            source: "database",
+                            dynamicConfig: {
+                                provider: "gemini",
+                                ngrokBaseUrl: "https://example.ngrok-free.app/v1",
+                                localBaseUrl: "http://127.0.0.1:8080/v1"
+                            },
+                            flags: {
+                                USE_LOCAL_LLM: false,
+                                USE_NGROK_LLM: false,
+                                USE_AI_API: true
+                            },
+                            details: {
+                                model: "gemini-1.5-flash",
+                                apiKeyConfigured: true
+                            }
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'ai-update-config',
+                    title: 'Update AI Provider (Live Runtime)',
+                    method: 'POST',
+                    endpoint: '/api/ai/config',
+                    requiresAuth: true,
+                    description: 'Dynamically switches the active AI provider (Google Gemini, ngrok Qwen3 tunnel, or local LLM) at runtime without requiring a backend restart or container redeploy.',
+                    request: {
+                        provider: "ngrok", // "gemini" | "ngrok" | "local" | "disabled"
+                        ngrokBaseUrl: "https://xxxx-xx-xx.ngrok-free.app/v1", // Required if provider is "ngrok"
+                        model: "default" // Optional
+                    },
+                    response: {
+                        success: true,
+                        message: "AI provider successfully switched to [ngrok].",
+                        data: {
+                            status: "active",
+                            activeProvider: "ngrok Qwen3",
+                            source: "database",
+                            dynamicConfig: {
+                                provider: "ngrok",
+                                ngrokBaseUrl: "https://xxxx-xx-xx.ngrok-free.app/v1"
+                            }
+                        }
+                    },
+                    status: 200
                 }
             ]
         },
@@ -1744,13 +1880,33 @@ const ApiDoc = () => {
     };
 
     return (
-        <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white">
+        <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white relative">
+
+            {/* Mobile Sidebar Backdrop */}
+            {sidebarOpen && (
+                <div 
+                    onClick={() => setSidebarOpen(false)}
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden transition-opacity"
+                    aria-hidden="true"
+                />
+            )}
 
             {/* Sidebar */}
-            <div className="w-72 bg-[#282828] border-r border-[#333333] flex flex-col flex-shrink-0 h-full select-none">
+            <div className={`
+                w-72 bg-[#282828] border-r border-[#333333] flex flex-col flex-shrink-0 h-full select-none
+                fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out md:static md:translate-x-0
+                ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}
+            `}>
                 {/* Header */}
-                <div className="p-4 border-b border-[#333333] flex items-center">
+                <div className="p-4 border-b border-[#333333] flex items-center justify-between">
                     <h2 className="font-bold text-lg text-gray-200 tracking-wider">API-DOCS</h2>
+                    <button
+                        onClick={() => setSidebarOpen(false)}
+                        className="md:hidden p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-white transition-colors"
+                        aria-label="Close sidebar"
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
                 </div>
 
                 {/* Search Bar Area */}
@@ -1810,7 +1966,10 @@ const ApiDoc = () => {
                                             return (
                                                 <button
                                                     key={api.id}
-                                                    onClick={() => setActiveEndpoint(api.id)}
+                                                    onClick={() => {
+                                                        setActiveEndpoint(api.id);
+                                                        setSidebarOpen(false);
+                                                    }}
                                                     className={`flex items-center w-full text-left px-2 py-1.5 my-0.5 text-xs rounded transition-colors ${isActive ? 'bg-[#1a1a1a] text-white font-medium' : 'text-gray-300 hover:bg-[#333333]'
                                                         }`}
                                                 >
@@ -1866,14 +2025,28 @@ const ApiDoc = () => {
                     {envTab === 'ai' && (
                         <div>
                             {/* Active Provider Pill */}
-                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex items-center justify-between">
-                                <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
-                                <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
-                                    {aiEnvStatus.loading
-                                        ? 'Checking...'
-                                        : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
-                                    }
-                                </span>
+                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex flex-col gap-1">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
+                                    <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
+                                        {aiEnvStatus.loading
+                                            ? 'Checking...'
+                                            : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
+                                        }
+                                    </span>
+                                </div>
+                                {aiEnvStatus.data?.source && (
+                                    <div className="flex items-center justify-between text-[9px] pt-1 border-t border-[#252525]">
+                                        <span className="text-gray-500">SOURCE</span>
+                                        <span className={`px-1 rounded text-[9px] font-semibold ${
+                                            aiEnvStatus.data.source === 'database' 
+                                                ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60' 
+                                                : 'bg-[#222222] text-gray-400'
+                                        }`}>
+                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB (Live)' : 'Server .env'}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
                             {/* AI Flags Breakdown */}
@@ -1917,6 +2090,15 @@ const ApiDoc = () => {
                                     </div>
                                 )}
                             </div>
+
+                            {/* Live Runtime Toggle Button */}
+                            <button
+                                onClick={() => setAiModalOpen(true)}
+                                className="w-full mt-2 py-1.5 px-2 rounded bg-[#171717] hover:bg-[#252525] border border-[#333333] hover:border-[#FF6C37] text-gray-300 hover:text-white flex items-center justify-center gap-1.5 font-medium text-[10px] transition-colors"
+                            >
+                                <Sparkles className="w-3 h-3 text-[#FF6C37]" />
+                                <span>Switch Engine (Live)</span>
+                            </button>
                         </div>
                     )}
 
@@ -1986,26 +2168,52 @@ const ApiDoc = () => {
             </div>
 
             {/* Main Workspace */}
-            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden">
+            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden min-w-0">
 
                 {/* Tabs Bar & Environment Selector */}
-                <div className="flex border-b border-[#333333] bg-[#2b2b2b] pt-1 px-2 h-[35px] shrink-0 justify-between items-center relative">
-                    <div className="flex items-center px-4 py-1.5 bg-[#1e1e1e] text-sm text-gray-200 border-t-2 border-[#FF6C37] rounded-t-md font-medium min-w-[150px]">
-                        <span className={`font-bold mr-2 text-[10px] ${getMethodColor(currentApi?.method)}`}>{currentApi?.method}</span>
-                        <span className="truncate pr-4">{currentApi?.title}</span>
+                <div className="flex border-b border-[#333333] bg-[#2b2b2b] px-2 h-[38px] shrink-0 justify-between items-center relative">
+                    <div className="flex items-center overflow-hidden mr-2">
+                        {/* Hamburger button for mobile/tablet */}
+                        <button
+                            onClick={() => setSidebarOpen(true)}
+                            className="md:hidden mr-2 p-1.5 rounded hover:bg-[#383838] text-gray-300 hover:text-white transition-colors shrink-0"
+                            title="Toggle Collections"
+                            aria-label="Open sidebar"
+                        >
+                            <Menu className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center px-2.5 sm:px-4 py-1.5 bg-[#1e1e1e] text-xs sm:text-sm text-gray-200 border-t-2 border-[#FF6C37] rounded-t-md font-medium truncate">
+                            <span className={`font-bold mr-1.5 sm:mr-2 text-[10px] shrink-0 ${getMethodColor(currentApi?.method)}`}>{currentApi?.method}</span>
+                            <span className="truncate">{currentApi?.title}</span>
+                        </div>
                     </div>
 
-                    {/* Right Toolbar: Environment Selector */}
-                    <div className="flex items-center gap-3 mr-4 mb-1">
+                    {/* Right Toolbar: Environment Selector & AI Engine Switcher */}
+                    <div className="flex items-center gap-2 shrink-0">
+                        {/* AI Engine & Model Configuration quick button */}
+                        <button
+                            onClick={() => setAiModalOpen(true)}
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-[#FF6C37]/60 px-2.5 py-1 rounded transition-all"
+                            title="Switch AI engine dynamically without redeploying the backend server"
+                        >
+                            <Sparkles className="w-3.5 h-3.5 text-[#FF6C37]" />
+                            <span className="hidden sm:inline font-medium">AI Engine</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-[#2a2a2a] text-[#FF6C37] border border-[#FF6C37]/30 font-bold hidden md:inline">
+                                Live Toggle
+                            </span>
+                        </button>
+
                         {/* Environment Selector Dropdown */}
                         <div className="relative">
                             <button
                                 onClick={() => setEnvDropdownOpen(!envDropdownOpen)}
-                                className="flex items-center text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
+                                className="flex items-center text-[11px] sm:text-xs text-gray-300 hover:text-white hover:bg-[#333333] px-2 py-1 rounded transition-colors"
                             >
-                                <Globe className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-                                {activeEnv.name} Environment
-                                <ChevronDown className="w-3 h-3 ml-1" />
+                                <Globe className="w-3.5 h-3.5 mr-1 sm:mr-1.5 opacity-70 shrink-0" />
+                                <span className="hidden sm:inline">{activeEnv.name} Environment</span>
+                                <span className="sm:hidden">{activeEnv.name}</span>
+                                <ChevronDown className="w-3 h-3 ml-1 shrink-0" />
                             </button>
 
                             {envDropdownOpen && (
@@ -2028,52 +2236,55 @@ const ApiDoc = () => {
                 </div>
 
                 {currentApi ? (
-                    <div className="flex-1 flex flex-col p-4 overflow-hidden gap-4">
+                    <div className="flex-1 flex flex-col p-2.5 sm:p-4 overflow-y-auto sm:overflow-hidden gap-3 sm:gap-4 min-h-0">
 
                         {/* URL Bar */}
-                        <div className="flex h-10 shrink-0 shadow-sm border border-[#333333] rounded bg-[#2b2b2b]">
-                            <div className="flex items-center px-4 border-r border-[#333333] bg-[#2b2b2b] rounded-l text-sm font-semibold select-none">
+                        <div className="flex flex-col sm:flex-row sm:h-10 shrink-0 shadow-sm border border-[#333333] rounded bg-[#2b2b2b] overflow-hidden">
+                            <div className="flex items-center justify-between sm:justify-start px-3 py-1.5 sm:py-0 border-b sm:border-b-0 sm:border-r border-[#333333] bg-[#2b2b2b] text-xs sm:text-sm font-semibold select-none">
                                 <span className={getMethodColor(currentApi.method)}>{currentApi.method}</span>
-                                <ChevronDown className="w-3 h-3 ml-2 text-gray-400" />
+                                <span className="text-[11px] text-gray-500 font-mono sm:hidden truncate ml-2">HTTP</span>
                             </div>
-                            <div className="flex-1 px-4 py-2 font-mono text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
+                            <div className="flex-1 px-3 py-1.5 sm:py-2 font-mono text-xs sm:text-sm text-gray-300 bg-[#1e1e1e] overflow-x-auto whitespace-nowrap scrollbar-hide flex items-center">
                                 {fullEndpointUrl}
                             </div>
-                            <button
-                                onClick={() => handleCopy(`curl-${currentApi.id}`, generateCurl(currentApi, fullEndpointUrl))}
-                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors flex items-center justify-center border-l border-[#444]"
-                                title="Copy as cURL"
-                            >
-                                {copiedStates[`curl-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Terminal className="w-4 h-4" />}
-                                <span className="ml-2 text-xs font-medium hidden sm:inline">cURL</span>
-                            </button>
-                            <button
-                                onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
-                                className="bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white px-4 transition-colors rounded-r flex items-center justify-center border-l border-[#444]"
-                                title="Copy Endpoint"
-                            >
-                                {copiedStates[`url-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
-                            </button>
+                            <div className="flex items-center border-t sm:border-t-0 sm:border-l border-[#333333] divide-x divide-[#333333] bg-[#2b2b2b]">
+                                <button
+                                    onClick={() => handleCopy(`curl-${currentApi.id}`, generateCurl(currentApi, fullEndpointUrl))}
+                                    className="flex-1 sm:flex-none bg-[#2b2b2b] hover:bg-[#444444] text-gray-300 hover:text-white px-3 py-1.5 sm:py-0 h-full transition-colors flex items-center justify-center"
+                                    title="Copy as cURL"
+                                >
+                                    {copiedStates[`curl-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Terminal className="w-3.5 h-3.5" />}
+                                    <span className="ml-1.5 text-xs font-medium">cURL</span>
+                                </button>
+                                <button
+                                    onClick={() => handleCopy(`url-${currentApi.id}`, fullEndpointUrl)}
+                                    className="flex-1 sm:flex-none bg-[#2b2b2b] hover:bg-[#444444] text-gray-300 hover:text-white px-3 py-1.5 sm:py-0 h-full transition-colors flex items-center justify-center"
+                                    title="Copy Endpoint"
+                                >
+                                    {copiedStates[`url-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
+                                    <span className="ml-1.5 text-xs font-medium sm:hidden">URL</span>
+                                </button>
+                            </div>
                         </div>
 
                         {/* Description Area */}
                         {currentApi.description && (
-                            <div className="text-sm text-gray-300 bg-[#252525] p-3 rounded border border-[#333333] shrink-0">
+                            <div className="text-xs sm:text-sm text-gray-300 bg-[#252525] p-2.5 sm:p-3 rounded border border-[#333333] shrink-0">
                                 {currentApi.description}
                             </div>
                         )}
 
                         {/* Request Area */}
-                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0 relative">
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-[160px] sm:min-h-0 relative">
                             {/* Request Tabs */}
-                            <div className="flex justify-between border-b border-[#333333] px-4 pt-1 bg-[#252525]">
-                                <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                            <div className="flex justify-between border-b border-[#333333] px-3 sm:px-4 pt-1 bg-[#252525]">
+                                <button className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
                                     Body
                                 </button>
                                 {currentApi.request && (
                                     <button
                                         onClick={() => handleCopy(`req-${currentApi.id}`, currentApi.request)}
-                                        className="mb-1 p-1.5 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors z-10 flex items-center gap-1 text-xs"
+                                        className="mb-1 p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors z-10 flex items-center gap-1 text-xs"
                                         title="Copy Request"
                                     >
                                         {copiedStates[`req-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -2085,43 +2296,43 @@ const ApiDoc = () => {
                             <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar relative">
                                 {currentApi.requiresAuth && (
                                     <div className="mb-2">
-                                        <div className="text-xs font-semibold text-gray-400 mb-1 ml-2">Headers</div>
-                                        <pre className="text-sm font-mono text-[#ce9178] p-2 bg-[#252525] rounded border border-[#333]">
+                                        <div className="text-[11px] sm:text-xs font-semibold text-gray-400 mb-1 ml-2">Headers</div>
+                                        <pre className="text-xs sm:text-sm font-mono text-[#ce9178] p-2 bg-[#252525] rounded border border-[#333] overflow-x-auto">
                                             <code>{`{\n  "Authorization": "Bearer <token>"\n}`}</code>
                                         </pre>
-                                        <div className="text-xs font-semibold text-gray-400 mt-4 mb-1 ml-2">Body</div>
+                                        <div className="text-[11px] sm:text-xs font-semibold text-gray-400 mt-3 sm:mt-4 mb-1 ml-2">Body</div>
                                     </div>
                                 )}
                                 {currentApi.request ? (
-                                    <pre className="text-sm font-mono text-gray-300 p-2">
+                                    <pre className="text-xs sm:text-sm font-mono text-gray-300 p-2 overflow-x-auto">
                                         <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.request) }}></code>
                                     </pre>
                                 ) : (
-                                    <div className="text-[#888888] text-sm italic p-4 text-center mt-4">This request does not have a body</div>
+                                    <div className="text-[#888888] text-xs sm:text-sm italic p-4 text-center mt-4">This request does not have a body</div>
                                 )}
                             </div>
                         </div>
 
                         {/* Drag Handle Area (Visual only) */}
-                        <div className="h-1 bg-[#333333] cursor-row-resize hover:bg-[#FF6C37] transition-colors rounded"></div>
+                        <div className="h-1 bg-[#333333] cursor-row-resize hover:bg-[#FF6C37] transition-colors rounded shrink-0 hidden sm:block"></div>
 
                         {/* Response Area */}
-                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-0">
+                        <div className="flex-1 flex flex-col border border-[#333333] rounded bg-[#1e1e1e] overflow-hidden min-h-[160px] sm:min-h-0">
                             {/* Response Header/Tabs */}
-                            <div className="flex items-center justify-between border-b border-[#333333] bg-[#252525] pr-4">
-                                <div className="flex pt-1 px-4">
-                                    <button className="px-4 py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
+                            <div className="flex items-center justify-between border-b border-[#333333] bg-[#252525] px-3 sm:pr-4 sm:px-0">
+                                <div className="flex pt-1 sm:px-4">
+                                    <button className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-[#CCCCCC] border-b-2 border-[#FF6C37]">
                                         Body
                                     </button>
                                 </div>
 
-                                <div className="flex items-center space-x-4 text-xs font-mono">
+                                <div className="flex items-center space-x-2 sm:space-x-4 text-xs font-mono">
                                     <button
                                         onClick={() => handleCopy(`res-${currentApi.id}`, currentApi.response)}
-                                        className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors flex items-center mr-2"
+                                        className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-gray-200 transition-colors flex items-center mr-1 sm:mr-2"
                                         title="Copy Response"
                                     >
-                                        {copiedStates[`res-${currentApi.id}`] ? <Check className="w-4 h-4 text-[#0CBB52]" /> : <Copy className="w-4 h-4" />}
+                                        {copiedStates[`res-${currentApi.id}`] ? <Check className="w-3.5 h-3.5 text-[#0CBB52]" /> : <Copy className="w-3.5 h-3.5" />}
                                     </button>
                                     <div className="flex items-center">
                                         <span className="text-[#888888] mr-1">Status:</span>
@@ -2132,7 +2343,7 @@ const ApiDoc = () => {
 
                             {/* Response Content */}
                             <div className="flex-1 overflow-y-auto bg-[#1e1e1e] p-2 custom-scrollbar">
-                                <pre className="text-sm font-mono text-gray-300 p-2">
+                                <pre className="text-xs sm:text-sm font-mono text-gray-300 p-2 overflow-x-auto">
                                     <code dangerouslySetInnerHTML={{ __html: syntaxHighlight(currentApi.response) }}></code>
                                 </pre>
                             </div>
@@ -2148,6 +2359,226 @@ const ApiDoc = () => {
                     </div>
                 )}
             </div>
+
+            {/* AI Engine & Model Configuration Modal (Live Runtime Toggle) */}
+            {aiModalOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
+                    {/* Backdrop */}
+                    <div
+                        className="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+                        onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
+                    />
+
+                    {/* Modal Window styled exactly like ApiDoc / Postman Dark */}
+                    <div className="relative bg-[#1e1e1e] border border-[#383838] rounded-md shadow-2xl w-full max-w-2xl overflow-hidden text-[#CCCCCC] font-sans">
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#333333] bg-[#252525]">
+                            <div className="flex items-center gap-2.5">
+                                <Sparkles className="w-4 h-4 text-[#FF6C37]" />
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide">
+                                        AI Engine & Model Configuration
+                                    </h3>
+                                    <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e1e1e] text-[#FF6C37] border border-[#FF6C37]/40 font-mono font-bold">
+                                        Live Runtime Toggle
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
+                                disabled={isSavingAiConfig}
+                                className="p-1 rounded text-gray-400 hover:text-white hover:bg-[#333333] transition-colors disabled:opacity-50"
+                                aria-label="Close"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        {/* Modal Subtitle bar */}
+                        <div className="px-4 sm:px-5 py-2 bg-[#181818] border-b border-[#2d2d2d] flex items-center justify-between text-[11px] text-[#888888]">
+                            <span>Switch AI engines dynamically without redeploying the backend server.</span>
+                            <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span className="text-gray-500">ENV:</span>
+                                <span className="text-gray-300 font-semibold">{activeEnv.name}</span>
+                            </div>
+                        </div>
+
+                        {/* Modal Form Content */}
+                        <form onSubmit={handleApplyAiConfig} className="p-4 sm:p-5 space-y-4">
+                            {/* Current Active Provider Status bar */}
+                            <div className="p-2.5 rounded bg-[#181818] border border-[#2d2d2d] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                                <div className="flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-[#0CBB52] animate-ping shrink-0"></span>
+                                    <span className="text-gray-400">Current Active:</span>
+                                    <span className="text-[#0CBB52] font-bold">
+                                        {aiEnvStatus.data?.activeProvider || 'Loading...'}
+                                    </span>
+                                    {aiEnvStatus.data?.source && (
+                                        <span className={`text-[9px] px-1 py-0.2 rounded font-semibold ${
+                                            aiEnvStatus.data.source === 'database'
+                                                ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
+                                                : 'bg-[#252525] text-gray-400'
+                                        }`}>
+                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB' : '.env Fallback'}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {aiEnvStatus.data?.details?.model && (
+                                    <div className="text-[10px] text-gray-400 flex items-center gap-1">
+                                        <span>Model:</span>
+                                        <span className="text-purple-300 font-semibold">{aiEnvStatus.data.details.model}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Feedback Notification */}
+                            {saveFeedback && (
+                                <div className={`p-2.5 rounded text-xs font-mono flex items-center gap-2 border ${
+                                    saveFeedback.type === 'success'
+                                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                                        : 'bg-red-950/40 text-red-300 border-red-800/60'
+                                }`}>
+                                    {saveFeedback.type === 'success' ? (
+                                        <Check className="w-4 h-4 text-[#0CBB52] shrink-0" />
+                                    ) : (
+                                        <AlertCircle className="w-4 h-4 text-[#EB2013] shrink-0" />
+                                    )}
+                                    <span>{saveFeedback.message}</span>
+                                </div>
+                            )}
+
+                            {/* Engine Selection Section */}
+                            <div>
+                                <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2 font-mono">
+                                    Target Engine
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    {/* Gemini Cloud API */}
+                                    <div
+                                        onClick={() => setSelectedProvider('gemini')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'gemini'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Globe className="w-3.5 h-3.5 text-[#097BED]" />
+                                                <span>Google Gemini</span>
+                                            </div>
+                                            {selectedProvider === 'gemini' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Cloud Gemini 1.5 Flash API. Uses server GEMINI_API_KEY.
+                                        </p>
+                                    </div>
+
+                                    {/* ngrok Custom LLM Tunnel */}
+                                    <div
+                                        onClick={() => setSelectedProvider('ngrok')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'ngrok'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Link2 className="w-3.5 h-3.5 text-purple-400" />
+                                                <span>ngrok Tunnel</span>
+                                            </div>
+                                            {selectedProvider === 'ngrok' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Live HTTPS tunnel to custom Qwen3 remote/local server.
+                                        </p>
+                                    </div>
+
+                                    {/* Local Qwen3 */}
+                                    <div
+                                        onClick={() => setSelectedProvider('local')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'local'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Cpu className="w-3.5 h-3.5 text-[#FFB400]" />
+                                                <span>Local Qwen3</span>
+                                            </div>
+                                            {selectedProvider === 'local' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Localhost 127.0.0.1:8080/v1 OpenAI-compatible endpoint.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Conditional ngrok URL Field */}
+                            {selectedProvider === 'ngrok' && (
+                                <div className="p-3 rounded border border-[#383838] bg-[#181818] space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-semibold text-gray-300 font-mono">
+                                            NGROK TUNNEL URL
+                                        </label>
+                                        <span className="text-[10px] text-gray-500 font-mono">Include /v1 suffix</span>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={ngrokUrl}
+                                        onChange={(e) => setNgrokUrl(e.target.value)}
+                                        placeholder="https://xxxx-xx-xx.ngrok-free.app/v1"
+                                        className="w-full px-2.5 py-1.5 border border-[#333333] rounded bg-[#1e1e1e] text-xs font-mono text-[#ce9178] focus:outline-none focus:border-[#FF6C37] transition-colors"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Modal Footer styled like ApiDoc's request/response bar */}
+                            <div className="pt-3 border-t border-[#333333] flex items-center justify-between">
+                                <span className="text-[10px] text-gray-500 font-mono">
+                                    Instant switch across Description & Announcements APIs
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAiModalOpen(false)}
+                                        disabled={isSavingAiConfig}
+                                        className="px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-[#2e2e2e] rounded transition-colors disabled:opacity-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={isSavingAiConfig}
+                                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FF6C37] hover:bg-[#e05b2b] rounded transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
+                                    >
+                                        {isSavingAiConfig ? (
+                                            <>
+                                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                                <span>Applying...</span>
+                                            </>
+                                        ) : (
+                                            <span>Apply Engine →</span>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             <style>{`
                 .custom-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }

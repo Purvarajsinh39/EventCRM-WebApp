@@ -13,6 +13,11 @@ const ForgotPasswordForm = lazy(() => import('./Components/auth/ForgotPasswordFo
 const OtpVerification = lazy(() => import('./Components/auth/OtpVerification'));
 const ApiDoc = lazy(() => import('./Components/ApiDoc'));
 const PublicBookingPage = lazy(() => import('./Components/public/PublicBookingPage'));
+const AboutPage = lazy(() => import('./Components/public/AboutPage'));
+const ContactPage = lazy(() => import('./Components/public/ContactPage'));
+const HelpCenterPage = lazy(() => import('./Components/public/HelpCenterPage'));
+const PrivacyPolicyPage = lazy(() => import('./Components/public/PrivacyPolicyPage'));
+const TermsOfServicePage = lazy(() => import('./Components/public/TermsOfServicePage'));
 
 const DashboardLayout = lazy(() => import('./Components/organization/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const Dashboard = lazy(() => import('./Components/organization/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -39,7 +44,7 @@ const ScannerEventsPage = lazy(() => import('./Components/organization/scanners/
 const AttendeesPage = lazy(() => import('./Components/organization/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
 const SettingsPage = lazy(() => import('./Components/organization/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const SubscriptionPage = lazy(() => import('./Components/organization/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
-const AnnouncementsPage = lazy(() => import('./Components/organization/announcements/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })));
+const AnnouncementsPage = lazy(() => import('./Components/organization/announcements/AnnouncementsPage').then(m => ({ default: m.default || m.AnnouncementsPage })));
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));
@@ -136,6 +141,11 @@ function App() {
 
           <Route path="/api-docs" element={<ApiDoc />} />
           <Route path="/book" element={<PublicBookingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/help" element={<HelpCenterPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

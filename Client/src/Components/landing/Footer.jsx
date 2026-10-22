@@ -76,10 +76,6 @@ const Footer = () => {
                   Pricing
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </button>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  Resources
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
-                </Link>
               </div>
 
               {/* Solutions */}
@@ -114,20 +110,8 @@ const Footer = () => {
               {/* Resources */}
               <div className="flex flex-col space-y-4">
                 <h4 className="text-[14px] font-bold text-[#FFFFFF] tracking-widest uppercase mb-2">Resources</h4>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  About
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
-                </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  Documentation
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
-                </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  Help Center
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
-                </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  Contact
+                <Link to="/api-docs" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
+                  Documentation (API)
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </Link>
               </div>
@@ -135,19 +119,15 @@ const Footer = () => {
               {/* Company */}
               <div className="flex flex-col space-y-4">
                 <h4 className="text-[14px] font-bold text-[#FFFFFF] tracking-widest uppercase mb-2">Company</h4>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
+                <Link to="/about" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
                   About Us
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
-                  Contact
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
-                </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
+                <Link to="/privacy" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
                   Privacy Policy
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </Link>
-                <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
+                <Link to="/terms" className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit">
                   Terms of Service
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </Link>
@@ -162,8 +142,8 @@ const Footer = () => {
               © 2026 Event CRM. All rights reserved.
             </p>
             <div className="flex items-center space-x-6 text-[14px]">
-              <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] transition-colors">Privacy</Link>
-              <Link to="#" className="text-[#A1AAB3] hover:text-[#FFFFFF] transition-colors">Terms</Link>
+              <Link to="/privacy" className="text-[#A1AAB3] hover:text-[#FFFFFF] transition-colors">Privacy</Link>
+              <Link to="/terms" className="text-[#A1AAB3] hover:text-[#FFFFFF] transition-colors">Terms</Link>
             </div>
           </div>
 

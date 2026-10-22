@@ -9,20 +9,85 @@ export const parseEnvBool = (val) => {
   return normalized === 'true' || normalized === '1';
 };
 
+import { SystemConfig } from '../../model/SystemConfig.js';
+
 /**
- * Validates the AI provider configuration flags across the three providers:
- * - Local Qwen3: USE_LOCAL_LLM
- * - ngrok Qwen3: USE_NGROK_LLM
- * - Gemini API: USE_AI_API
+ * Validates the AI provider configuration flags across providers.
+ * Priority:
+ * 1. MongoDB dynamic SystemConfig (key: 'ai_provider')
+ * 2. Fallback to process.env flags (USE_LOCAL_LLM, USE_NGROK_LLM, USE_AI_API)
  *
- * Rules:
- * - If more than one flag is true => Configuration Error (HTTP 500)
- * - If all three flags are false => AI Disabled (HTTP 503)
- * - If exactly one flag is true => Returns provider name and validated configuration
- *
- * @returns {{ provider: 'local' | 'ngrok' | 'gemini', config: object }}
+ * @returns {Promise<{ provider: 'local' | 'ngrok' | 'gemini', config: object }>}
  */
-export const getActiveAiProviderConfig = () => {
+export const getActiveAiProviderConfig = async () => {
+  // Check if there is dynamic runtime configuration in MongoDB
+  try {
+    const dbConfig = await SystemConfig.findOne({ key: 'ai_provider' }).lean();
+    if (dbConfig && dbConfig.provider) {
+      if (dbConfig.provider === 'disabled') {
+        const error = new Error('AI features are currently disabled in dynamic configuration.');
+        error.status = 503;
+        error.code = 'AI_DISABLED';
+        throw error;
+      }
+
+      if (dbConfig.provider === 'gemini') {
+        const apiKey = process.env.GEMINI_API_KEY?.trim();
+        const model = dbConfig.model || process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash';
+
+        if (!apiKey) {
+          const error = new Error('AI configuration error: GEMINI_API_KEY is missing from environment.');
+          error.status = 500;
+          error.code = 'GEMINI_KEY_MISSING';
+          throw error;
+        }
+
+        return {
+          provider: 'gemini',
+          config: { apiKey, model }
+        };
+      }
+
+      if (dbConfig.provider === 'ngrok') {
+        const baseUrl = (dbConfig.ngrokBaseUrl || process.env.NGROK_LLM_BASE_URL || '').trim();
+        const model = dbConfig.model || process.env.NGROK_LLM_MODEL?.trim() || 'default';
+
+        if (!baseUrl) {
+          const error = new Error('AI configuration error: ngrok tunnel base URL is missing. Please enter your ngrok URL.');
+          error.status = 500;
+          error.code = 'NGROK_URL_MISSING';
+          throw error;
+        }
+
+        return {
+          provider: 'ngrok',
+          config: {
+            baseUrl: baseUrl.replace(/\/+$/, ''),
+            model
+          }
+        };
+      }
+
+      if (dbConfig.provider === 'local') {
+        const baseUrl = (dbConfig.localBaseUrl || process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1').trim();
+        const model = dbConfig.model || process.env.LOCAL_LLM_MODEL?.trim() || 'default';
+
+        return {
+          provider: 'local',
+          config: {
+            baseUrl: baseUrl.replace(/\/+$/, ''),
+            model
+          }
+        };
+      }
+    }
+  } catch (err) {
+    if (err.status) throw err;
+    // If DB is unreachable or errored, log and seamlessly fall back to env flags
+    console.warn('SystemConfig query failed, falling back to process.env AI config:', err.message);
+  }
+
+  // Fallback to process.env flags
   const useLocal = parseEnvBool(process.env.USE_LOCAL_LLM);
   const useNgrok = parseEnvBool(process.env.USE_NGROK_LLM);
   const useGemini = parseEnvBool(process.env.USE_AI_API);
@@ -85,8 +150,6 @@ export const getActiveAiProviderConfig = () => {
     };
   }
 
-
-
   // Case 3: Gemini
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const model = process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash';
@@ -108,10 +171,18 @@ export const getActiveAiProviderConfig = () => {
 };
 
 /**
- * Returns a safe, non-sensitive summary of which provider is currently active in .env
- * @returns {object}
+ * Returns a safe, non-sensitive summary of which provider is currently active.
+ * Checks MongoDB SystemConfig first, falling back to process.env.
+ * @returns {Promise<object>}
  */
-export const getAiStatusSummary = () => {
+export const getAiStatusSummary = async () => {
+  let dbConfig = null;
+  try {
+    dbConfig = await SystemConfig.findOne({ key: 'ai_provider' }).lean();
+  } catch (err) {
+    console.warn('SystemConfig query in status check failed:', err.message);
+  }
+
   const useLocal = parseEnvBool(process.env.USE_LOCAL_LLM);
   const useNgrok = parseEnvBool(process.env.USE_NGROK_LLM);
   const useGemini = parseEnvBool(process.env.USE_AI_API);
@@ -124,35 +195,71 @@ export const getAiStatusSummary = () => {
   let activeProvider = 'None (AI Disabled)';
   let status = 'disabled';
   let details = {};
+  let source = dbConfig ? 'database' : 'environment';
 
-  if (activeFlags.length > 1) {
-    status = 'conflict';
-    activeProvider = `Conflict (${activeFlags.join(', ')})`;
-    details = { error: 'Multiple providers enabled. Only one may be active.' };
-  } else if (useLocal) {
-    status = 'active';
-    activeProvider = 'Local Qwen3';
-    details = {
-      model: process.env.LOCAL_LLM_MODEL?.trim() || 'default',
-      endpoint: `${(process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1').replace(/\/+$/, '')}/chat/completions`,
-      baseUrl: process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1'
-    };
-  } else if (useNgrok) {
-    status = 'active';
-    activeProvider = 'ngrok Qwen3';
-    details = {
-      model: process.env.NGROK_LLM_MODEL?.trim() || 'default',
-      tunnelConfigured: Boolean(process.env.NGROK_LLM_BASE_URL?.trim()),
-      endpoint: process.env.NGROK_LLM_BASE_URL ? `${process.env.NGROK_LLM_BASE_URL.replace(/\/+$/, '')}/chat/completions` : 'Missing URL',
-      baseUrl: process.env.NGROK_LLM_BASE_URL || ''
-    };
-  } else if (useGemini) {
-    status = 'active';
-    activeProvider = 'Gemini API';
-    details = {
-      model: process.env.GEMINI_MODEL?.trim() || 'gemini-flash-lite-latest',
-      apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim())
-    };
+  if (dbConfig && dbConfig.provider) {
+    if (dbConfig.provider === 'disabled') {
+      status = 'disabled';
+      activeProvider = 'Disabled (Database Dynamic)';
+      details = { note: 'AI was disabled via Runtime Config' };
+    } else if (dbConfig.provider === 'gemini') {
+      status = 'active';
+      activeProvider = 'Gemini API';
+      details = {
+        model: dbConfig.model || process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash',
+        apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim())
+      };
+    } else if (dbConfig.provider === 'ngrok') {
+      status = 'active';
+      activeProvider = 'ngrok Qwen3';
+      const ngrokUrl = dbConfig.ngrokBaseUrl || process.env.NGROK_LLM_BASE_URL || '';
+      details = {
+        model: dbConfig.model || process.env.NGROK_LLM_MODEL?.trim() || 'default',
+        tunnelConfigured: Boolean(ngrokUrl.trim()),
+        endpoint: ngrokUrl.trim() ? `${ngrokUrl.trim().replace(/\/+$/, '')}/chat/completions` : 'Missing URL',
+        baseUrl: ngrokUrl
+      };
+    } else if (dbConfig.provider === 'local') {
+      status = 'active';
+      activeProvider = 'Local Qwen3';
+      const localUrl = dbConfig.localBaseUrl || process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1';
+      details = {
+        model: dbConfig.model || process.env.LOCAL_LLM_MODEL?.trim() || 'default',
+        endpoint: `${localUrl.replace(/\/+$/, '')}/chat/completions`,
+        baseUrl: localUrl
+      };
+    }
+  } else {
+    // Fallback to process.env flags
+    if (activeFlags.length > 1) {
+      status = 'conflict';
+      activeProvider = `Conflict (${activeFlags.join(', ')})`;
+      details = { error: 'Multiple providers enabled. Only one may be active.' };
+    } else if (useLocal) {
+      status = 'active';
+      activeProvider = 'Local Qwen3';
+      details = {
+        model: process.env.LOCAL_LLM_MODEL?.trim() || 'default',
+        endpoint: `${(process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1').replace(/\/+$/, '')}/chat/completions`,
+        baseUrl: process.env.LOCAL_LLM_BASE_URL || 'http://127.0.0.1:8080/v1'
+      };
+    } else if (useNgrok) {
+      status = 'active';
+      activeProvider = 'ngrok Qwen3';
+      details = {
+        model: process.env.NGROK_LLM_MODEL?.trim() || 'default',
+        tunnelConfigured: Boolean(process.env.NGROK_LLM_BASE_URL?.trim()),
+        endpoint: process.env.NGROK_LLM_BASE_URL ? `${process.env.NGROK_LLM_BASE_URL.replace(/\/+$/, '')}/chat/completions` : 'Missing URL',
+        baseUrl: process.env.NGROK_LLM_BASE_URL || ''
+      };
+    } else if (useGemini) {
+      status = 'active';
+      activeProvider = 'Gemini API';
+      details = {
+        model: process.env.GEMINI_MODEL?.trim() || 'gemini-flash-lite-latest',
+        apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim())
+      };
+    }
   }
 
   // General backend environment info (non-sensitive)
@@ -182,6 +289,13 @@ export const getAiStatusSummary = () => {
     data: {
       status,
       activeProvider,
+      source,
+      dynamicConfig: dbConfig ? {
+        provider: dbConfig.provider,
+        ngrokBaseUrl: dbConfig.ngrokBaseUrl || '',
+        localBaseUrl: dbConfig.localBaseUrl || '',
+        updatedAt: dbConfig.updatedAt
+      } : null,
       flags: {
         USE_LOCAL_LLM: useLocal,
         USE_NGROK_LLM: useNgrok,

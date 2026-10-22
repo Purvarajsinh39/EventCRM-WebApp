@@ -157,3 +157,64 @@ export const generateWithLocalAi = async (eventDetails, config) => {
 export const generateWithNgrokAi = async (eventDetails, config) => {
   return executeOpenAiCompatibleChat(eventDetails, config, 'ngrok');
 };
+
+/**
+ * Generates an announcement using OpenAI-compatible local/ngrok LLM.
+ */
+export const generateAnnouncementWithOpenAiCompatible = async (details, config, providerType = 'local') => {
+  const { baseUrl, model } = config;
+  const url = `${baseUrl}/chat/completions`;
+
+  const { ANNOUNCEMENT_SYSTEM_INSTRUCTION, buildAnnouncementPromptContent } = await import('./systemPrompt.js');
+  const userPrompt = `${buildAnnouncementPromptContent(details)} /no_think`;
+
+  const body = {
+    model: model,
+    messages: [
+      { role: 'system', content: ANNOUNCEMENT_SYSTEM_INSTRUCTION },
+      { role: 'user', content: userPrompt }
+    ],
+    temperature: 0.4,
+    top_p: 0.85,
+    max_tokens: 300,
+    stream: false
+  };
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (providerType === 'ngrok') headers['ngrok-skip-browser-warning'] = 'true';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS)
+  });
+
+  if (!response.ok) {
+    throw new Error(`AI service responded with status ${response.status}`);
+  }
+
+  const data = await response.json();
+  const rawText = data?.choices?.[0]?.message?.content || '';
+  const cleanedText = rawText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+  try {
+    const jsonStr = cleanedText.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsed = JSON.parse(jsonStr);
+    return {
+      title: parsed.title || 'Important Announcement',
+      message: parsed.message || cleanedText
+    };
+  } catch (err) {
+    return {
+      title: 'Important Announcement',
+      message: cleanedText
+    };
+  }
+};
+
+export const generateAnnouncementWithLocalAi = (details, config) =>
+  generateAnnouncementWithOpenAiCompatible(details, config, 'local');
+
+export const generateAnnouncementWithNgrokAi = (details, config) =>
+  generateAnnouncementWithOpenAiCompatible(details, config, 'ngrok');

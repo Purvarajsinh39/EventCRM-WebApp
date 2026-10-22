@@ -14,7 +14,7 @@ import { logger } from '../../utils/logger.js';
  * @returns {Promise<string>}
  */
 export const generateEventDescription = async (eventDetails) => {
-  const { provider, config } = getActiveAiProviderConfig();
+  const { provider, config } = await getActiveAiProviderConfig();
 
   logger.info(`AI Description generation requested using [${provider}] provider`, {
     module: 'AI',
@@ -32,6 +32,39 @@ export const generateEventDescription = async (eventDetails) => {
 
   if (provider === 'gemini') {
     return await generateWithGemini(eventDetails, config);
+  }
+
+  throw new Error(`Unsupported AI provider: ${provider}`);
+};
+
+/**
+ * Generates an announcement { title, message } based on target audience, topic, and event details.
+ *
+ * @param {object} announcementDetails
+ * @returns {Promise<{ title: string, message: string }>}
+ */
+export const generateAnnouncementContent = async (announcementDetails) => {
+  const { provider, config } = await getActiveAiProviderConfig();
+
+  logger.info(`AI Announcement generation requested using [${provider}] provider`, {
+    module: 'AI',
+    operation: 'GENERATE_ANNOUNCEMENT',
+    provider
+  });
+
+  if (provider === 'local') {
+    const { generateAnnouncementWithLocalAi } = await import('./localAiProvider.js');
+    return await generateAnnouncementWithLocalAi(announcementDetails, config);
+  }
+
+  if (provider === 'ngrok') {
+    const { generateAnnouncementWithNgrokAi } = await import('./localAiProvider.js');
+    return await generateAnnouncementWithNgrokAi(announcementDetails, config);
+  }
+
+  if (provider === 'gemini') {
+    const { generateAnnouncementWithGemini } = await import('./geminiProvider.js');
+    return await generateAnnouncementWithGemini(announcementDetails, config);
   }
 
   throw new Error(`Unsupported AI provider: ${provider}`);
