@@ -44,7 +44,7 @@ const ScannerEventsPage = lazy(() => import('./Components/organization/scanners/
 const AttendeesPage = lazy(() => import('./Components/organization/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })));
 const SettingsPage = lazy(() => import('./Components/organization/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const SubscriptionPage = lazy(() => import('./Components/organization/subscription/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
-const AnnouncementsPage = lazy(() => import('./Components/organization/announcements/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })));
+const AnnouncementsPage = lazy(() => import('./Components/organization/announcements/AnnouncementsPage').then(m => ({ default: m.default || m.AnnouncementsPage })));
 
 // Lazy load components that are below the fold
 const EventTypesSection = lazy(() => import('./Components/landing/EventTypesSection'));

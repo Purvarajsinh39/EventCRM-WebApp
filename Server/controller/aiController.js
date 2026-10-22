@@ -107,6 +107,80 @@ export const handleGenerateDescription = async (req, res) => {
 };
 
 /**
+ * Controller to handle AI announcement generation requests.
+ * Only authenticated organizers can access.
+ */
+export const handleGenerateAnnouncement = async (req, res) => {
+  const reqId = crypto.randomUUID();
+  const userId = req.user?.id || req.user?._id;
+  const role = req.user?.role;
+
+  logger.info('Generate announcement endpoint invoked', {
+    module: 'AI',
+    operation: 'GENERATE_ANNOUNCEMENT_REQ',
+    reqId,
+    userId,
+    role
+  });
+
+  if (role !== 'organizer') {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: Only organizers can generate announcements with AI.'
+    });
+  }
+
+  const { eventName, targetAudience, category, topic, priority, tone } = req.body || {};
+
+  if (!eventName || typeof eventName !== 'string' || eventName.trim().length < 2) {
+    return res.status(400).json({
+      success: false,
+      message: 'Event name is required to generate announcement.'
+    });
+  }
+
+  const sanitized = {
+    eventName: eventName.slice(0, 150),
+    targetAudience: targetAudience === 'scanners' ? 'scanners' : 'attendees',
+    category: typeof category === 'string' ? category.slice(0, 50) : '',
+    topic: typeof topic === 'string' ? topic.slice(0, 150) : '',
+    priority: typeof priority === 'string' ? priority.slice(0, 20) : 'medium',
+    tone: typeof tone === 'string' ? tone.slice(0, 30) : 'professional'
+  };
+
+  try {
+    const { generateAnnouncementContent } = await import('../services/ai/aiService.js');
+    const result = await generateAnnouncementContent(sanitized);
+
+    logger.info('Announcement generated successfully with AI', {
+      module: 'AI',
+      operation: 'GENERATE_ANNOUNCEMENT_SUCCESS',
+      reqId,
+      userId
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    logger.error('Failed to generate announcement', {
+      module: 'AI',
+      operation: 'GENERATE_ANNOUNCEMENT_FAIL',
+      reqId,
+      userId,
+      errorMessage: error.message
+    });
+
+    const statusCode = error.status || 500;
+    return res.status(statusCode).json({
+      success: false,
+      message: error.message || 'Failed to generate announcement with AI.'
+    });
+  }
+};
+
+/**
  * Controller to return the current active AI provider status from backend .env
  */
 export const handleGetAiStatus = async (req, res) => {

@@ -1636,6 +1636,53 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                {
+                    id: 'ai-generate-announcement',
+                    title: 'Generate Announcement',
+                    method: 'POST',
+                    endpoint: '/api/ai/generate-announcement',
+                    requiresAuth: true,
+                    description: 'Drafts targeted, high-impact broadcast headlines and messages tailored for either ticket attendees or gate scanner personnel. Generates structured JSON output with title and message.',
+                    request: {
+                        eventName: "Tech Fest 2026",
+                        targetAudience: "attendees", // "attendees" | "scanners"
+                        category: "Technology",
+                        topic: "Gate 4 Express Entry Opened & Schedule Reminder",
+                        priority: "high", // "low" | "medium" | "high"
+                        tone: "urgent" // "professional" | "urgent" | "exciting" | "instructional"
+                    },
+                    response: {
+                        success: true,
+                        data: {
+                            title: "Gate 4 Express Entrance Opened",
+                            message: "Tech Fest 2026 attendees: Gate 4 express turnstiles are now open to expedite entrance. Please have your digital QR pass ready on your device for immediate scanning."
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'ai-status',
+                    title: 'Get AI Provider Status',
+                    method: 'GET',
+                    endpoint: '/api/ai/status',
+                    requiresAuth: false,
+                    description: 'Returns the live AI provider health, configured model, and active deployment flags from backend configuration.',
+                    request: null,
+                    response: {
+                        success: true,
+                        data: {
+                            activeProvider: "Gemini API",
+                            model: "gemini-1.5-flash",
+                            apiKeyConfigured: true,
+                            flags: {
+                                USE_LOCAL_LLM: false,
+                                USE_NGROK_LLM: false,
+                                USE_AI_API: true
+                            }
+                        }
+                    },
+                    status: 200
                 }
             ]
         },

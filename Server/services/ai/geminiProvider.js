@@ -119,3 +119,87 @@ export const generateWithGemini = async (eventDetails, config) => {
 
   return generatedContent.trim();
 };
+
+/**
+ * Generates an announcement using Google Gemini REST API.
+ * Returns { title: string, message: string }.
+ *
+ * @param {object} details
+ * @param {{ apiKey: string, model: string }} config
+ * @returns {Promise<{ title: string, message: string }>}
+ */
+export const generateAnnouncementWithGemini = async (details, config) => {
+  const { apiKey, model } = config;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const { ANNOUNCEMENT_SYSTEM_INSTRUCTION, buildAnnouncementPromptContent } = await import('./systemPrompt.js');
+  const promptText = buildAnnouncementPromptContent(details);
+
+  const payload = {
+    system_instruction: {
+      parts: [{ text: ANNOUNCEMENT_SYSTEM_INSTRUCTION }]
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: promptText }]
+      }
+    ],
+    generationConfig: {
+      temperature: 0.4,
+      topP: 0.85,
+      maxOutputTokens: 250,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  logger.info('Calling Gemini API for Announcement Generation', {
+    module: 'AI',
+    operation: 'GEMINI_ANNOUNCEMENT_GENERATE',
+    model
+  });
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS)
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Gemini API returned status ${response.status}`;
+    try {
+      const errJson = await response.json();
+      if (errJson?.error?.message) {
+        errorMessage = errJson.error.message;
+      }
+    } catch {}
+    const err = new Error(errorMessage);
+    err.status = response.status >= 500 ? 502 : 400;
+    throw err;
+  }
+
+  const data = await response.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) {
+    throw new Error('Received an empty response from AI model.');
+  }
+
+  // Parse JSON response
+  try {
+    const cleaned = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return {
+      title: parsed.title || 'Important Event Update',
+      message: parsed.message || cleaned
+    };
+  } catch (err) {
+    return {
+      title: 'Event Update',
+      message: rawText.trim()
+    };
+  }
+};

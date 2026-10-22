@@ -37,3 +37,36 @@ export const generateEventDescription = async (eventDetails) => {
   throw new Error(`Unsupported AI provider: ${provider}`);
 };
 
+/**
+ * Generates an announcement { title, message } based on target audience, topic, and event details.
+ *
+ * @param {object} announcementDetails
+ * @returns {Promise<{ title: string, message: string }>}
+ */
+export const generateAnnouncementContent = async (announcementDetails) => {
+  const { provider, config } = getActiveAiProviderConfig();
+
+  logger.info(`AI Announcement generation requested using [${provider}] provider`, {
+    module: 'AI',
+    operation: 'GENERATE_ANNOUNCEMENT',
+    provider
+  });
+
+  if (provider === 'local') {
+    const { generateAnnouncementWithLocalAi } = await import('./localAiProvider.js');
+    return await generateAnnouncementWithLocalAi(announcementDetails, config);
+  }
+
+  if (provider === 'ngrok') {
+    const { generateAnnouncementWithNgrokAi } = await import('./localAiProvider.js');
+    return await generateAnnouncementWithNgrokAi(announcementDetails, config);
+  }
+
+  if (provider === 'gemini') {
+    const { generateAnnouncementWithGemini } = await import('./geminiProvider.js');
+    return await generateAnnouncementWithGemini(announcementDetails, config);
+  }
+
+  throw new Error(`Unsupported AI provider: ${provider}`);
+};
+
