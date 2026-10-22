@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X, Cpu, Link2, AlertCircle, RefreshCw } from 'lucide-react';
 
 
 
@@ -18,27 +18,79 @@ const ApiDoc = () => {
     const [aiEnvStatus, setAiEnvStatus] = useState({ loading: true, data: null, error: null });
     const [envTab, setEnvTab] = useState('ai'); // 'ai' | 'server'
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [aiModalOpen, setAiModalOpen] = useState(false);
+    const [selectedProvider, setSelectedProvider] = useState('gemini');
+    const [ngrokUrl, setNgrokUrl] = useState('');
+    const [isSavingAiConfig, setIsSavingAiConfig] = useState(false);
+    const [saveFeedback, setSaveFeedback] = useState(null);
 
     // Fetch live AI provider environment status from backend
-    useEffect(() => {
-        let isMounted = true;
-        const fetchAiStatus = async () => {
-            try {
-                const res = await fetch(`${activeEnv.url}/api/ai/status`);
-                if (res.ok) {
-                    const json = await res.json();
-                    if (isMounted) setAiEnvStatus({ loading: false, data: json?.data, error: null });
-                } else {
-                    if (isMounted) setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
+    const fetchAiStatus = useCallback(async () => {
+        try {
+            const res = await fetch(`${activeEnv.url}/api/ai/status`);
+            if (res.ok) {
+                const json = await res.json();
+                setAiEnvStatus({ loading: false, data: json?.data, error: null });
+                if (json?.data?.dynamicConfig?.provider) {
+                    setSelectedProvider(json.data.dynamicConfig.provider);
+                    setNgrokUrl(json.data.dynamicConfig.ngrokBaseUrl || '');
+                } else if (json?.data?.flags) {
+                    if (json.data.flags.USE_NGROK_LLM) setSelectedProvider('ngrok');
+                    else if (json.data.flags.USE_LOCAL_LLM) setSelectedProvider('local');
+                    else if (json.data.flags.USE_AI_API) setSelectedProvider('gemini');
+                    setNgrokUrl(json.data.details?.baseUrl || '');
                 }
-            } catch (err) {
-                if (isMounted) setAiEnvStatus({ loading: false, data: null, error: 'Offline / Unreachable' });
+            } else {
+                setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
             }
-        };
-
-        fetchAiStatus();
-        return () => { isMounted = false; };
+        } catch (err) {
+            setAiEnvStatus({ loading: false, data: null, error: 'Offline / Unreachable' });
+        }
     }, [activeEnv.url]);
+
+    useEffect(() => {
+        fetchAiStatus();
+    }, [fetchAiStatus]);
+
+    const handleApplyAiConfig = async (e) => {
+        e.preventDefault();
+        if (selectedProvider === 'ngrok' && !ngrokUrl.trim()) {
+            setSaveFeedback({ type: 'error', message: 'Please enter a valid ngrok tunnel URL (e.g. https://xxxx.ngrok-free.app/v1)' });
+            return;
+        }
+
+        setIsSavingAiConfig(true);
+        setSaveFeedback(null);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${activeEnv.url}/api/ai/config`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify({
+                    provider: selectedProvider,
+                    ngrokBaseUrl: ngrokUrl.trim()
+                })
+            });
+
+            const json = await res.json();
+            if (res.ok && json.success) {
+                setSaveFeedback({ type: 'success', message: json.message || `Switched to [${selectedProvider}]!` });
+                await fetchAiStatus();
+                setTimeout(() => {
+                    setSaveFeedback(null);
+                }, 4000);
+            } else {
+                setSaveFeedback({ type: 'error', message: json.message || 'Failed to update AI provider' });
+            }
+        } catch (err) {
+            setSaveFeedback({ type: 'error', message: err.message || 'Network error updating AI provider' });
+        } finally {
+            setIsSavingAiConfig(false);
+        }
+    };
 
 
     const apiGroups = [
@@ -1667,18 +1719,54 @@ const ApiDoc = () => {
                     method: 'GET',
                     endpoint: '/api/ai/status',
                     requiresAuth: false,
-                    description: 'Returns the live AI provider health, configured model, and active deployment flags from backend configuration.',
+                    description: 'Returns the live AI provider health, configured model, active deployment flags, and whether the provider is dynamically controlled via MongoDB or server .env.',
                     request: null,
                     response: {
                         success: true,
                         data: {
+                            status: "active",
                             activeProvider: "Gemini API",
-                            model: "gemini-1.5-flash",
-                            apiKeyConfigured: true,
+                            source: "database",
+                            dynamicConfig: {
+                                provider: "gemini",
+                                ngrokBaseUrl: "https://example.ngrok-free.app/v1",
+                                localBaseUrl: "http://127.0.0.1:8080/v1"
+                            },
                             flags: {
                                 USE_LOCAL_LLM: false,
                                 USE_NGROK_LLM: false,
                                 USE_AI_API: true
+                            },
+                            details: {
+                                model: "gemini-1.5-flash",
+                                apiKeyConfigured: true
+                            }
+                        }
+                    },
+                    status: 200
+                },
+                {
+                    id: 'ai-update-config',
+                    title: 'Update AI Provider (Live Runtime)',
+                    method: 'POST',
+                    endpoint: '/api/ai/config',
+                    requiresAuth: true,
+                    description: 'Dynamically switches the active AI provider (Google Gemini, ngrok Qwen3 tunnel, or local LLM) at runtime without requiring a backend restart or container redeploy.',
+                    request: {
+                        provider: "ngrok", // "gemini" | "ngrok" | "local" | "disabled"
+                        ngrokBaseUrl: "https://xxxx-xx-xx.ngrok-free.app/v1", // Required if provider is "ngrok"
+                        model: "default" // Optional
+                    },
+                    response: {
+                        success: true,
+                        message: "AI provider successfully switched to [ngrok].",
+                        data: {
+                            status: "active",
+                            activeProvider: "ngrok Qwen3",
+                            source: "database",
+                            dynamicConfig: {
+                                provider: "ngrok",
+                                ngrokBaseUrl: "https://xxxx-xx-xx.ngrok-free.app/v1"
                             }
                         }
                     },
@@ -1937,14 +2025,28 @@ const ApiDoc = () => {
                     {envTab === 'ai' && (
                         <div>
                             {/* Active Provider Pill */}
-                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex items-center justify-between">
-                                <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
-                                <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
-                                    {aiEnvStatus.loading
-                                        ? 'Checking...'
-                                        : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
-                                    }
-                                </span>
+                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex flex-col gap-1">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
+                                    <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
+                                        {aiEnvStatus.loading
+                                            ? 'Checking...'
+                                            : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
+                                        }
+                                    </span>
+                                </div>
+                                {aiEnvStatus.data?.source && (
+                                    <div className="flex items-center justify-between text-[9px] pt-1 border-t border-[#252525]">
+                                        <span className="text-gray-500">SOURCE</span>
+                                        <span className={`px-1 rounded text-[9px] font-semibold ${
+                                            aiEnvStatus.data.source === 'database' 
+                                                ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60' 
+                                                : 'bg-[#222222] text-gray-400'
+                                        }`}>
+                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB (Live)' : 'Server .env'}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
                             {/* AI Flags Breakdown */}
@@ -1988,6 +2090,15 @@ const ApiDoc = () => {
                                     </div>
                                 )}
                             </div>
+
+                            {/* Live Runtime Toggle Button */}
+                            <button
+                                onClick={() => setAiModalOpen(true)}
+                                className="w-full mt-2 py-1.5 px-2 rounded bg-[#171717] hover:bg-[#252525] border border-[#333333] hover:border-[#FF6C37] text-gray-300 hover:text-white flex items-center justify-center gap-1.5 font-medium text-[10px] transition-colors"
+                            >
+                                <Sparkles className="w-3 h-3 text-[#FF6C37]" />
+                                <span>Switch Engine (Live)</span>
+                            </button>
                         </div>
                     )}
 
@@ -2078,8 +2189,21 @@ const ApiDoc = () => {
                         </div>
                     </div>
 
-                    {/* Right Toolbar: Environment Selector */}
+                    {/* Right Toolbar: Environment Selector & AI Engine Switcher */}
                     <div className="flex items-center gap-2 shrink-0">
+                        {/* AI Engine & Model Configuration quick button */}
+                        <button
+                            onClick={() => setAiModalOpen(true)}
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-[#FF6C37]/60 px-2.5 py-1 rounded transition-all"
+                            title="Switch AI engine dynamically without redeploying the backend server"
+                        >
+                            <Sparkles className="w-3.5 h-3.5 text-[#FF6C37]" />
+                            <span className="hidden sm:inline font-medium">AI Engine</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-[#2a2a2a] text-[#FF6C37] border border-[#FF6C37]/30 font-bold hidden md:inline">
+                                Live Toggle
+                            </span>
+                        </button>
+
                         {/* Environment Selector Dropdown */}
                         <div className="relative">
                             <button
@@ -2235,6 +2359,226 @@ const ApiDoc = () => {
                     </div>
                 )}
             </div>
+
+            {/* AI Engine & Model Configuration Modal (Live Runtime Toggle) */}
+            {aiModalOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
+                    {/* Backdrop */}
+                    <div
+                        className="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+                        onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
+                    />
+
+                    {/* Modal Window styled exactly like ApiDoc / Postman Dark */}
+                    <div className="relative bg-[#1e1e1e] border border-[#383838] rounded-md shadow-2xl w-full max-w-2xl overflow-hidden text-[#CCCCCC] font-sans">
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#333333] bg-[#252525]">
+                            <div className="flex items-center gap-2.5">
+                                <Sparkles className="w-4 h-4 text-[#FF6C37]" />
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide">
+                                        AI Engine & Model Configuration
+                                    </h3>
+                                    <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e1e1e] text-[#FF6C37] border border-[#FF6C37]/40 font-mono font-bold">
+                                        Live Runtime Toggle
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
+                                disabled={isSavingAiConfig}
+                                className="p-1 rounded text-gray-400 hover:text-white hover:bg-[#333333] transition-colors disabled:opacity-50"
+                                aria-label="Close"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        {/* Modal Subtitle bar */}
+                        <div className="px-4 sm:px-5 py-2 bg-[#181818] border-b border-[#2d2d2d] flex items-center justify-between text-[11px] text-[#888888]">
+                            <span>Switch AI engines dynamically without redeploying the backend server.</span>
+                            <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span className="text-gray-500">ENV:</span>
+                                <span className="text-gray-300 font-semibold">{activeEnv.name}</span>
+                            </div>
+                        </div>
+
+                        {/* Modal Form Content */}
+                        <form onSubmit={handleApplyAiConfig} className="p-4 sm:p-5 space-y-4">
+                            {/* Current Active Provider Status bar */}
+                            <div className="p-2.5 rounded bg-[#181818] border border-[#2d2d2d] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                                <div className="flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-[#0CBB52] animate-ping shrink-0"></span>
+                                    <span className="text-gray-400">Current Active:</span>
+                                    <span className="text-[#0CBB52] font-bold">
+                                        {aiEnvStatus.data?.activeProvider || 'Loading...'}
+                                    </span>
+                                    {aiEnvStatus.data?.source && (
+                                        <span className={`text-[9px] px-1 py-0.2 rounded font-semibold ${
+                                            aiEnvStatus.data.source === 'database'
+                                                ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
+                                                : 'bg-[#252525] text-gray-400'
+                                        }`}>
+                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB' : '.env Fallback'}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {aiEnvStatus.data?.details?.model && (
+                                    <div className="text-[10px] text-gray-400 flex items-center gap-1">
+                                        <span>Model:</span>
+                                        <span className="text-purple-300 font-semibold">{aiEnvStatus.data.details.model}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Feedback Notification */}
+                            {saveFeedback && (
+                                <div className={`p-2.5 rounded text-xs font-mono flex items-center gap-2 border ${
+                                    saveFeedback.type === 'success'
+                                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                                        : 'bg-red-950/40 text-red-300 border-red-800/60'
+                                }`}>
+                                    {saveFeedback.type === 'success' ? (
+                                        <Check className="w-4 h-4 text-[#0CBB52] shrink-0" />
+                                    ) : (
+                                        <AlertCircle className="w-4 h-4 text-[#EB2013] shrink-0" />
+                                    )}
+                                    <span>{saveFeedback.message}</span>
+                                </div>
+                            )}
+
+                            {/* Engine Selection Section */}
+                            <div>
+                                <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2 font-mono">
+                                    Target Engine
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    {/* Gemini Cloud API */}
+                                    <div
+                                        onClick={() => setSelectedProvider('gemini')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'gemini'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Globe className="w-3.5 h-3.5 text-[#097BED]" />
+                                                <span>Google Gemini</span>
+                                            </div>
+                                            {selectedProvider === 'gemini' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Cloud Gemini 1.5 Flash API. Uses server GEMINI_API_KEY.
+                                        </p>
+                                    </div>
+
+                                    {/* ngrok Custom LLM Tunnel */}
+                                    <div
+                                        onClick={() => setSelectedProvider('ngrok')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'ngrok'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Link2 className="w-3.5 h-3.5 text-purple-400" />
+                                                <span>ngrok Tunnel</span>
+                                            </div>
+                                            {selectedProvider === 'ngrok' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Live HTTPS tunnel to custom Qwen3 remote/local server.
+                                        </p>
+                                    </div>
+
+                                    {/* Local Qwen3 */}
+                                    <div
+                                        onClick={() => setSelectedProvider('local')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'local'
+                                                ? 'border-[#FF6C37] bg-[#252525] text-white'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Cpu className="w-3.5 h-3.5 text-[#FFB400]" />
+                                                <span>Local Qwen3</span>
+                                            </div>
+                                            {selectedProvider === 'local' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Localhost 127.0.0.1:8080/v1 OpenAI-compatible endpoint.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Conditional ngrok URL Field */}
+                            {selectedProvider === 'ngrok' && (
+                                <div className="p-3 rounded border border-[#383838] bg-[#181818] space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-semibold text-gray-300 font-mono">
+                                            NGROK TUNNEL URL
+                                        </label>
+                                        <span className="text-[10px] text-gray-500 font-mono">Include /v1 suffix</span>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={ngrokUrl}
+                                        onChange={(e) => setNgrokUrl(e.target.value)}
+                                        placeholder="https://xxxx-xx-xx.ngrok-free.app/v1"
+                                        className="w-full px-2.5 py-1.5 border border-[#333333] rounded bg-[#1e1e1e] text-xs font-mono text-[#ce9178] focus:outline-none focus:border-[#FF6C37] transition-colors"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Modal Footer styled like ApiDoc's request/response bar */}
+                            <div className="pt-3 border-t border-[#333333] flex items-center justify-between">
+                                <span className="text-[10px] text-gray-500 font-mono">
+                                    Instant switch across Description & Announcements APIs
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAiModalOpen(false)}
+                                        disabled={isSavingAiConfig}
+                                        className="px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-[#2e2e2e] rounded transition-colors disabled:opacity-50"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={isSavingAiConfig}
+                                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FF6C37] hover:bg-[#e05b2b] rounded transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
+                                    >
+                                        {isSavingAiConfig ? (
+                                            <>
+                                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                                <span>Applying...</span>
+                                            </>
+                                        ) : (
+                                            <span>Apply Engine →</span>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             <style>{`
                 .custom-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }

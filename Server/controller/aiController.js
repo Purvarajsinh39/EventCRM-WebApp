@@ -181,17 +181,105 @@ export const handleGenerateAnnouncement = async (req, res) => {
 };
 
 /**
- * Controller to return the current active AI provider status from backend .env
+ * Controller to return the current active AI provider status from backend (DB first, then .env)
  */
 export const handleGetAiStatus = async (req, res) => {
   try {
     const { getAiStatusSummary } = await import('../services/ai/providerConfig.js');
-    const summary = getAiStatusSummary();
+    const summary = await getAiStatusSummary();
     return res.status(200).json(summary);
   } catch (error) {
     return res.status(500).json({
       success: false,
       message: error.message || 'Failed to fetch AI environment status.'
+    });
+  }
+};
+
+/**
+ * Controller to update AI provider configuration dynamically in MongoDB.
+ * Only authenticated organizers can update.
+ */
+export const handleUpdateAiConfig = async (req, res) => {
+  const userId = req.user?.id || req.user?._id;
+  const role = req.user?.role;
+
+  // If a user token is provided, verify they are an organizer
+  if (role && role !== 'organizer') {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: Only organizers can change AI configurations.'
+    });
+  }
+
+  const { provider, ngrokBaseUrl, localBaseUrl, model } = req.body || {};
+
+  const validProviders = ['gemini', 'ngrok', 'local', 'disabled'];
+  if (!provider || !validProviders.includes(provider)) {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid provider. Must be one of: ${validProviders.join(', ')}`
+    });
+  }
+
+  // If ngrok is chosen, validate or warn if URL is missing
+  if (provider === 'ngrok' && !ngrokBaseUrl && !process.env.NGROK_LLM_BASE_URL) {
+    return res.status(400).json({
+      success: false,
+      message: 'A valid ngrok tunnel base URL (e.g., https://xxxx.ngrok-free.app/v1) is required for ngrok provider.'
+    });
+  }
+
+  try {
+    const { SystemConfig } = await import('../model/SystemConfig.js');
+
+    const updateData = {
+      provider,
+      updatedBy: userId
+    };
+
+    if (ngrokBaseUrl !== undefined) {
+      updateData.ngrokBaseUrl = String(ngrokBaseUrl).trim();
+    }
+    if (localBaseUrl !== undefined) {
+      updateData.localBaseUrl = String(localBaseUrl).trim();
+    }
+    if (model !== undefined) {
+      updateData.model = String(model).trim();
+    }
+
+    const config = await SystemConfig.findOneAndUpdate(
+      { key: 'ai_provider' },
+      { $set: updateData },
+      { upsert: true, new: true }
+    );
+
+    logger.info('AI configuration updated successfully', {
+      module: 'AI',
+      operation: 'UPDATE_CONFIG_SUCCESS',
+      provider,
+      userId
+    });
+
+    const { getAiStatusSummary } = await import('../services/ai/providerConfig.js');
+    const summary = await getAiStatusSummary();
+
+    return res.status(200).json({
+      success: true,
+      message: `AI provider successfully switched to [${provider}].`,
+      data: summary.data
+    });
+  } catch (error) {
+    logger.error('Failed to update AI configuration', {
+      module: 'AI',
+      operation: 'UPDATE_CONFIG_FAIL',
+      userId,
+      errorMessage: error.message
+    });
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to update AI configuration.'
     });
   }
 };

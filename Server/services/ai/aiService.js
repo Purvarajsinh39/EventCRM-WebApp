@@ -14,7 +14,7 @@ import { logger } from '../../utils/logger.js';
  * @returns {Promise<string>}
  */
 export const generateEventDescription = async (eventDetails) => {
-  const { provider, config } = getActiveAiProviderConfig();
+  const { provider, config } = await getActiveAiProviderConfig();
 
   logger.info(`AI Description generation requested using [${provider}] provider`, {
     module: 'AI',
@@ -44,7 +44,7 @@ export const generateEventDescription = async (eventDetails) => {
  * @returns {Promise<{ title: string, message: string }>}
  */
 export const generateAnnouncementContent = async (announcementDetails) => {
-  const { provider, config } = getActiveAiProviderConfig();
+  const { provider, config } = await getActiveAiProviderConfig();
 
   logger.info(`AI Announcement generation requested using [${provider}] provider`, {
     module: 'AI',
