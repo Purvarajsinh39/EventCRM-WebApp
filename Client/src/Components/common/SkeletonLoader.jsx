@@ -87,3 +87,103 @@ export const PageSkeleton = () => {
     </div>
   );
 };
+
+/**
+ * Dark-themed Skeleton Loader matching ApiDoc / Postman workspace aesthetic
+ */
+export const ApiDocSkeleton = () => {
+  return (
+    <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden select-none animate-pulse">
+      {/* Sidebar Skeleton */}
+      <div className="w-72 bg-[#282828] border-r border-[#333333] hidden md:flex flex-col flex-shrink-0 h-full p-4 space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-[#333333]">
+          <div className="h-5 w-24 bg-[#383838] rounded"></div>
+          <div className="h-6 w-14 bg-[#383838] rounded"></div>
+        </div>
+
+        {/* Search */}
+        <div className="h-8 w-full bg-[#1e1e1e] border border-[#333333] rounded"></div>
+
+        {/* Groups & Items */}
+        <div className="flex-1 space-y-3 pt-2">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 rounded bg-[#383838]"></div>
+                <div className="h-4 w-28 bg-[#383838] rounded"></div>
+              </div>
+              <div className="pl-6 space-y-1.5">
+                <div className="h-3.5 w-36 bg-[#303030] rounded"></div>
+                <div className="h-3.5 w-44 bg-[#303030] rounded"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom card skeleton */}
+        <div className="p-3 rounded bg-[#1e1e1e] border border-[#333333] space-y-2">
+          <div className="h-3 w-20 bg-[#383838] rounded"></div>
+          <div className="h-4 w-32 bg-[#333333] rounded"></div>
+          <div className="h-6 w-full bg-[#2a2a2a] rounded"></div>
+        </div>
+      </div>
+
+      {/* Main Workspace Skeleton */}
+      <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] overflow-hidden">
+        {/* Top Bar */}
+        <div className="h-[38px] border-b border-[#333333] bg-[#2b2b2b] px-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-36 bg-[#1e1e1e] rounded-t-md"></div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-16 bg-[#1e1e1e] rounded"></div>
+            <div className="h-6 w-24 bg-[#1e1e1e] rounded"></div>
+          </div>
+        </div>
+
+        {/* Content Pane */}
+        <div className="flex-1 p-3 sm:p-4 flex flex-col gap-3.5 overflow-hidden">
+          {/* URL bar skeleton */}
+          <div className="h-10 bg-[#2b2b2b] border border-[#333333] rounded flex items-center px-3 gap-3">
+            <div className="h-4 w-12 bg-[#FFB400]/40 rounded font-mono"></div>
+            <div className="h-4 flex-1 bg-[#1e1e1e] rounded"></div>
+            <div className="h-6 w-14 bg-[#383838] rounded"></div>
+          </div>
+
+          {/* Description banner */}
+          <div className="h-10 bg-[#252525] border border-[#333333] rounded px-3 flex items-center">
+            <div className="h-3.5 w-3/4 bg-[#333333] rounded"></div>
+          </div>
+
+          {/* Request box */}
+          <div className="flex-1 bg-[#1e1e1e] border border-[#333333] rounded flex flex-col overflow-hidden">
+            <div className="h-8 bg-[#252525] border-b border-[#333333] px-3 flex items-center">
+              <div className="h-3.5 w-16 bg-[#383838] rounded"></div>
+            </div>
+            <div className="p-3 space-y-2 flex-1">
+              <div className="h-3 w-40 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-64 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-52 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-32 bg-[#2b2b2b] rounded"></div>
+            </div>
+          </div>
+
+          {/* Response box */}
+          <div className="flex-1 bg-[#1e1e1e] border border-[#333333] rounded flex flex-col overflow-hidden">
+            <div className="h-8 bg-[#252525] border-b border-[#333333] px-3 flex items-center justify-between">
+              <div className="h-3.5 w-16 bg-[#383838] rounded"></div>
+              <div className="h-3.5 w-20 bg-[#0CBB52]/30 rounded"></div>
+            </div>
+            <div className="p-3 space-y-2 flex-1">
+              <div className="h-3 w-56 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-72 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-48 bg-[#2b2b2b] rounded"></div>
+              <div className="h-3 w-60 bg-[#2b2b2b] rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -21,6 +21,7 @@ const ApiDoc = () => {
     const [aiModalOpen, setAiModalOpen] = useState(false);
     const [selectedProvider, setSelectedProvider] = useState('gemini');
     const [ngrokUrl, setNgrokUrl] = useState('');
+    const [nvidiaModel, setNvidiaModel] = useState('nvidia/nemotron-3.5-bolt-e4b');
     const [isSavingAiConfig, setIsSavingAiConfig] = useState(false);
     const [saveFeedback, setSaveFeedback] = useState(null);
 
@@ -34,11 +35,18 @@ const ApiDoc = () => {
                 if (json?.data?.dynamicConfig?.provider) {
                     setSelectedProvider(json.data.dynamicConfig.provider);
                     setNgrokUrl(json.data.dynamicConfig.ngrokBaseUrl || '');
+                    if (json.data.dynamicConfig.model) {
+                        setNvidiaModel(json.data.dynamicConfig.model);
+                    }
                 } else if (json?.data?.flags) {
-                    if (json.data.flags.USE_NGROK_LLM) setSelectedProvider('ngrok');
+                    if (json.data.flags.USE_NVIDIA_LLM) setSelectedProvider('nvidia');
+                    else if (json.data.flags.USE_NGROK_LLM) setSelectedProvider('ngrok');
                     else if (json.data.flags.USE_LOCAL_LLM) setSelectedProvider('local');
                     else if (json.data.flags.USE_AI_API) setSelectedProvider('gemini');
                     setNgrokUrl(json.data.details?.baseUrl || '');
+                    if (json.data.details?.model) {
+                        setNvidiaModel(json.data.details.model);
+                    }
                 }
             } else {
                 setAiEnvStatus({ loading: false, data: null, error: `HTTP ${res.status}` });
@@ -71,7 +79,8 @@ const ApiDoc = () => {
                 },
                 body: JSON.stringify({
                     provider: selectedProvider,
-                    ngrokBaseUrl: ngrokUrl.trim()
+                    ngrokBaseUrl: ngrokUrl.trim(),
+                    model: selectedProvider === 'nvidia' ? nvidiaModel.trim() : undefined
                 })
             });
 
@@ -1771,6 +1780,52 @@ const ApiDoc = () => {
                         }
                     },
                     status: 200
+                },
+                {
+                    id: 'ai-event-assistant-chat',
+                    title: 'AI Event Assistant Chat (POST /api/ai/chat)',
+                    method: 'POST',
+                    endpoint: '/api/ai/chat',
+                    requiresAuth: true,
+                    description: 'Intelligent AI assistant endpoint for authenticated organizers (also accessible via /api/ai/event-assistant/chat). Deterministically aggregates MongoDB metrics (ticket sales, live status, attendance check-ins, staff deployment, revenue) and passes the calculated facts to NVIDIA Nemotron (or configured LLM) for grounded natural language synthesis.',
+                    request: {
+                        message: "How many VIP tickets were sold today?",
+                        eventId: "64a2b1c3d4e5f60012345678", // Optional: scopes query to specific event
+                        context: { // Optional: conversation context for follow-up questions
+                            dateKeyword: "today",
+                            categoryName: "VIP"
+                        }
+                    },
+                    response: {
+                        success: true,
+                        data: {
+                            answer: "Ticket Sales (2026-10-24, IST):\n- Total Tickets Sold: 12\n- Total Confirmed Bookings: 8\n- Gross Revenue: ₹3,600\n\nCategory Breakdown:\n- VIP: 12 tickets sold (₹3,600)",
+                            intent: "ticket_category_sales",
+                            metrics: {
+                                dateLabel: "2026-10-24",
+                                totalBookings: 8,
+                                totalTicketsSold: 12,
+                                totalGrossRevenue: 3600,
+                                totalCapacity: 200,
+                                totalRemainingTickets: 188,
+                                categoryBreakdown: [
+                                    {
+                                        category: "VIP",
+                                        ticketsSold: 12,
+                                        revenue: 3600
+                                    }
+                                ]
+                            },
+                            context: {
+                                eventId: "64a2b1c3d4e5f60012345678",
+                                eventTitle: "Tech Fest 2026",
+                                dateKeyword: "today",
+                                categoryName: "VIP",
+                                intent: "ticket_category_sales"
+                            }
+                        }
+                    },
+                    status: 200
                 }
             ]
         },
@@ -2038,81 +2093,106 @@ const ApiDoc = () => {
                     {/* Tab 1: AI Configuration Details */}
                     {envTab === 'ai' && (
                         <div>
-                            {/* Active Provider Pill */}
-                            <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex flex-col gap-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
-                                    <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
-                                        {aiEnvStatus.loading
-                                            ? 'Checking...'
-                                            : (aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled')
-                                        }
-                                    </span>
-                                </div>
-                                {aiEnvStatus.data?.source && (
-                                    <div className="flex items-center justify-between text-[9px] pt-1 border-t border-[#252525]">
-                                        <span className="text-gray-500">SOURCE</span>
-                                        <span className={`px-1 rounded text-[9px] font-semibold ${
-                                            aiEnvStatus.data.source === 'database' 
-                                                ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60' 
-                                                : 'bg-[#222222] text-gray-400'
-                                        }`}>
-                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB (Live)' : 'Server .env'}
-                                        </span>
+                            {aiEnvStatus.loading ? (
+                                <div className="space-y-1.5 animate-pulse">
+                                    <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-2 flex flex-col gap-1.5">
+                                        <div className="flex justify-between items-center">
+                                            <div className="h-2.5 w-16 bg-[#2d2d2d] rounded"></div>
+                                            <div className="h-3 w-20 bg-[#2d2d2d] rounded"></div>
+                                        </div>
                                     </div>
-                                )}
-                            </div>
-
-                            {/* AI Flags Breakdown */}
-                            <div className="bg-[#181818] rounded border border-[#2d2d2d] p-1.5 space-y-1 font-mono text-[10px]">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-gray-400 truncate">USE_LOCAL_LLM</span>
-                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_LOCAL_LLM
-                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
-                                            : 'bg-[#222222] text-gray-500'
-                                        }`}>
-                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_LOCAL_LLM) : '...'}
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span className="text-gray-400 truncate">USE_NGROK_LLM</span>
-                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_NGROK_LLM
-                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
-                                            : 'bg-[#222222] text-gray-500'
-                                        }`}>
-                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_NGROK_LLM) : '...'}
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span className="text-gray-400 truncate">USE_AI_API</span>
-                                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_AI_API
-                                            ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
-                                            : 'bg-[#222222] text-gray-500'
-                                        }`}>
-                                        {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_AI_API) : '...'}
-                                    </span>
-                                </div>
-
-                                {aiEnvStatus.data?.details?.model && (
-                                    <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between text-[9px]">
-                                        <span className="text-gray-500">MODEL</span>
-                                        <span className="text-purple-300 truncate max-w-[125px]" title={aiEnvStatus.data.details.model}>
-                                            {aiEnvStatus.data.details.model}
-                                        </span>
+                                    <div className="bg-[#181818] rounded border border-[#2d2d2d] p-2 space-y-2">
+                                        <div className="flex justify-between items-center">
+                                            <div className="h-2.5 w-20 bg-[#282828] rounded"></div>
+                                            <div className="h-3 w-8 bg-[#282828] rounded"></div>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <div className="h-2.5 w-20 bg-[#282828] rounded"></div>
+                                            <div className="h-3 w-8 bg-[#282828] rounded"></div>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <div className="h-2.5 w-20 bg-[#282828] rounded"></div>
+                                            <div className="h-3 w-8 bg-[#282828] rounded"></div>
+                                        </div>
                                     </div>
-                                )}
-                            </div>
+                                    <div className="h-7 w-full bg-[#181818] border border-[#2d2d2d] rounded"></div>
+                                </div>
+                            ) : (
+                                <>
+                                    {/* Active Provider Pill */}
+                                    <div className="bg-[#171717] rounded border border-[#2d2d2d] px-2 py-1 mb-1.5 flex flex-col gap-1">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] text-gray-400 font-mono">Active Provider</span>
+                                            <span className="text-[11px] font-bold text-emerald-400 font-mono truncate max-w-[130px]" title={aiEnvStatus.data?.activeProvider || ''}>
+                                                {aiEnvStatus.data?.activeProvider || aiEnvStatus.error || 'Disabled'}
+                                            </span>
+                                        </div>
+                                        {aiEnvStatus.data?.source && (
+                                            <div className="flex items-center justify-between text-[9px] pt-1 border-t border-[#252525]">
+                                                <span className="text-gray-500">SOURCE</span>
+                                                <span className={`px-1 rounded text-[9px] font-semibold ${
+                                                    aiEnvStatus.data.source === 'database' 
+                                                        ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60' 
+                                                        : 'bg-[#222222] text-gray-400'
+                                                }`}>
+                                                    {aiEnvStatus.data.source === 'database' ? 'Dynamic DB (Live)' : 'Server .env'}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
 
-                            {/* Live Runtime Toggle Button */}
-                            <button
-                                onClick={() => setAiModalOpen(true)}
-                                className="w-full mt-2 py-1.5 px-2 rounded bg-[#171717] hover:bg-[#252525] border border-[#333333] hover:border-[#FF6C37] text-gray-300 hover:text-white flex items-center justify-center gap-1.5 font-medium text-[10px] transition-colors"
-                            >
-                                <Sparkles className="w-3 h-3 text-[#FF6C37]" />
-                                <span>Switch Engine (Live)</span>
-                            </button>
+                                    {/* AI Flags Breakdown */}
+                                    <div className="bg-[#181818] rounded border border-[#2d2d2d] p-1.5 space-y-1 font-mono text-[10px]">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-gray-400 truncate">USE_LOCAL_LLM</span>
+                                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_LOCAL_LLM
+                                                    ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                                    : 'bg-[#222222] text-gray-500'
+                                                }`}>
+                                                {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_LOCAL_LLM) : '...'}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-gray-400 truncate">USE_NGROK_LLM</span>
+                                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_NGROK_LLM
+                                                    ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                                    : 'bg-[#222222] text-gray-500'
+                                                }`}>
+                                                {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_NGROK_LLM) : '...'}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-gray-400 truncate">USE_AI_API</span>
+                                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${aiEnvStatus.data?.flags?.USE_AI_API
+                                                    ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                                                    : 'bg-[#222222] text-gray-500'
+                                                }`}>
+                                                {aiEnvStatus.data ? String(aiEnvStatus.data.flags.USE_AI_API) : '...'}
+                                            </span>
+                                        </div>
+
+                                        {aiEnvStatus.data?.details?.model && (
+                                            <div className="pt-1 border-t border-[#2a2a2a] flex items-center justify-between text-[9px]">
+                                                <span className="text-gray-500">MODEL</span>
+                                                <span className="text-purple-300 truncate max-w-[125px]" title={aiEnvStatus.data.details.model}>
+                                                    {aiEnvStatus.data.details.model}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Live Runtime Toggle Button */}
+                                    <button
+                                        onClick={() => setAiModalOpen(true)}
+                                        className="w-full mt-2 py-1.5 px-2 rounded bg-[#171717] hover:bg-[#252525] border border-[#333333] hover:border-[#FF6C37] text-gray-300 hover:text-white flex items-center justify-center gap-1.5 font-medium text-[10px] transition-colors"
+                                    >
+                                        <Sparkles className="w-3 h-3 text-[#FF6C37]" />
+                                        <span>Switch Engine (Live)</span>
+                                    </button>
+                                </>
+                            )}
                         </div>
                     )}
 
@@ -2483,7 +2563,30 @@ const ApiDoc = () => {
                                 <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2 font-mono">
                                     Target Engine
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                    {/* NVIDIA Nemotron 3.5 */}
+                                    <div
+                                        onClick={() => setSelectedProvider('nvidia')}
+                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                            selectedProvider === 'nvidia'
+                                                ? 'border-[#0CBB52] bg-[#252525] text-white shadow-sm'
+                                                : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
+                                                <Cpu className="w-3.5 h-3.5 text-[#0CBB52]" />
+                                                <span>NVIDIA Nemotron</span>
+                                            </div>
+                                            {selectedProvider === 'nvidia' && (
+                                                <span className="w-2 h-2 rounded-full bg-[#0CBB52]"></span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Hosted nvidia/nemotron-3.5-bolt-e4b via NVIDIA NIM API.
+                                        </p>
+                                    </div>
+
                                     {/* Gemini Cloud API */}
                                     <div
                                         onClick={() => setSelectedProvider('gemini')}
@@ -2503,7 +2606,7 @@ const ApiDoc = () => {
                                             )}
                                         </div>
                                         <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-                                            Cloud Gemini 1.5 Flash API. Uses server GEMINI_API_KEY.
+                                            Cloud Gemini API. Uses server GEMINI_API_KEY.
                                         </p>
                                     </div>
 
@@ -2554,6 +2657,49 @@ const ApiDoc = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Conditional NVIDIA Model Field */}
+                            {selectedProvider === 'nvidia' && (
+                                <div className="p-3 rounded border border-[#383838] bg-[#181818] space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-semibold text-gray-300 font-mono">
+                                            NVIDIA MODEL IDENTIFIER
+                                        </label>
+                                        <span className="text-[10px] text-gray-500 font-mono">From build.nvidia.com catalog</span>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={nvidiaModel}
+                                        onChange={(e) => setNvidiaModel(e.target.value)}
+                                        placeholder="nvidia/nemotron-3.5-bolt-e4b"
+                                        className="w-full px-2.5 py-1.5 border border-[#333333] rounded bg-[#1e1e1e] text-xs font-mono text-emerald-400 focus:outline-none focus:border-[#0CBB52] transition-colors"
+                                    />
+                                    {/* Quick Presets */}
+                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                        <span className="text-[10px] text-gray-500 font-mono">Presets:</span>
+                                        {[
+                                            { label: 'nemotron-3.5-bolt-e4b', id: 'nvidia/nemotron-3.5-bolt-e4b' },
+                                            { label: 'openai/gpt-oss-20b', id: 'openai/gpt-oss-20b' },
+                                            { label: 'nemotron-4-340b', id: 'nvidia/nemotron-4-340b-instruct' },
+                                            { label: 'llama-3.1-70b', id: 'meta/llama-3.1-70b-instruct' },
+                                            { label: 'mistral-large-2', id: 'mistralai/mistral-large-2-instruct' }
+                                        ].map(preset => (
+                                            <button
+                                                key={preset.id}
+                                                type="button"
+                                                onClick={() => setNvidiaModel(preset.id)}
+                                                className={`text-[10px] px-2 py-0.5 rounded font-mono border transition-all ${
+                                                    nvidiaModel === preset.id
+                                                        ? 'bg-[#0CBB52]/20 border-[#0CBB52] text-emerald-300'
+                                                        : 'bg-[#252525] border-[#383838] text-gray-400 hover:text-white hover:border-gray-500'
+                                                }`}
+                                            >
+                                                {preset.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Conditional ngrok URL Field */}
                             {selectedProvider === 'ngrok' && (

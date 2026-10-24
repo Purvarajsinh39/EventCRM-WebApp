@@ -34,6 +34,20 @@ export const generateEventDescription = async (eventDetails) => {
     return await generateWithGemini(eventDetails, config);
   }
 
+  if (provider === 'nvidia') {
+    const { executeNvidiaChatCompletion } = await import('./nvidiaProvider.js');
+    const { SYSTEM_INSTRUCTION, buildPromptContent } = await import('./systemPrompt.js');
+    return await executeNvidiaChatCompletion({
+      messages: [
+        { role: 'system', content: SYSTEM_INSTRUCTION },
+        { role: 'user', content: buildPromptContent(eventDetails) }
+      ],
+      config,
+      maxTokens: 250,
+      temperature: 0.3
+    });
+  }
+
   throw new Error(`Unsupported AI provider: ${provider}`);
 };
 
@@ -65,6 +79,25 @@ export const generateAnnouncementContent = async (announcementDetails) => {
   if (provider === 'gemini') {
     const { generateAnnouncementWithGemini } = await import('./geminiProvider.js');
     return await generateAnnouncementWithGemini(announcementDetails, config);
+  }
+
+  if (provider === 'nvidia') {
+    const { executeNvidiaChatCompletion } = await import('./nvidiaProvider.js');
+    const { ANNOUNCEMENT_SYSTEM_INSTRUCTION, buildAnnouncementPrompt } = await import('./systemPrompt.js');
+    const raw = await executeNvidiaChatCompletion({
+      messages: [
+        { role: 'system', content: ANNOUNCEMENT_SYSTEM_INSTRUCTION },
+        { role: 'user', content: buildAnnouncementPrompt(announcementDetails) }
+      ],
+      config,
+      maxTokens: 300,
+      temperature: 0.3
+    });
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.title && parsed.message) return parsed;
+    } catch {}
+    return { title: 'Announcement', message: raw };
   }
 
   throw new Error(`Unsupported AI provider: ${provider}`);

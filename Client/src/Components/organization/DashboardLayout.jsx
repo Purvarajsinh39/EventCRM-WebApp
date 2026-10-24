@@ -6,6 +6,7 @@ import { TopHeader } from './TopHeader';
 import { LogoutModal } from './LogoutModal';
 import { SubscriptionLimitBanner } from '../common/SubscriptionLimitBanner';
 import { PageSkeleton } from '../common/SkeletonLoader';
+import { EventAssistantChatbot } from './EventAssistantChatbot';
 
 export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -43,7 +44,7 @@ export const DashboardLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex font-outfit">
+    <div className="min-h-screen bg-gray-50 flex font-outfit relative">
       
       {/* Sidebar (Desktop fixed, Mobile drawer) */}
       <Sidebar 
@@ -75,6 +76,9 @@ export const DashboardLayout = () => {
           </React.Suspense>
         </main>
       </div>
+
+      {/* Floating AI Event Assistant Chatbot for Organizers */}
+      <EventAssistantChatbot />
       
       <LogoutModal 
         isOpen={isLogoutModalOpen} 
