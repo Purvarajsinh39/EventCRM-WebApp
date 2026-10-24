@@ -9,7 +9,7 @@ const systemConfigSchema = new mongoose.Schema({
   },
   provider: {
     type: String,
-    enum: ["gemini", "ngrok", "local", "disabled"],
+    enum: ["gemini", "ngrok", "local", "nvidia", "disabled"],
     default: "gemini"
   },
   ngrokBaseUrl: {

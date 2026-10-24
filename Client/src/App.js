@@ -4,6 +4,7 @@ import axios from 'axios';
 import { QrCode } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import AuthRoute from './Components/AuthRoute';
+import { ApiDocSkeleton } from './Components/common/SkeletonLoader';
 
 const Navbar = lazy(() => import('./Components/landing/Navbar'));
 const Hero = lazy(() => import('./Components/landing/Hero'));
@@ -139,7 +140,11 @@ function App() {
             <Route path="/announcements" element={<AnnouncementsPage />} />
           </Route>
 
-          <Route path="/api-docs" element={<ApiDoc />} />
+          <Route path="/api-docs" element={
+            <Suspense fallback={<ApiDocSkeleton />}>
+              <ApiDoc />
+            </Suspense>
+          } />
           <Route path="/book" element={<PublicBookingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />

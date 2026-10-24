@@ -4,7 +4,8 @@ import {
   handleGenerateDescription, 
   handleGenerateAnnouncement, 
   handleGetAiStatus,
-  handleUpdateAiConfig
+  handleUpdateAiConfig,
+  handleEventAssistantChat
 } from '../controller/aiController.js';
 
 const router = express.Router();
@@ -22,6 +23,8 @@ router.get('/status', handleGetAiStatus);
 router.post('/config', optionalAuth, handleUpdateAiConfig);
 router.post('/generate-event-description', authenticateToken, handleGenerateDescription);
 router.post('/generate-announcement', authenticateToken, handleGenerateAnnouncement);
+router.post('/event-assistant/chat', authenticateToken, handleEventAssistantChat);
+router.post('/chat', authenticateToken, handleEventAssistantChat);
 
 export default router;
 

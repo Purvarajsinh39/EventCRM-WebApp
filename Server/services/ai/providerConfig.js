@@ -80,6 +80,28 @@ export const getActiveAiProviderConfig = async () => {
           }
         };
       }
+
+      if (dbConfig.provider === 'nvidia') {
+        const apiKey = (process.env.NVIDIA_API_KEY || '').trim();
+        const baseUrl = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').trim();
+        const model = dbConfig.model || (process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b').trim();
+
+        if (!apiKey) {
+          const error = new Error('AI configuration error: NVIDIA_API_KEY is missing from environment.');
+          error.status = 500;
+          error.code = 'NVIDIA_KEY_MISSING';
+          throw error;
+        }
+
+        return {
+          provider: 'nvidia',
+          config: {
+            apiKey,
+            baseUrl: baseUrl.replace(/\/+$/, ''),
+            model
+          }
+        };
+      }
     }
   } catch (err) {
     if (err.status) throw err;
@@ -91,11 +113,13 @@ export const getActiveAiProviderConfig = async () => {
   const useLocal = parseEnvBool(process.env.USE_LOCAL_LLM);
   const useNgrok = parseEnvBool(process.env.USE_NGROK_LLM);
   const useGemini = parseEnvBool(process.env.USE_AI_API);
+  const useNvidia = parseEnvBool(process.env.USE_NVIDIA_LLM);
 
   const activeProviders = [];
   if (useLocal) activeProviders.push('USE_LOCAL_LLM');
   if (useNgrok) activeProviders.push('USE_NGROK_LLM');
   if (useGemini) activeProviders.push('USE_AI_API');
+  if (useNvidia) activeProviders.push('USE_NVIDIA_LLM');
 
   // Case: Multiple providers enabled
   if (activeProviders.length > 1) {
@@ -151,23 +175,48 @@ export const getActiveAiProviderConfig = async () => {
   }
 
   // Case 3: Gemini
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash';
+  if (useGemini) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash';
 
-  if (!apiKey) {
-    const error = new Error('AI configuration error: GEMINI_API_KEY is missing.');
-    error.status = 500;
-    error.code = 'GEMINI_KEY_MISSING';
-    throw error;
+    if (!apiKey) {
+      const error = new Error('AI configuration error: GEMINI_API_KEY is missing.');
+      error.status = 500;
+      error.code = 'GEMINI_KEY_MISSING';
+      throw error;
+    }
+
+    return {
+      provider: 'gemini',
+      config: {
+        apiKey,
+        model
+      }
+    };
   }
 
-  return {
-    provider: 'gemini',
-    config: {
-      apiKey,
-      model
+  // Case 4: NVIDIA Nemotron
+  if (useNvidia) {
+    const apiKey = process.env.NVIDIA_API_KEY?.trim();
+    const baseUrl = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').trim();
+    const model = process.env.NVIDIA_MODEL?.trim() || 'nvidia/nemotron-3.5-bolt-e4b';
+
+    if (!apiKey) {
+      const error = new Error('AI configuration error: NVIDIA_API_KEY is missing.');
+      error.status = 500;
+      error.code = 'NVIDIA_KEY_MISSING';
+      throw error;
     }
-  };
+
+    return {
+      provider: 'nvidia',
+      config: {
+        apiKey,
+        baseUrl: baseUrl.replace(/\/+$/, ''),
+        model
+      }
+    };
+  }
 };
 
 /**
@@ -186,11 +235,13 @@ export const getAiStatusSummary = async () => {
   const useLocal = parseEnvBool(process.env.USE_LOCAL_LLM);
   const useNgrok = parseEnvBool(process.env.USE_NGROK_LLM);
   const useGemini = parseEnvBool(process.env.USE_AI_API);
+  const useNvidia = parseEnvBool(process.env.USE_NVIDIA_LLM);
 
   const activeFlags = [];
   if (useLocal) activeFlags.push('USE_LOCAL_LLM');
   if (useNgrok) activeFlags.push('USE_NGROK_LLM');
   if (useGemini) activeFlags.push('USE_AI_API');
+  if (useNvidia) activeFlags.push('USE_NVIDIA_LLM');
 
   let activeProvider = 'None (AI Disabled)';
   let status = 'disabled';
@@ -202,6 +253,14 @@ export const getAiStatusSummary = async () => {
       status = 'disabled';
       activeProvider = 'Disabled (Database Dynamic)';
       details = { note: 'AI was disabled via Runtime Config' };
+    } else if (dbConfig.provider === 'nvidia') {
+      status = 'active';
+      activeProvider = 'NVIDIA Nemotron';
+      details = {
+        model: dbConfig.model || process.env.NVIDIA_MODEL?.trim() || 'nvidia/nemotron-3.5-bolt-e4b',
+        endpoint: `${(process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '')}/chat/completions`,
+        apiKeyConfigured: Boolean(process.env.NVIDIA_API_KEY?.trim())
+      };
     } else if (dbConfig.provider === 'gemini') {
       status = 'active';
       activeProvider = 'Gemini API';
@@ -235,6 +294,14 @@ export const getAiStatusSummary = async () => {
       status = 'conflict';
       activeProvider = `Conflict (${activeFlags.join(', ')})`;
       details = { error: 'Multiple providers enabled. Only one may be active.' };
+    } else if (useNvidia) {
+      status = 'active';
+      activeProvider = 'NVIDIA Nemotron';
+      details = {
+        model: process.env.NVIDIA_MODEL?.trim() || 'nvidia/nemotron-3.5-bolt-e4b',
+        endpoint: `${(process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '')}/chat/completions`,
+        apiKeyConfigured: Boolean(process.env.NVIDIA_API_KEY?.trim())
+      };
     } else if (useLocal) {
       status = 'active';
       activeProvider = 'Local Qwen3';
@@ -299,7 +366,8 @@ export const getAiStatusSummary = async () => {
       flags: {
         USE_LOCAL_LLM: useLocal,
         USE_NGROK_LLM: useNgrok,
-        USE_AI_API: useGemini
+        USE_AI_API: useGemini,
+        USE_NVIDIA_LLM: useNvidia
       },
       details,
       serverEnv
