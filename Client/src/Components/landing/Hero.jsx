@@ -80,7 +80,7 @@ const Hero = () => {
       <div className="w-full lg:w-[55%] mb-12 lg:mb-0 flex justify-center lg:justify-end relative opacity-0 animate-fade-in-up [animation-delay:400ms]">
         <img
           src={HeroImg}
-          alt="Event Illustration"
+          alt="EventCRM event management, registration and QR check-in platform overview"
           fetchPriority="high"
           className="w-full h-auto object-contain max-w-4xl lg:-ml-8 transform hover:scale-[1.02] transition-transform duration-700 ease-out"
         />

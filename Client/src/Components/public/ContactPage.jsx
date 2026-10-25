@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
+import SEO from '../common/SEO';
 import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, Clock } from 'lucide-react';
 
 const ContactPage = () => {
@@ -17,6 +18,36 @@ const ContactPage = () => {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const contactSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://event-crm-web-app.vercel.app/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Contact",
+            "item": "https://event-crm-web-app.vercel.app/contact"
+          }
+        ]
+      },
+      {
+        "@type": "ContactPage",
+        "@id": "https://event-crm-web-app.vercel.app/contact#contactpage",
+        "url": "https://event-crm-web-app.vercel.app/contact",
+        "name": "Contact EventCRM Support",
+        "description": "Contact channels, support email, and inquiries for EventCRM."
+      }
+    ]
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setLoading(true);
@@ -29,6 +60,12 @@ const ContactPage = () => {
 
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between selection:bg-[#F7A23B]/30">
+      <SEO 
+        title="Contact EventCRM Support & Enterprise Sales"
+        description="Get in touch with the EventCRM team for enterprise event setup, gate scanner staff hardware guidance, custom pricing, and technical support."
+        canonicalPath="/contact"
+        schema={contactSchema}
+      />
       <PublicHeader />
 
       <main className="flex-1 px-6 md:px-12 py-16 max-w-7xl mx-auto w-full">

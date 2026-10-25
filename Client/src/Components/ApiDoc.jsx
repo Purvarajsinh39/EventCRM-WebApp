@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import SEO from './common/SEO';
 import { ChevronDown, ChevronRight, Server, Shield, Check, Copy, Search, Globe, User, Building, Terminal, Ticket, Scan, Megaphone, Sparkles, Menu, X, Cpu, Link2, AlertCircle, RefreshCw, Download } from 'lucide-react';
 
 
@@ -1934,8 +1935,45 @@ const ApiDoc = () => {
             .replace(/: ([0-9]+)/g, ': <span style="color: #b5cea8;">$1</span>');
     };
 
+    const apiSchema = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Home",
+                        "item": "https://event-crm-web-app.vercel.app/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "API Documentation",
+                        "item": "https://event-crm-web-app.vercel.app/api-docs"
+                    }
+                ]
+            },
+            {
+                "@type": "TechArticle",
+                "@id": "https://event-crm-web-app.vercel.app/api-docs#article",
+                "headline": "EventCRM REST API Documentation",
+                "description": "Interactive REST API documentation, request models, authentication, and endpoint parameters for EventCRM.",
+                "url": "https://event-crm-web-app.vercel.app/api-docs",
+                "inLanguage": "en-US"
+            }
+        ]
+    };
+
     return (
         <div className="h-screen flex bg-[#212121] text-[#CCCCCC] font-sans overflow-hidden selection:bg-[#007acc] selection:text-white relative">
+            <SEO 
+                title="REST API & Webhook Documentation | EventCRM"
+                description="Interactive REST API reference, request payloads, response models, and integration endpoints for EventCRM."
+                canonicalPath="/api-docs"
+                schema={apiSchema}
+            />
 
             {/* Mobile Sidebar Backdrop */}
             {sidebarOpen && (

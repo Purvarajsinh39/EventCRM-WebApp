@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Calendar, MapPin, AlertCircle, Ticket as TicketIcon, Lock, X, Plus, Minus } from 'lucide-react';
 import { loadRazorpayScript } from '../../utils/razorpay';
+import SEO from '../common/SEO';
 
 const PublicBookingPage = () => {
   const [searchParams] = useSearchParams();
@@ -452,6 +453,12 @@ const PublicBookingPage = () => {
 
   return (
     <div className="min-h-screen bg-[#FFF9F0] font-outfit overflow-x-hidden flex flex-col">
+      <SEO 
+        title={event ? `Book Tickets — ${event.title}` : 'Book Event Tickets'}
+        description={event ? `Reserve tickets for ${event.title} on EventCRM. Secure checkout and instant QR digital admission.` : 'Book tickets on EventCRM.'}
+        canonicalPath="/book"
+        robots="noindex, nofollow"
+      />
       {/* Navbar */}
       <nav className="flex items-center justify-between px-6 md:px-12 py-6">
         <div className="flex items-center">

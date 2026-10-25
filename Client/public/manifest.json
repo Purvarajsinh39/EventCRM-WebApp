@@ -1,6 +1,7 @@
 {
-  "short_name": "Event-CRM",
-  "name": "Event-CRM",
+  "short_name": "EventCRM",
+  "name": "EventCRM — Event Management & QR Check-in",
+  "description": "Event management, attendee registration, ticketing and instant QR check-in platform.",
   "icons": [
     {
       "src": "event_crm_icon.png",
@@ -18,8 +19,8 @@
       "sizes": "512x512"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#FEF0D1",
+  "background_color": "#FEF0D1"
 }

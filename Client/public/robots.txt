@@ -1,3 +1,37 @@
-# https://www.robotstxt.org/robotstxt.html
+# EventCRM Robots.txt
+# Provisional canonical domain: https://event-crm-web-app.vercel.app
+
 User-agent: *
-Disallow:
+Allow: /
+Allow: /about
+Allow: /contact
+Allow: /help
+Allow: /privacy
+Allow: /terms
+Allow: /api-docs
+
+# Restrict authentication, onboarding and utility flows from indexing
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /verify-otp
+
+# Restrict dynamic booking query endpoints with sensitive parameters
+Disallow: /book
+
+# Restrict authenticated organizer and scanner portals
+Disallow: /dashboard
+Disallow: /events
+Disallow: /events/*
+Disallow: /attendees
+Disallow: /subscription
+Disallow: /settings
+Disallow: /scanners
+Disallow: /scanners/*
+Disallow: /announcements
+Disallow: /scanner-waiting
+Disallow: /scanner-dashboard
+Disallow: /scanner/*
+
+# Static XML Sitemap location
+Sitemap: https://event-crm-web-app.vercel.app/sitemap.xml

@@ -5,6 +5,7 @@ import { QrCode } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import AuthRoute from './Components/AuthRoute';
 import { ApiDocSkeleton } from './Components/common/SkeletonLoader';
+import SEO from './Components/common/SEO';
 
 const Navbar = lazy(() => import('./Components/landing/Navbar'));
 const Hero = lazy(() => import('./Components/landing/Hero'));
@@ -78,6 +79,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#FEF0D1] font-sans">
+      <SEO />
       <Toaster position="top-center" toastOptions={{ duration: 4000, style: { background: '#1F2328', color: '#fff', fontSize: '14px', borderRadius: '10px' } }} />
       <Suspense fallback={
         <div className="min-h-screen bg-[#FEF0D1] flex flex-col items-center justify-center gap-6">
