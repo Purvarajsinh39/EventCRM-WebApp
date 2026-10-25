@@ -2285,7 +2285,7 @@ const ApiDoc = () => {
 
                     {/* Right Toolbar: Environment Selector & AI Engine Switcher */}
                     <div className="flex items-center gap-2 shrink-0">
-                        {/* Download Documentation Button */}
+                        {/* Download Documentation (.docx) Button */}
                         <a
                             href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM%20Documentation.docx"
                             target="_blank"
@@ -2300,14 +2300,29 @@ const ApiDoc = () => {
                             </span>
                         </a>
 
+                        {/* Download Presentation (.pptx) Button */}
+                        <a
+                            href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM_Presentation.pptx"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-orange-500/60 px-2.5 py-1 rounded transition-all group"
+                            title="Download EventCRM Presentation (.pptx) from GitHub"
+                        >
+                            <Download className="w-3.5 h-3.5 text-orange-400 group-hover:text-orange-300" />
+                            <span className="hidden sm:inline font-medium">PPT</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-orange-950/60 text-orange-300 border border-orange-800/40 font-bold hidden md:inline">
+                                .PPTX
+                            </span>
+                        </a>
+
                         {/* AI Engine & Model Configuration quick button */}
                         <button
                             onClick={() => setAiModalOpen(true)}
-                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-[#FF6C37]/60 px-2.5 py-1 rounded transition-all"
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-[#FF6C37]/60 px-2 sm:px-2.5 py-1 rounded transition-all"
                             title="Switch AI engine dynamically without redeploying the backend server"
                         >
-                            <Sparkles className="w-3.5 h-3.5 text-[#FF6C37]" />
-                            <span className="hidden sm:inline font-medium">AI Engine</span>
+                            <Sparkles className="w-3.5 h-3.5 text-[#FF6C37] shrink-0" />
+                            <span className="hidden xs:inline sm:inline font-medium">AI Engine</span>
                             <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-[#2a2a2a] text-[#FF6C37] border border-[#FF6C37]/30 font-bold hidden md:inline">
                                 Live Toggle
                             </span>
@@ -2471,25 +2486,25 @@ const ApiDoc = () => {
 
             {/* AI Engine & Model Configuration Modal (Live Runtime Toggle) */}
             {aiModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
                     {/* Backdrop */}
                     <div
-                        className="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+                        className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
                         onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
                     />
 
                     {/* Modal Window styled exactly like ApiDoc / Postman Dark */}
-                    <div className="relative bg-[#1e1e1e] border border-[#383838] rounded-md shadow-2xl w-full max-w-2xl overflow-hidden text-[#CCCCCC] font-sans">
+                    <div className="relative bg-[#1e1e1e] border border-[#383838] rounded-xl sm:rounded-md shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden text-[#CCCCCC] font-sans my-auto">
                         {/* Modal Header */}
-                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#333333] bg-[#252525]">
-                            <div className="flex items-center gap-2.5">
-                                <Sparkles className="w-4 h-4 text-[#FF6C37]" />
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide">
-                                        AI Engine & Model Configuration
+                        <div className="flex items-center justify-between px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[#333333] bg-[#252525] shrink-0">
+                            <div className="flex items-center gap-2 min-w-0 pr-2">
+                                <Sparkles className="w-4 h-4 text-[#FF6C37] shrink-0" />
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide truncate">
+                                        AI Engine & Model Config
                                     </h3>
-                                    <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e1e1e] text-[#FF6C37] border border-[#FF6C37]/40 font-mono font-bold">
-                                        Live Runtime Toggle
+                                    <span className="text-[8px] sm:text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e1e1e] text-[#FF6C37] border border-[#FF6C37]/40 font-mono font-bold shrink-0">
+                                        Live Toggle
                                     </span>
                                 </div>
                             </div>
@@ -2497,7 +2512,7 @@ const ApiDoc = () => {
                             <button
                                 onClick={() => !isSavingAiConfig && setAiModalOpen(false)}
                                 disabled={isSavingAiConfig}
-                                className="p-1 rounded text-gray-400 hover:text-white hover:bg-[#333333] transition-colors disabled:opacity-50"
+                                className="p-1 sm:p-1.5 rounded text-gray-400 hover:text-white hover:bg-[#333333] transition-colors disabled:opacity-50 shrink-0"
                                 aria-label="Close"
                             >
                                 <X className="w-4 h-4" />
@@ -2505,22 +2520,22 @@ const ApiDoc = () => {
                         </div>
 
                         {/* Modal Subtitle bar */}
-                        <div className="px-4 sm:px-5 py-2 bg-[#181818] border-b border-[#2d2d2d] flex items-center justify-between text-[11px] text-[#888888]">
-                            <span>Switch AI engines dynamically without redeploying the backend server.</span>
-                            <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                        <div className="px-3.5 sm:px-5 py-2 bg-[#181818] border-b border-[#2d2d2d] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-[10px] sm:text-[11px] text-[#888888] shrink-0">
+                            <span className="truncate max-w-full">Switch AI engines dynamically without server restart.</span>
+                            <div className="flex items-center gap-1.5 font-mono text-[10px] shrink-0">
                                 <span className="text-gray-500">ENV:</span>
                                 <span className="text-gray-300 font-semibold">{activeEnv.name}</span>
                             </div>
                         </div>
 
-                        {/* Modal Form Content */}
-                        <form onSubmit={handleApplyAiConfig} className="p-4 sm:p-5 space-y-4">
+                        {/* Modal Form Content - Scrollable on mobile */}
+                        <form onSubmit={handleApplyAiConfig} className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 overflow-y-auto custom-scrollbar flex-1">
                             {/* Current Active Provider Status bar */}
-                            <div className="p-2.5 rounded bg-[#181818] border border-[#2d2d2d] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                                <div className="flex items-center gap-2">
+                            <div className="p-2 sm:p-2.5 rounded bg-[#181818] border border-[#2d2d2d] flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs font-mono">
+                                <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
                                     <span className="w-2 h-2 rounded-full bg-[#0CBB52] animate-ping shrink-0"></span>
-                                    <span className="text-gray-400">Current Active:</span>
-                                    <span className="text-[#0CBB52] font-bold">
+                                    <span className="text-gray-400 text-[11px] sm:text-xs">Active:</span>
+                                    <span className="text-[#0CBB52] font-bold text-[11px] sm:text-xs">
                                         {aiEnvStatus.data?.activeProvider || 'Loading...'}
                                     </span>
                                     {aiEnvStatus.data?.source && (
@@ -2529,15 +2544,15 @@ const ApiDoc = () => {
                                                 ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
                                                 : 'bg-[#252525] text-gray-400'
                                         }`}>
-                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB' : '.env Fallback'}
+                                            {aiEnvStatus.data.source === 'database' ? 'Dynamic DB' : '.env'}
                                         </span>
                                     )}
                                 </div>
 
                                 {aiEnvStatus.data?.details?.model && (
-                                    <div className="text-[10px] text-gray-400 flex items-center gap-1">
+                                    <div className="text-[10px] text-gray-400 flex items-center gap-1 truncate max-w-full">
                                         <span>Model:</span>
-                                        <span className="text-purple-300 font-semibold">{aiEnvStatus.data.details.model}</span>
+                                        <span className="text-purple-300 font-semibold truncate">{aiEnvStatus.data.details.model}</span>
                                     </div>
                                 )}
                             </div>
@@ -2554,105 +2569,105 @@ const ApiDoc = () => {
                                     ) : (
                                         <AlertCircle className="w-4 h-4 text-[#EB2013] shrink-0" />
                                     )}
-                                    <span>{saveFeedback.message}</span>
+                                    <span className="break-words">{saveFeedback.message}</span>
                                 </div>
                             )}
 
                             {/* Engine Selection Section */}
                             <div>
-                                <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2 font-mono">
+                                <div className="text-[10px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 sm:mb-2 font-mono">
                                     Target Engine
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
                                     {/* NVIDIA Nemotron 3.5 */}
                                     <div
                                         onClick={() => setSelectedProvider('nvidia')}
-                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                        className={`cursor-pointer rounded border p-2.5 sm:p-3 transition-colors ${
                                             selectedProvider === 'nvidia'
                                                 ? 'border-[#0CBB52] bg-[#252525] text-white shadow-sm'
                                                 : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-between mb-1.5">
+                                        <div className="flex items-center justify-between mb-1">
                                             <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
-                                                <Cpu className="w-3.5 h-3.5 text-[#0CBB52]" />
-                                                <span>NVIDIA Nemotron</span>
+                                                <Cpu className="w-3.5 h-3.5 text-[#0CBB52] shrink-0" />
+                                                <span className="truncate">NVIDIA Nemotron</span>
                                             </div>
                                             {selectedProvider === 'nvidia' && (
-                                                <span className="w-2 h-2 rounded-full bg-[#0CBB52]"></span>
+                                                <span className="w-2 h-2 rounded-full bg-[#0CBB52] shrink-0"></span>
                                             )}
                                         </div>
-                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-                                            Hosted nvidia/nemotron-3.5-bolt-e4b via NVIDIA NIM API.
+                                        <p className="text-[10px] sm:text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Hosted nemotron-3.5-bolt via NVIDIA NIM.
                                         </p>
                                     </div>
 
                                     {/* Gemini Cloud API */}
                                     <div
                                         onClick={() => setSelectedProvider('gemini')}
-                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                        className={`cursor-pointer rounded border p-2.5 sm:p-3 transition-colors ${
                                             selectedProvider === 'gemini'
                                                 ? 'border-[#FF6C37] bg-[#252525] text-white'
                                                 : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-between mb-1.5">
+                                        <div className="flex items-center justify-between mb-1">
                                             <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
-                                                <Globe className="w-3.5 h-3.5 text-[#097BED]" />
-                                                <span>Google Gemini</span>
+                                                <Globe className="w-3.5 h-3.5 text-[#097BED] shrink-0" />
+                                                <span className="truncate">Google Gemini</span>
                                             </div>
                                             {selectedProvider === 'gemini' && (
-                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37] shrink-0"></span>
                                             )}
                                         </div>
-                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-                                            Cloud Gemini API. Uses server GEMINI_API_KEY.
+                                        <p className="text-[10px] sm:text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Cloud Gemini API with server key.
                                         </p>
                                     </div>
 
                                     {/* ngrok Custom LLM Tunnel */}
                                     <div
                                         onClick={() => setSelectedProvider('ngrok')}
-                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                        className={`cursor-pointer rounded border p-2.5 sm:p-3 transition-colors ${
                                             selectedProvider === 'ngrok'
                                                 ? 'border-[#FF6C37] bg-[#252525] text-white'
                                                 : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-between mb-1.5">
+                                        <div className="flex items-center justify-between mb-1">
                                             <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
-                                                <Link2 className="w-3.5 h-3.5 text-purple-400" />
-                                                <span>ngrok Tunnel</span>
+                                                <Link2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                                <span className="truncate">ngrok Tunnel</span>
                                             </div>
                                             {selectedProvider === 'ngrok' && (
-                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37] shrink-0"></span>
                                             )}
                                         </div>
-                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-                                            Live HTTPS tunnel to custom Qwen3 remote/local server.
+                                        <p className="text-[10px] sm:text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            HTTPS tunnel to custom Qwen3 remote.
                                         </p>
                                     </div>
 
                                     {/* Local Qwen3 */}
                                     <div
                                         onClick={() => setSelectedProvider('local')}
-                                        className={`cursor-pointer rounded border p-3 transition-colors ${
+                                        className={`cursor-pointer rounded border p-2.5 sm:p-3 transition-colors ${
                                             selectedProvider === 'local'
                                                 ? 'border-[#FF6C37] bg-[#252525] text-white'
                                                 : 'border-[#333333] bg-[#181818] text-[#888888] hover:border-[#444444] hover:text-[#cccccc]'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-between mb-1.5">
+                                        <div className="flex items-center justify-between mb-1">
                                             <div className="flex items-center gap-1.5 font-semibold text-xs text-white">
-                                                <Cpu className="w-3.5 h-3.5 text-[#FFB400]" />
-                                                <span>Local Qwen3</span>
+                                                <Cpu className="w-3.5 h-3.5 text-[#FFB400] shrink-0" />
+                                                <span className="truncate">Local Qwen3</span>
                                             </div>
                                             {selectedProvider === 'local' && (
-                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37]"></span>
+                                                <span className="w-2 h-2 rounded-full bg-[#FF6C37] shrink-0"></span>
                                             )}
                                         </div>
-                                        <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-                                            Localhost 127.0.0.1:8080/v1 OpenAI-compatible endpoint.
+                                        <p className="text-[10px] sm:text-[11px] text-gray-400 font-mono leading-relaxed">
+                                            Localhost 127.0.0.1:8080/v1 endpoint.
                                         </p>
                                     </div>
                                 </div>
@@ -2660,12 +2675,12 @@ const ApiDoc = () => {
 
                             {/* Conditional NVIDIA Model Field */}
                             {selectedProvider === 'nvidia' && (
-                                <div className="p-3 rounded border border-[#383838] bg-[#181818] space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-[11px] font-semibold text-gray-300 font-mono">
+                                <div className="p-2.5 sm:p-3 rounded border border-[#383838] bg-[#181818] space-y-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-1">
+                                        <label className="text-[10px] sm:text-[11px] font-semibold text-gray-300 font-mono">
                                             NVIDIA MODEL IDENTIFIER
                                         </label>
-                                        <span className="text-[10px] text-gray-500 font-mono">From build.nvidia.com catalog</span>
+                                        <span className="text-[9px] sm:text-[10px] text-gray-500 font-mono">build.nvidia.com catalog</span>
                                     </div>
                                     <input
                                         type="text"
@@ -2675,11 +2690,11 @@ const ApiDoc = () => {
                                         className="w-full px-2.5 py-1.5 border border-[#333333] rounded bg-[#1e1e1e] text-xs font-mono text-emerald-400 focus:outline-none focus:border-[#0CBB52] transition-colors"
                                     />
                                     {/* Quick Presets */}
-                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                        <span className="text-[10px] text-gray-500 font-mono">Presets:</span>
+                                    <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 pt-0.5">
+                                        <span className="text-[9px] sm:text-[10px] text-gray-500 font-mono">Presets:</span>
                                         {[
-                                            { label: 'nemotron-3.5-bolt-e4b', id: 'nvidia/nemotron-3.5-bolt-e4b' },
-                                            { label: 'openai/gpt-oss-20b', id: 'openai/gpt-oss-20b' },
+                                            { label: 'nemotron-3.5-bolt', id: 'nvidia/nemotron-3.5-bolt-e4b' },
+                                            { label: 'gpt-oss-20b', id: 'openai/gpt-oss-20b' },
                                             { label: 'nemotron-4-340b', id: 'nvidia/nemotron-4-340b-instruct' },
                                             { label: 'llama-3.1-70b', id: 'meta/llama-3.1-70b-instruct' },
                                             { label: 'mistral-large-2', id: 'mistralai/mistral-large-2-instruct' }
@@ -2688,7 +2703,7 @@ const ApiDoc = () => {
                                                 key={preset.id}
                                                 type="button"
                                                 onClick={() => setNvidiaModel(preset.id)}
-                                                className={`text-[10px] px-2 py-0.5 rounded font-mono border transition-all ${
+                                                className={`text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded font-mono border transition-all ${
                                                     nvidiaModel === preset.id
                                                         ? 'bg-[#0CBB52]/20 border-[#0CBB52] text-emerald-300'
                                                         : 'bg-[#252525] border-[#383838] text-gray-400 hover:text-white hover:border-gray-500'
@@ -2703,12 +2718,12 @@ const ApiDoc = () => {
 
                             {/* Conditional ngrok URL Field */}
                             {selectedProvider === 'ngrok' && (
-                                <div className="p-3 rounded border border-[#383838] bg-[#181818] space-y-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-[11px] font-semibold text-gray-300 font-mono">
+                                <div className="p-2.5 sm:p-3 rounded border border-[#383838] bg-[#181818] space-y-1.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-1">
+                                        <label className="text-[10px] sm:text-[11px] font-semibold text-gray-300 font-mono">
                                             NGROK TUNNEL URL
                                         </label>
-                                        <span className="text-[10px] text-gray-500 font-mono">Include /v1 suffix</span>
+                                        <span className="text-[9px] sm:text-[10px] text-gray-500 font-mono">Include /v1 suffix</span>
                                     </div>
                                     <input
                                         type="text"
@@ -2721,23 +2736,23 @@ const ApiDoc = () => {
                             )}
 
                             {/* Modal Footer styled like ApiDoc's request/response bar */}
-                            <div className="pt-3 border-t border-[#333333] flex items-center justify-between">
-                                <span className="text-[10px] text-gray-500 font-mono">
+                            <div className="pt-2.5 sm:pt-3 border-t border-[#333333] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                                <span className="text-[9px] sm:text-[10px] text-gray-500 font-mono text-center sm:text-left">
                                     Instant switch across Description & Announcements APIs
                                 </span>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center justify-end gap-2 shrink-0">
                                     <button
                                         type="button"
                                         onClick={() => setAiModalOpen(false)}
                                         disabled={isSavingAiConfig}
-                                        className="px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-[#2e2e2e] rounded transition-colors disabled:opacity-50"
+                                        className="flex-1 sm:flex-none px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-[#2e2e2e] rounded transition-colors disabled:opacity-50 text-center"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={isSavingAiConfig}
-                                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FF6C37] hover:bg-[#e05b2b] rounded transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
+                                        className="flex-1 sm:flex-none px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FF6C37] hover:bg-[#e05b2b] rounded transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5"
                                     >
                                         {isSavingAiConfig ? (
                                             <>
