@@ -51,6 +51,8 @@ export const EditEventPage = () => {
         venueAddress: event.venueAddress?.trim() || '',
         startDate: event.startDate ? event.startDate.split('T')[0] : '',
         endDate: event.endDate ? event.endDate.split('T')[0] : '',
+        startTime: event.startDate && event.startDate.includes('T') ? event.startDate.split('T')[1] : '',
+        endTime: event.endDate && event.endDate.includes('T') ? event.endDate.split('T')[1] : '',
         ticketTypes: ticketTypes.map(t => ({
           name: t.name,
           price: t.price

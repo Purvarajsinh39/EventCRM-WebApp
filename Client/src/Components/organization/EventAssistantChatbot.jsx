@@ -173,10 +173,6 @@ export const EventAssistantChatbot = () => {
             className="group relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#1F2328] hover:bg-[#2b3138] text-[#F7A23B] shadow-2xl hover:shadow-[#F7A23B]/20 transition-all duration-300 transform hover:scale-105 active:scale-95 border border-white/10"
           >
             <Bot className="w-6 h-6 sm:w-7 sm:h-7 group-hover:scale-110 transition-transform duration-300" />
-            <span className="absolute -top-1 -right-1 flex h-3 w-3 sm:h-3.5 sm:w-3.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F7A23B] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-full w-full bg-[#F7A23B]"></span>
-            </span>
           </button>
         )}
       </div>
