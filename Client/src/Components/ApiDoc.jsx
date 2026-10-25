@@ -2285,7 +2285,7 @@ const ApiDoc = () => {
 
                     {/* Right Toolbar: Environment Selector & AI Engine Switcher */}
                     <div className="flex items-center gap-2 shrink-0">
-                        {/* Download Documentation Button */}
+                        {/* Download Documentation (.docx) Button */}
                         <a
                             href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM%20Documentation.docx"
                             target="_blank"
@@ -2297,6 +2297,21 @@ const ApiDoc = () => {
                             <span className="hidden sm:inline font-medium">Docs</span>
                             <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-blue-950/60 text-blue-300 border border-blue-800/40 font-bold hidden md:inline">
                                 .DOCX
+                            </span>
+                        </a>
+
+                        {/* Download Presentation (.pptx) Button */}
+                        <a
+                            href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM_Presentation.pptx"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300 hover:text-white bg-[#1e1e1e] hover:bg-[#333333] border border-[#3e3e3e] hover:border-orange-500/60 px-2.5 py-1 rounded transition-all group"
+                            title="Download EventCRM Presentation (.pptx) from GitHub"
+                        >
+                            <Download className="w-3.5 h-3.5 text-orange-400 group-hover:text-orange-300" />
+                            <span className="hidden sm:inline font-medium">PPT</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.2 rounded bg-orange-950/60 text-orange-300 border border-orange-800/40 font-bold hidden md:inline">
+                                .PPTX
                             </span>
                         </a>
 
