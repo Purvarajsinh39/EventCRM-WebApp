@@ -83,11 +83,11 @@ export const generateAnnouncementContent = async (announcementDetails) => {
 
   if (provider === 'nvidia') {
     const { executeNvidiaChatCompletion } = await import('./nvidiaProvider.js');
-    const { ANNOUNCEMENT_SYSTEM_INSTRUCTION, buildAnnouncementPrompt } = await import('./systemPrompt.js');
+    const { ANNOUNCEMENT_SYSTEM_INSTRUCTION, buildAnnouncementPromptContent } = await import('./systemPrompt.js');
     const raw = await executeNvidiaChatCompletion({
       messages: [
         { role: 'system', content: ANNOUNCEMENT_SYSTEM_INSTRUCTION },
-        { role: 'user', content: buildAnnouncementPrompt(announcementDetails) }
+        { role: 'user', content: buildAnnouncementPromptContent(announcementDetails) }
       ],
       config,
       maxTokens: 300,
