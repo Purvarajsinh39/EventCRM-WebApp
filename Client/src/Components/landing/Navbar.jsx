@@ -12,7 +12,7 @@ const Navbar = () => {
       </div>
 
       {/* Links */}
-      <div className="hidden md:flex items-center space-x-8 font-medium text-[#59636E] text-[15px]">
+      <div className="hidden md:flex items-center space-x-6 font-medium text-[#59636E] text-[15px]">
         <button 
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="hover:text-[#1F2328] transition-colors"
@@ -23,7 +23,7 @@ const Navbar = () => {
           onClick={() => {
             const el = document.getElementById('event-types');
             if (el) {
-              const offset = 80; // approximate navbar height
+              const offset = 80;
               const top = el.getBoundingClientRect().top + window.scrollY - offset;
               window.scrollTo({ top, behavior: 'smooth' });
             }
@@ -71,6 +71,15 @@ const Navbar = () => {
         >
           Pricing
         </button>
+        <Link to="/about" className="hover:text-[#1F2328] transition-colors">
+          About
+        </Link>
+        <Link to="/contact" className="hover:text-[#1F2328] transition-colors">
+          Contact
+        </Link>
+        <Link to="/api-docs" className="hover:text-[#1F2328] transition-colors text-[#F7A23B] font-semibold">
+          API Docs
+        </Link>
       </div>
 
       {/* Actions */}

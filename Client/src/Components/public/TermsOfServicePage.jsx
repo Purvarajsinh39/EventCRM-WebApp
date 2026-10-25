@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
+import SEO from '../common/SEO';
 import { Scale } from 'lucide-react';
 
 const TermsOfServicePage = () => {
@@ -9,8 +10,33 @@ const TermsOfServicePage = () => {
     window.scrollTo(0, 0);
   }, []);
 
+  const termsSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://event-crm-web-app.vercel.app/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Terms of Service",
+        "item": "https://event-crm-web-app.vercel.app/terms"
+      }
+    ]
+  };
+
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between font-sans selection:bg-[#F7A23B]/30">
+      <SEO 
+        title="Terms of Service | EventCRM"
+        description="Read the terms and conditions governing the use of the EventCRM event management platform, ticketing services, and gate scanning tools."
+        canonicalPath="/terms"
+        schema={termsSchema}
+      />
       <PublicHeader />
 
       <main className="flex-1 px-8 lg:px-12 py-12 max-w-7xl mx-auto w-full">

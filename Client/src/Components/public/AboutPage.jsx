@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
+import SEO from '../common/SEO';
 import { 
   Code2, 
   Terminal, 
@@ -49,8 +50,49 @@ const AboutPage = () => {
     }
   ];
 
+  const aboutSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://event-crm-web-app.vercel.app/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "About",
+            "item": "https://event-crm-web-app.vercel.app/about"
+          }
+        ]
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": "https://event-crm-web-app.vercel.app/about#profile",
+        "url": "https://event-crm-web-app.vercel.app/about",
+        "name": "About EventCRM & Developer Vaghela Purvarajsinh",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Vaghela Purvarajsinh",
+          "jobTitle": "Full-Stack MERN Developer & Solution Architect",
+          "url": "https://github.com/Purvarajsinh39"
+        }
+      }
+    ]
+  };
+
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between font-sans selection:bg-[#F7A23B]/30">
+      <SEO 
+        title="About EventCRM & Architecture | Vaghela Purvarajsinh"
+        description="Learn about EventCRM, its engineering architecture, MERN stack foundation, and creator Vaghela Purvarajsinh."
+        canonicalPath="/about"
+        schema={aboutSchema}
+      />
       <PublicHeader />
 
       <main className="flex-1 px-8 lg:px-12 py-12 max-w-7xl mx-auto w-full">

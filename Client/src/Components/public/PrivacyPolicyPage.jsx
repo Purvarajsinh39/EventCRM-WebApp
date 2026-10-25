@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
+import SEO from '../common/SEO';
 import { Shield } from 'lucide-react';
 
 const PrivacyPolicyPage = () => {
@@ -9,8 +10,33 @@ const PrivacyPolicyPage = () => {
     window.scrollTo(0, 0);
   }, []);
 
+  const privacySchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://event-crm-web-app.vercel.app/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Privacy Policy",
+        "item": "https://event-crm-web-app.vercel.app/privacy"
+      }
+    ]
+  };
+
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between font-sans selection:bg-[#F7A23B]/30">
+      <SEO 
+        title="Privacy Policy | EventCRM"
+        description="Review how EventCRM collects, protects, and processes organizer and attendee data in compliance with data privacy standards."
+        canonicalPath="/privacy"
+        schema={privacySchema}
+      />
       <PublicHeader />
 
       <main className="flex-1 px-8 lg:px-12 py-12 max-w-7xl mx-auto w-full">

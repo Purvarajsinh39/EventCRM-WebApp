@@ -14,18 +14,24 @@ const PublicHeader = () => {
       </Link>
 
       {/* Navigation Links */}
-      <div className="hidden md:flex items-center space-x-8 font-medium text-[#59636E] text-[15px]">
+      <div className="hidden md:flex items-center space-x-7 font-medium text-[#59636E] text-[15px]">
         <Link to="/" className="hover:text-[#1F2328] transition-colors">
           Home
         </Link>
         <Link to="/about" className="hover:text-[#1F2328] transition-colors">
           About Us
         </Link>
+        <Link to="/contact" className="hover:text-[#1F2328] transition-colors">
+          Contact
+        </Link>
+        <Link to="/help" className="hover:text-[#1F2328] transition-colors">
+          Help
+        </Link>
         <Link to="/privacy" className="hover:text-[#1F2328] transition-colors">
-          Privacy Policy
+          Privacy
         </Link>
         <Link to="/terms" className="hover:text-[#1F2328] transition-colors">
-          Terms of Service
+          Terms
         </Link>
         <Link to="/api-docs" className="hover:text-[#1F2328] transition-colors text-[#F7A23B] font-semibold">
           API Docs

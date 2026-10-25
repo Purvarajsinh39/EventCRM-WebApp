@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
+import SEO from '../common/SEO';
 import { HelpCircle, Search, ChevronDown, ChevronUp, BookOpen, QrCode, Shield, CreditCard } from 'lucide-react';
 
 const HelpCenterPage = () => {
@@ -72,8 +73,48 @@ const HelpCenterPage = () => {
     return matchesCategory && matchesSearch;
   });
 
+  const helpSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://event-crm-web-app.vercel.app/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Help Center",
+            "item": "https://event-crm-web-app.vercel.app/help"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": faqs.map(f => ({
+          "@type": "Question",
+          "name": f.q,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": f.a
+          }
+        }))
+      }
+    ]
+  };
+
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between selection:bg-[#F7A23B]/30">
+      <SEO 
+        title="Help Center & Frequently Asked Questions (FAQ)"
+        description="Explore answers to common questions about ticket creation, pricing tiers, gate QR scanning, attendee management, and organizer accounts on EventCRM."
+        canonicalPath="/help"
+        schema={helpSchema}
+      />
       <PublicHeader />
 
       <main className="flex-1">

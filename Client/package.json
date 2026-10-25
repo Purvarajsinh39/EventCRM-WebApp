@@ -23,6 +23,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "validate:seo": "node src/utils/validateSeo.js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

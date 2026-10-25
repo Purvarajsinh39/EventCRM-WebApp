@@ -4,40 +4,81 @@
 <head>
   <meta charset="utf-8" />
   <link rel="icon" type="image/png" href="%PUBLIC_URL%/favicon.png" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="description" content="Event CRM Web Application" />
-  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-  <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-  <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
+  <link rel="shortcut icon" href="%PUBLIC_URL%/favicon.ico" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="theme-color" content="#FEF0D1" />
+  
+  <!-- Primary Document Meta Tags -->
+  <title>EventCRM — Event Management, Online Registration &amp; QR Check-in Platform</title>
+  <meta name="description" content="All-in-one event management software. Create and publish events, sell tickets, manage attendee registrations, and verify QR admissions instantly at the gate." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://event-crm-web-app.vercel.app/" />
+  <meta name="google-site-verification" content="9q5G6_vRIwegLgLjoEM27k1LaTIxSznux0fvVS49fk4" />
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-  <title>Event CRM</title>
+  <!-- Preconnect to external font and CDN assets -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Open Graph / Facebook / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="EventCRM" />
+  <meta property="og:url" content="https://event-crm-web-app.vercel.app/" />
+  <meta property="og:title" content="EventCRM — Event Management, Online Registration &amp; QR Check-in Platform" />
+  <meta property="og:description" content="All-in-one event management software. Create and publish events, sell tickets, manage attendee registrations, and verify QR admissions instantly at the gate." />
+  <meta property="og:image" content="https://event-crm-web-app.vercel.app/logo512.png" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://event-crm-web-app.vercel.app/" />
+  <meta name="twitter:title" content="EventCRM — Event Management, Online Registration &amp; QR Check-in Platform" />
+  <meta name="twitter:description" content="All-in-one event management software. Create and publish events, sell tickets, manage attendee registrations, and verify QR admissions instantly at the gate." />
+  <meta name="twitter:image" content="https://event-crm-web-app.vercel.app/logo512.png" />
+
+  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+  <!-- Structured Data: WebSite & SoftwareApplication Schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://event-crm-web-app.vercel.app/#website",
+        "url": "https://event-crm-web-app.vercel.app/",
+        "name": "EventCRM",
+        "description": "Event management, attendee registration, ticketing and instant QR gate check-in platform.",
+        "inLanguage": "en-US"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://event-crm-web-app.vercel.app/#software",
+        "name": "EventCRM",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All modern web browsers",
+        "url": "https://event-crm-web-app.vercel.app/",
+        "description": "EventCRM is a web application enabling organizers to manage multi-tier ticketing, attendee rosters, and sub-second QR code admission check-ins.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Vaghela Purvarajsinh",
+          "url": "https://github.com/Purvarajsinh39"
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 
 <body>
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
-  <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
 </body>
 
 </html>
