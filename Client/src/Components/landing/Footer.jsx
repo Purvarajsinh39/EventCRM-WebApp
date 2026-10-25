@@ -115,21 +115,27 @@ const Footer = () => {
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </Link>
                 <a 
-                  href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM%20Documentation.docx" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
+                  href="/documentation/EventCRM Documentation.docx" 
+                  download="EventCRM Documentation.docx"
                   className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit flex items-center gap-1.5"
                 >
                   Project Docs (.docx)
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </a>
                 <a 
-                  href="https://github.com/Purvarajsinh39/EventCRM-WebApp/raw/main/Documentation/EventCRM_Presentation.pptx" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
+                  href="/documentation/EventCRM_Presentation.pptx" 
+                  download="EventCRM_Presentation.pptx"
                   className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit flex items-center gap-1.5"
                 >
                   Presentation (.pptx)
+                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
+                </a>
+                <a 
+                  href="/documentation/EventCRM Documentation.pdf" 
+                  download="EventCRM Documentation.pdf"
+                  className="text-[#A1AAB3] hover:text-[#FFFFFF] text-[15px] transition-colors relative group w-fit flex items-center gap-1.5"
+                >
+                  Project Docs (.pdf)
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#F7A23B] transition-all group-hover:w-full"></span>
                 </a>
               </div>
