@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   name: 'EventCRM',
   legalName: 'EventCRM',
   canonicalOrigin: 'https://event-crm-web-app.vercel.app',
-  defaultTitle: 'EventCRM — Event Management, Registration & QR Check-in Platform',
+  defaultTitle: 'EventCRM - Event Management, Registration & QR Check-in Platform',
   titleTemplate: '%s | EventCRM',
   defaultDescription: 'Streamline event management, attendee registrations, digital ticketing, and sub-second QR code gate check-in with EventCRM. Built for modern event organizers.',
   author: 'Vaghela Purvarajsinh',
