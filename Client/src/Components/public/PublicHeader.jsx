@@ -18,12 +18,6 @@ const PublicHeader = () => {
         <Link to="/" className="hover:text-[#1F2328] transition-colors">
           Home
         </Link>
-        <Link to="/about" className="hover:text-[#1F2328] transition-colors">
-          About Us
-        </Link>
-        <Link to="/contact" className="hover:text-[#1F2328] transition-colors">
-          Contact
-        </Link>
         <Link to="/help" className="hover:text-[#1F2328] transition-colors">
           Help
         </Link>
@@ -32,9 +26,6 @@ const PublicHeader = () => {
         </Link>
         <Link to="/terms" className="hover:text-[#1F2328] transition-colors">
           Terms
-        </Link>
-        <Link to="/api-docs" className="hover:text-[#1F2328] transition-colors text-[#F7A23B] font-semibold">
-          API Docs
         </Link>
       </div>
 

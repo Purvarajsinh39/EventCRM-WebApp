@@ -71,15 +71,6 @@ const Navbar = () => {
         >
           Pricing
         </button>
-        <Link to="/about" className="hover:text-[#1F2328] transition-colors">
-          About
-        </Link>
-        <Link to="/contact" className="hover:text-[#1F2328] transition-colors">
-          Contact
-        </Link>
-        <Link to="/api-docs" className="hover:text-[#1F2328] transition-colors text-[#F7A23B] font-semibold">
-          API Docs
-        </Link>
       </div>
 
       {/* Actions */}
