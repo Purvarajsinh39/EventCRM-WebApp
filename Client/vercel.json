@@ -45,7 +45,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!static/|robots\\.txt|sitemap\\.xml|manifest\\.json|documentation/|favicon\\.png|favicon\\.ico|logo192\\.png|logo512\\.png|event_crm_icon\\.png|invoice_preview\\.html|.*\\..*).*)",
+      "source": "/((?!api/|.*\\.[\\w]+$).*)",
       "destination": "/index.html"
     }
   ]
