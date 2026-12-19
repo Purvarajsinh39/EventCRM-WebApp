@@ -112,24 +112,96 @@ Event-CRM/
 │   │   ├── documentation/              # Bundled PDF, DOCX & PPTX docs
 │   │   ├── invoice_preview.html        # Tax invoice layout preview
 │   │   ├── robots.txt & sitemap.xml    # SEO configuration
-│   │   └── manifest.json & icons
+│   │   └── manifest.json & icons       # PWA manifest & icons
 │   ├── src/
 │   │   ├── assets/                     # Event category & UI WebP imagery
 │   │   ├── Components/
-│   │   │   ├── auth/                   # Login, Register, OTP, Forgot Password
-│   │   │   ├── common/                 # SEO, SkeletonLoader, SubscriptionLimitBanner
-│   │   │   ├── landing/                # Navbar, Hero, EventTypes, HowItWorks, Features, Pricing, Footer
-│   │   │   ├── organization/           # Organizer Dashboard, Events, Attendees, Scanners,
-│   │   │   │                           # Announcements, Subscription, Settings, AI Chatbot
-│   │   │   ├── public/                 # PublicBookingPage (/book), About, Contact, Help, Privacy, Terms
-│   │   │   ├── scanner/                # ScannerLayout, Dashboard, WaitingPage, Live Scan, Events, Attendees
+│   │   │   ├── auth/                   # Login, Register, OTP, Forgot Password forms
+│   │   │   │   ├── AuthPage.jsx
+│   │   │   │   ├── LoginForm.jsx
+│   │   │   │   ├── RegisterForm.jsx
+│   │   │   │   ├── OtpVerification.jsx
+│   │   │   │   └── ForgotPasswordForm.jsx
+│   │   │   ├── common/                 # Shared utilities (SEO, SkeletonLoader, SubscriptionLimitBanner)
+│   │   │   ├── landing/                # Public landing page (Navbar, Hero, EventTypes, HowItWorks, Features, Pricing, Footer)
+│   │   │   ├── organization/           # Organizer Dashboard, Events, Attendees, Scanners, Announcements, Subscription, Settings, AI Chatbot
+│   │   │   │   ├── DashboardLayout.jsx
+│   │   │   │   ├── Sidebar.jsx
+│   │   │   │   ├── TopHeader.jsx
+│   │   │   │   ├── Dashboard/
+│   │   │   │   │   ├── Dashboard.jsx
+│   │   │   │   │   ├── EventsTable.jsx
+│   │   │   │   │   ├── QuickActions.jsx
+│   │   │   │   │   └── RecentActivity.jsx
+│   │   │   │   ├── events/
+│   │   │   │   │   ├── EventsPage.jsx
+│   │   │   │   │   ├── CreateEventPage.jsx
+│   │   │   │   │   ├── EditEventPage.jsx
+│   │   │   │   │   ├── EventDetailsPage.jsx
+│   │   │   │   │   ├── EventCard.jsx
+│   │   │   │   │   ├── EventScannersPage.jsx
+│   │   │   │   │   └── AiOverwriteConfirmModal.jsx
+│   │   │   │   ├── attendees/
+│   │   │   │   │   ├── AttendeesPage.jsx
+│   │   │   │   │   └── AttendeeDetailsDrawer.jsx
+│   │   │   │   ├── scanners/
+│   │   │   │   │   ├── ScannersPage.jsx
+│   │   │   │   │   ├── ScannerDetailsPage.jsx
+│   │   │   │   │   ├── ScannerEventsPage.jsx
+│   │   │   │   │   ├── AddScannerModal.jsx
+│   │   │   │   │   └── Modals.jsx
+│   │   │   │   ├── announcements/
+│   │   │   │   │   └── AnnouncementsPage.jsx
+│   │   │   │   ├── subscription/
+│   │   │   │   │   └── SubscriptionPage.jsx
+│   │   │   │   ├── settings/
+│   │   │   │   │   └── SettingsPage.jsx
+│   │   │   │   ├── EventAssistantChatbot.jsx
+│   │   │   │   ├── LogoutModal.jsx
+│   │   │   │   ├── PlaceholderPages.jsx
+│   │   │   │   ├── Icons.jsx
+│   │   │   │   ├── StatCard.jsx
+│   │   │   │   ├── SubscriptionCard.jsx
+│   │   │   │   └── Toast.jsx
+│   │   │   ├── public/                 # Public pages (Booking, About, Contact, Help, Privacy, Terms)
+│   │   │   │   ├── PublicBookingPage.jsx
+│   │   │   │   ├── PublicHeader.jsx
+│   │   │   │   ├── AboutPage.jsx
+│   │   │   │   ├── ContactPage.jsx
+│   │   │   │   ├── HelpCenterPage.jsx
+│   │   │   │   ├── PrivacyPolicyPage.jsx
+│   │   │   │   └── TermsOfServicePage.jsx
+│   │   │   ├── scanner/                # Scanner Staff Portal (Layout, Dashboard, Waiting, Live Scan, Events, Attendees)
+│   │   │   │   ├── ScannerLayout.jsx
+│   │   │   │   ├── ScannerSidebar.jsx
+│   │   │   │   ├── ScannerTopHeader.jsx
+│   │   │   │   ├── ScannerBottomNav.jsx
+│   │   │   │   ├── ScannerLogoutModal.jsx
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   └── ScannerDashboard.jsx
+│   │   │   │   ├── events/
+│   │   │   │   │   ├── ScannerEventsPage.jsx
+│   │   │   │   │   └── ScannerEventDetailsPage.jsx
+│   │   │   │   ├── scan/
+│   │   │   │   │   └── ScannerScanPage.jsx
+│   │   │   │   ├── attendees/
+│   │   │   │   │   └── ScannerAttendeesPage.jsx
+│   │   │   │   ├── announcements/
+│   │   │   │   │   └── ScannerAnnouncementsPage.jsx
+│   │   │   │   ├── settings/
+│   │   │   │   │   └── ScannerSettings.jsx
+│   │   │   │   └── waiting/
+│   │   │   │       └── ScannerWaitingPage.jsx
 │   │   │   ├── ApiDoc.jsx              # Interactive /api-docs page
 │   │   │   └── AuthRoute.js            # Role-based route guard (organization / scanner)
 │   │   ├── utils/
 │   │   │   ├── razorpay.js             # Razorpay checkout loader
 │   │   │   ├── seoConfig.js            # Per-route SEO metadata
 │   │   │   └── validateSeo.js          # Build-time SEO validator (`npm run validate:seo`)
-│   │   └── App.js                      # Application router & Axios 401/403 interceptor
+│   │   ├── App.js                      # Application router & Axios 401/403 interceptor
+│   │   ├── App.css
+│   │   ├── index.js
+│   │   └── index.css
 │   ├── .env.example
 │   ├── package.json
 │   ├── tailwind.config.js
@@ -138,7 +210,7 @@ Event-CRM/
 ├── Server/                             # Node.js / Express Backend API
 │   ├── config/
 │   │   └── Db.js                       # MongoDB Atlas / local connection
-│   ├── controller/
+│   ├── controller/                     # Request handlers (12 controllers)
 │   │   ├── aiController.js             # AI status, config, description/announcement & chat
 │   │   ├── announcementController.js   # Event & scanner announcements
 │   │   ├── attendeeController.js       # Attendee directory & per-event attendees
@@ -165,7 +237,7 @@ Event-CRM/
 │   │   ├── Ticket.js
 │   │   ├── TicketType.js
 │   │   └── User.js
-│   ├── route/                          # Express REST API Route Modules
+│   ├── route/                          # Express REST API Route Modules (10 route files)
 │   │   ├── aiRoutes.js
 │   │   ├── announcementRoutes.js
 │   │   ├── attendeeRoutes.js
@@ -178,7 +250,16 @@ Event-CRM/
 │   │   ├── scannerRoutes.js
 │   │   └── subscriptionRoutes.js
 │   ├── services/
-│   │   ├── ai/                         # Multi-provider AI engine (Gemini, NVIDIA, Local/ngrok)
+│   │   ├── ai/                         # Multi-provider AI engine
+│   │   │   ├── aiService.js
+│   │   │   ├── eventAssistantService.js
+│   │   │   ├── eventAssistantDataService.js
+│   │   │   ├── eventAssistantPrompts.js
+│   │   │   ├── geminiProvider.js
+│   │   │   ├── nvidiaProvider.js
+│   │   │   ├── localAiProvider.js
+│   │   │   ├── providerConfig.js
+│   │   │   └── systemPrompt.js
 │   │   ├── cloudinaryService.js        # Banner & QR image uploads
 │   │   ├── emailService.js             # Brevo / Nodemailer transactional emails
 │   │   ├── invoiceService.js           # GST tax invoice generation
@@ -192,13 +273,34 @@ Event-CRM/
 │   │   └── logger.js                   # Structured module logger
 │   ├── .env.example
 │   ├── App.js                          # Express app entry point
-│   └── package.json
+│   ├── jwtconfig.js
+│   ├── package.json
+│   ├── testAiProvider.js
+│   ├── testEventAssistant.js
+│   └── testNvidiaAssistant.js
 │
 ├── Documentation/                      # Complete Engineering & Academic Documentation
 │   ├── Diagrams/                       # UML Class, Use Case, Activity, Interaction & Agile charts
+│   │   ├── UseCase.png
+│   │   ├── Event CRM UML Class Diagram.png
+│   │   ├── Activity - End User.png
+│   │   ├── Activity - org.png
+│   │   ├── Activity - Scanner.png
+│   │   ├── EventCRM Agile Roadmap Gantt Chart.png
+│   │   ├── Burn Chart_ Planned vs Actual Days.png
+│   │   ├── New interaction  - Auth Org.png
+│   │   ├── New interaction - Attendee Management.png
+│   │   ├── New interaction - End User.png
+│   │   ├── New interaction - Event Management.png
+│   │   ├── New interaction - Organizer Profile Management.png
+│   │   ├── New interaction - Scanner Auth.png
+│   │   ├── New interaction - Scanner Check-in.png
+│   │   ├── New interaction - Scanner Management.png
+│   │   ├── New interaction - Scanner Profile Management.png
+│   │   ├── New interaction - Subscription Management.png
 │   │   └── Old interection Diagrams/   # Earlier iteration interaction diagrams
-│   ├── EventCRM Documentation.docx     # Full project report (Word)
-│   ├── EventCRM Documentation.pdf      # Full project report (PDF, 90 pages)
+│   ├── EventCRM Documentation.docx      # Full project report (Word)
+│   ├── EventCRM Documentation.pdf       # Full project report (PDF, 90 pages)
 │   └── EventCRM_Presentation.pptx      # Project presentation deck
 │
 └── README.md
@@ -226,33 +328,39 @@ flowchart LR
 ```
 
 ### 1. Authentication & Role Onboarding Flow
-1. **Organizer Registration**: Registers via `/register` -> receives OTP via email -> verifies OTP (`/verify-otp`) -> receives 1 free event credit and a unique **Organization Code**.
-2. **Scanner Registration**: Registers as a scanner using the organizer's **Organization Code** -> verifies OTP -> enters `/scanner-waiting` until approved by the organizer.
+
+1. **Organizer Registration**: Registers via `/register` → receives OTP via email → verifies OTP (`/verify-otp`) → receives 1 free event credit and a unique **Organization Code**.
+2. **Scanner Registration**: Registers as a scanner using the organizer's **Organization Code** → verifies OTP → enters `/scanner-waiting` until approved by the organizer.
 3. **Password Recovery**: `/forgot-password` sends a reset OTP (`/api/auth/forgot-password`), verifies it (`/api/auth/verify-reset-otp`), and updates credentials (`/api/auth/reset-password`).
 
 ### 2. Event Creation & Ticketing Flow
+
 1. Organizer navigates to `/events/new` (gated by remaining subscription event quota).
 2. Uploads event banner (stored on **Cloudinary**), sets schedule/venue, and optionally clicks **Generate with AI** (`/api/ai/generate-event-description`).
 3. Defines one or more **Ticket Types** (`TicketType` model) with prices and capacities.
 4. On publish, the backend generates a public booking URL (`/book?eventId=...`) and QR code.
 
 ### 3. Public Booking & QR Ticket Delivery Flow
+
 1. Attendee opens `/book` (or scans the event's public QR code).
 2. Selects ticket tier(s) and quantity, enters attendee details, and initiates checkout (`/api/bookings/create-order`).
-3. Completes payment via **Razorpay** (or free registration) -> backend verifies signature (`/api/bookings/verify-payment`).
+3. Completes payment via **Razorpay** (or free registration) → backend verifies signature (`/api/bookings/verify-payment`).
 4. System creates `Booking` and unique `Ticket` records, generates a **PDFKit** pass with an embedded QR code, and emails it to the attendee (with `/api/bookings/retry-email/:bookingId` available if needed).
 
 ### 4. Scanner Approval, Assignment & Live QR Check-In Flow
+
 1. Organizer reviews pending scanner requests on `/scanners`, approves the staff member (`PUT /api/organization/approve-scanner/:id`), and assigns them to specific events (`POST /api/organization/assign-event`).
 2. Approved scanner logs in, navigates to `/scanner/scan`, grants camera access, and scans attendee QR passes.
 3. Backend (`POST /api/scanner/scan-ticket`) validates the ticket signature, checks assignment & event status, **blocks duplicate check-ins**, marks the ticket as checked in, and writes a `ScanLog` entry.
 
 ### 5. Subscription & Billing Flow
+
 1. Organizer visits `/subscription` to view current event limits and billing history.
-2. Selects additional event capacity -> backend creates a Razorpay order (`/api/subscription/create-order`).
+2. Selects additional event capacity → backend creates a Razorpay order (`/api/subscription/create-order`).
 3. Upon payment verification (`/api/subscription/verify-payment`) and webhook confirmation (`/api/payment/webhook`), `Subscription` capacity increases and a GST `Invoice` PDF is generated.
 
 ### 6. Broadcast Announcements & AI Assistant Flow
+
 - **Announcements**: Organizers compose updates (or draft them with `/api/ai/generate-announcement`) on `/announcements` to notify attendees/scanners via Email and Textbee SMS.
 - **AI Event Assistant**: Organizers can query event stats, attendance insights, and operational questions directly through the in-dashboard `EventAssistantChatbot` (`/api/ai/event-assistant/chat`).
 
@@ -261,21 +369,24 @@ flowchart LR
 ## How to Use the Platform
 
 ### For Event Organizers
+
 1. **Sign Up & Verify**: Visit `/register`, choose **Organization**, enter your details, and verify your email using the OTP.
 2. **Note Your Organization Code**: Find your organization code in `/settings` or `/scanners` to share with your gate staff.
-3. **Create an Event**: Go to **Events -> Create Event** (`/events/new`), upload a banner, add ticket tiers, and publish.
+3. **Create an Event**: Go to **Events → Create Event** (`/events/new`), upload a banner, add ticket tiers, and publish.
 4. **Share Booking Link**: Copy the public booking link (`/book`) or QR code from the event details page (`/events/:id`).
 5. **Onboard Scanners**: Approve incoming scanner requests under **Scanners** (`/scanners`) and assign them to your event (`/events/:id/scanners`).
 6. **Monitor & Broadcast**: Track live check-ins on **Dashboard** (`/dashboard`), inspect **Attendees** (`/attendees`), send **Announcements** (`/announcements`), or ask the **AI Assistant** for quick insights.
 7. **Scale Capacity**: Purchase additional event slots anytime from **Subscription** (`/subscription`).
 
 ### For Scanner Staff
+
 1. **Register**: Visit `/register`, select **Scanner**, and enter the **Organization Code** provided by your organizer.
 2. **Wait for Approval**: Verify your email OTP; you will see `/scanner-waiting` until the organizer approves your account.
 3. **Check Assigned Events**: Once approved, log in to view your assigned events (`/scanner/events`) and announcements (`/scanner/announcements`).
 4. **Scan Tickets**: Open **Scan** (`/scanner/scan`), allow camera permissions, and point at the attendee's QR ticket. Green confirmation grants entry; red alerts flag already-scanned or invalid tickets.
 
 ### For Attendees
+
 1. **Open Event Link**: Visit the organizer's shared `/book` URL.
 2. **Select Tickets**: Choose your ticket tier and quantity, then enter your name, email, and phone number.
 3. **Pay & Receive Pass**: Complete Razorpay checkout and receive your confirmation email with the downloadable **PDF Ticket & QR Code**.
@@ -330,6 +441,7 @@ Interactive API documentation is also available in the app at **`/api-docs`** ([
 ## Local Setup & Installation
 
 ### Prerequisites
+
 - **Node.js** (v18+ recommended) and **npm**
 - **MongoDB** (local instance or MongoDB Atlas cluster)
 - **Third-Party Accounts** (for full feature parity):
@@ -461,9 +573,11 @@ npm test              # Run Jest / React Testing Library tests
 
 Complete academic & engineering documentation is included in the [`Documentation/`](Documentation) directory:
 
-- **Full Project Report (PDF)**: [`Documentation/EventCRM Documentation.pdf`](Documentation/EventCRM%20Documentation.pdf)
-- **Full Project Report (Word)**: [`Documentation/EventCRM Documentation.docx`](Documentation/EventCRM%20Documentation.docx)
-- **Presentation Deck**: [`Documentation/EventCRM_Presentation.pptx`](Documentation/EventCRM_Presentation.pptx)
+### Project Reports
+
+- **Full Project Report (PDF)**: [`Documentation/EventCRM Documentation.pdf`](Documentation/EventCRM%20Documentation.pdf) — 90-page comprehensive project documentation
+- **Full Project Report (Word)**: [`Documentation/EventCRM Documentation.docx`](Documentation/EventCRM%20Documentation.docx) — Editable Word format
+- **Presentation Deck**: [`Documentation/EventCRM_Presentation.pptx`](Documentation/EventCRM_Presentation.pptx) — Project presentation slides
 
 ### System Diagrams (`Documentation/Diagrams/`)
 
@@ -477,6 +591,7 @@ Complete academic & engineering documentation is included in the [`Documentation
 | **Agile Roadmap Gantt Chart** | [`EventCRM Agile Roadmap Gantt Chart.png`](Documentation/Diagrams/EventCRM%20Agile%20Roadmap%20Gantt%20Chart.png) |
 | **Burn Chart (Planned vs Actual)** | [`Burn Chart_ Planned vs Actual Days.png`](Documentation/Diagrams/Burn%20Chart_%20Planned%20vs%20Actual%20Days.png) |
 | **Interaction Diagrams (Updated)** | [Auth Org](Documentation/Diagrams/New%20interaction%20%20-%20Auth%20Org.png) · [Event Mgmt](Documentation/Diagrams/New%20interaction%20-%20Event%20Management.png) · [Attendee Mgmt](Documentation/Diagrams/New%20interaction%20-%20Attendee%20Management.png) · [End User](Documentation/Diagrams/New%20interaction%20-%20End%20User.png) · [Organizer Profile](Documentation/Diagrams/New%20interaction%20-%20Organizer%20Profile%20Management.png) · [Scanner Auth](Documentation/Diagrams/New%20interaction%20-%20Scanner%20Auth.png) · [Scanner Mgmt](Documentation/Diagrams/New%20interaction%20-%20Scanner%20Management.png) · [Scanner Profile](Documentation/Diagrams/New%20interaction%20-%20Scanner%20Profile%20Management.png) · [Scanner Check-in](Documentation/Diagrams/New%20interaction%20-%20Scanner%20Check-in.png) · [Subscription Mgmt](Documentation/Diagrams/New%20interaction%20-%20Subscription%20Management.png) |
+| **Old Interaction Diagrams** | [`Old interection Diagrams/`](Documentation/Diagrams/Old%20interection%20Diagrams/) — Earlier iteration diagrams |
 
 <details>
 <summary>Preview Core Architecture Diagrams (Use Case & UML Class Diagram)</summary>
@@ -494,6 +609,7 @@ Complete academic & engineering documentation is included in the [`Documentation
 ## Roadmap & Future Enhancements
 
 As outlined in the [Project Documentation](Documentation/EventCRM%20Documentation.pdf), planned future enhancements include:
+
 1. **Category-Based Dynamic Ticket & Badge Customizer** — Drag-and-drop badge/ticket designer with custom branding and lanyard layouts.
 2. **Automated WhatsApp Business Bot** — Two-way WhatsApp Business Cloud API integration for ticket delivery and reminders.
 3. **Offline-First PWA Scanner Mode** — Service Workers + IndexedDB local ticket caching for zero-connectivity venues with auto-sync.
@@ -502,3 +618,7 @@ As outlined in the [Project Documentation](Documentation/EventCRM%20Documentatio
 6. **Facial Recognition & Web NFC Check-ins** — Contactless badge/wristband tapping and AI-assisted entry verification.
 7. **Predictive Analytics & Dynamic Pricing** — AI-driven attendance forecasting and early-bird pricing recommendations.
 8. **White-Label Subdomain Mapping** — Custom domains and full brand theming for enterprise organizers.
+
+<div align="center">
+<strong>EventCRM</strong> — Built with ❤️ using the MERN Stack
+</div>
