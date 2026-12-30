@@ -1,22 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import PublicHeader from './PublicHeader';
 import Footer from '../landing/Footer';
 import SEO from '../common/SEO';
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, Clock } from 'lucide-react';
+import { Mail, MessageSquare, ExternalLink } from 'lucide-react';
+
+const GitHubIcon = ({ className = "w-5 h-5" }) => (
+  <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+  </svg>
+);
 
 const ContactPage = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: ''
-  });
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   const contactSchema = {
     "@context": "https://schema.org",
@@ -48,16 +45,6 @@ const ContactPage = () => {
     ]
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    // Simulate submission
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 600);
-  };
-
   return (
     <div className="min-h-screen bg-[#FEF0D1] flex flex-col justify-between selection:bg-[#F7A23B]/30">
       <SEO 
@@ -83,62 +70,46 @@ const ContactPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Contact Information & Channels */}
+          {/* GitHub & API Documentation */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white/80 border border-[#1F2328]/10 rounded-2xl p-8 shadow-sm">
-              <h2 className="text-xl font-bold text-[#1F2328] mb-6">Contact Channels</h2>
-              
-              <div className="space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
-                    <Mail className="w-5 h-5 text-[#F7A23B]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1F2328]">Email Support</h3>
-                    <p className="text-xs text-[#59636E] mb-1">General & Organizer inquiries</p>
-                    <a href="mailto:support@eventcrm.io" className="text-sm font-medium text-[#F7A23B] hover:underline">
-                      support@eventcrm.io
-                    </a>
-                  </div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-11 h-11 rounded-xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
+                  <GitHubIcon className="w-5 h-5 text-[#1F2328]" />
                 </div>
+                <div>
+                  <h2 className="text-xl font-bold text-[#1F2328]">GitHub</h2>
+                  <p className="text-xs text-[#59636E]">Open-source profile & project repository</p>
+                </div>
+              </div>
 
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
-                    <Phone className="w-5 h-5 text-[#F7A23B]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1F2328]">Call Us</h3>
-                    <p className="text-xs text-[#59636E] mb-1">Mon–Fri from 9am to 6pm IST</p>
-                    <a href="tel:+919876543210" className="text-sm font-medium text-[#1F2328] hover:text-[#F7A23B]">
-                      +91 (0) 987 654 3210
-                    </a>
-                  </div>
-                </div>
+              <p className="text-sm text-[#59636E] mb-6 leading-relaxed">
+                Explore the source code, raise issues, or connect with the developer directly on GitHub.
+              </p>
 
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5 text-[#F7A23B]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1F2328]">Global Headquarters</h3>
-                    <p className="text-sm text-[#59636E]">
-                      Tech Corridor, Silicon Hub<br />
-                      Bengaluru, Karnataka 560100
-                    </p>
-                  </div>
-                </div>
+              <div className="space-y-3">
+                <a
+                  href="https://github.com/Purvarajsinh39"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 bg-[#1F2328] text-white text-sm font-semibold rounded-xl hover:bg-opacity-90 transition-all flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <GitHubIcon className="w-4 h-4 text-[#F7A23B]" />
+                    github.com/Purvarajsinh39
+                  </span>
+                  <ExternalLink className="w-4 h-4 text-[#A1AAB3]" />
+                </a>
 
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
-                    <Clock className="w-5 h-5 text-[#F7A23B]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1F2328]">Response Time</h3>
-                    <p className="text-sm text-[#59636E]">
-                      Typical email response in under 2 hours during event days.
-                    </p>
-                  </div>
-                </div>
+                <a
+                  href="https://github.com/Purvarajsinh39/EventCRM-WebApp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 bg-[#FEF0D1]/60 border border-[#1F2328]/15 text-[#1F2328] text-sm font-semibold rounded-xl hover:bg-[#FEF0D1] transition-all flex items-center justify-between"
+                >
+                  <span>EventCRM-WebApp Repository</span>
+                  <ExternalLink className="w-4 h-4 text-[#59636E]" />
+                </a>
               </div>
             </div>
 
@@ -156,99 +127,40 @@ const ContactPage = () => {
             </div>
           </div>
 
-          {/* Contact Form */}
+          {/* Direct Email Section */}
           <div className="lg:col-span-7">
             <div className="bg-white/90 border border-[#1F2328]/10 rounded-3xl p-8 sm:p-10 shadow-md">
-              {submitted ? (
-                <div className="py-12 text-center">
-                  <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-[#1F2328] mb-2">Message Sent!</h3>
-                  <p className="text-[#59636E] max-w-md mx-auto mb-6 text-sm">
-                    Thank you for reaching out, {formData.name}. One of our event specialists will get in touch shortly.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFormData({ name: '', email: '', subject: '', message: '' });
-                    }}
-                    className="px-6 py-2.5 bg-[#1F2328] text-white text-sm font-medium rounded-xl hover:bg-opacity-90 transition-all"
-                  >
-                    Send Another Message
-                  </button>
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-14 h-14 rounded-2xl bg-[#FEF0D1] flex items-center justify-center shrink-0">
+                  <Mail className="w-7 h-7 text-[#F7A23B]" />
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <h2 className="text-2xl font-bold text-[#1F2328]">Send us a message</h2>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328] mb-2">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="John Doe"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-4 py-3 bg-[#FEF0D1]/30 border border-[#1F2328]/15 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#F7A23B] focus:border-transparent transition-all"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328] mb-2">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="john@example.com"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-3 bg-[#FEF0D1]/30 border border-[#1F2328]/15 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#F7A23B] focus:border-transparent transition-all"
-                      />
-                    </div>
-                  </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-[#1F2328]">Email Us Directly</h2>
+                  <p className="text-sm text-[#59636E]">
+                    Reach out for support, collaborations, or project inquiries.
+                  </p>
+                </div>
+              </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328] mb-2">
-                      Subject *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enterprise Plan / Scanner Hardware / Question"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-3 bg-[#FEF0D1]/30 border border-[#1F2328]/15 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#F7A23B] focus:border-transparent transition-all"
-                    />
-                  </div>
+              <div className="p-6 rounded-2xl bg-[#FEF0D1]/40 border border-[#1F2328]/10 mb-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#59636E] mb-2">
+                  Primary Email Address
+                </p>
+                <a
+                  href="mailto:vaghelapurvarajsinh8442@gmail.com"
+                  className="text-lg sm:text-xl font-bold text-[#1F2328] hover:text-[#F7A23B] transition-colors break-all"
+                >
+                  vaghelapurvarajsinh8442@gmail.com
+                </a>
+              </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1F2328] mb-2">
-                      Message *
-                    </label>
-                    <textarea
-                      rows={5}
-                      required
-                      placeholder="Tell us about your event scale, expected attendees, or how we can assist..."
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full px-4 py-3 bg-[#FEF0D1]/30 border border-[#1F2328]/15 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#F7A23B] focus:border-transparent transition-all resize-none"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-4 bg-[#1F2328] text-white font-bold rounded-xl hover:bg-opacity-90 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 group disabled:opacity-50"
-                  >
-                    {loading ? 'Sending message...' : 'Send Message'}
-                    <Send className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                </form>
-              )}
+              <a
+                href="mailto:vaghelapurvarajsinh8442@gmail.com"
+                className="w-full py-4 bg-[#1F2328] text-white font-bold rounded-xl hover:bg-opacity-90 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2"
+              >
+                <Mail className="w-4 h-4 text-[#F7A23B]" />
+                Send an Email
+              </a>
             </div>
           </div>
         </div>
